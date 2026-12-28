@@ -56,3 +56,6 @@ dkms.conf
 
 # MacOS
 .DS_Store
+
+# ESP-IDF build folders, one per chip
+build-*/
