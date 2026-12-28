@@ -48,6 +48,7 @@ Le principe est « forte cohésion, faible couplage ». La logique et l'état ne
 
 ## Avant une PR
 
-- Les tests sur l'hôte passent.
+- Les tests sur l'hôte passent, ainsi que `tools/check_identifiers.py` et
+  `tools/check_licenses.py`. GitHub les relance sur chaque PR.
 - Si la PR touche au firmware principal, la session cloud le compile avant d'ouvrir ou de
   mettre à jour la PR, et note le résultat dans la PR. La CI ne compile pas le firmware.

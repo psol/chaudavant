@@ -26,6 +26,21 @@ séparément, une liste numérotée est plus lisible. Avec un seul point, une ph
 Ces quatre éléments sont obligatoires. On peut en ajouter d'autres quand ils sont utiles,
 par exemple **Note**, **Dépend de** ou **En conflit avec**.
 
+Le respect de ce format est important : `tools/check_identifiers.py` lit ces fichiers pour
+vérifier que chaque besoin testable sur l'hôte a un test. Un besoin mal mis en forme peut lui
+échapper, et son test manquant aussi. Le script s'appuie sur :
+
+- **Le titre.** Il est de niveau 3 et commence par l'identifiant : trois majuscules, un tiret,
+  deux chiffres, une espace.
+- **La vérification.** Le paragraphe commence par `**Vérification :**` et cite au moins un des
+  mots hôte, banc, humain ou aucune. Le mot « hôte » rend le test obligatoire. On ne l'écrit
+  donc pas pour dire qu'un besoin n'est pas testable sur l'hôte.
+- **Le thème.** Il figure dans le tableau des thèmes du même fichier, entre accents graves.
+- **Le retrait.** L'identifiant est dans la première colonne du tableau de
+  [retired.md](retired.md), et son titre n'est plus ici ni dans `ux.md`.
+
+Un bloc de code est ignoré : on n'y met que des exemples.
+
 ## Thèmes
 
 Un thème figure dans un seul des deux fichiers, ici ou dans `ux.md`. `HYP` est réservé aux

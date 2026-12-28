@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Contrôles d'une PR. Le firmware n'est pas compilé ici, voir specs/development.md.
+name: Pull request
+
+# Seulement les PR : rien ne se relance après la fusion dans main.
+on: pull_request
+
+permissions:
+  contents: read
+
+# Un nouveau commit annule l'exécution précédente de la même PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Contrôles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Identifiants des besoins
+        run: python3 tools/check_identifiers.py
+
+      # Les étapes suivantes s'exécutent même après un échec, pour tout signaler d'un coup.
+      - name: Licence des fichiers de code
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_licenses.py
+
+      - name: Tests sur l'hôte
+        if: ${{ !cancelled() }}
+        run: |
+          cmake -S test/host -B build-host
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure --no-tests=error
