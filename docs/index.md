@@ -1,5 +1,3 @@
-# chaudavant: /ʃo.da.vɑ̃/
-
 ![chaudavant](https://raw.githubusercontent.com/psol/chaudavant/main/assets/logo/chaudavant-horizontal.svg)
 
 A one-click scheduler for a Shelly smart plug, for people whose mornings are never quite
