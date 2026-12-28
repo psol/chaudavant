@@ -31,4 +31,13 @@ montée avec son antenne.
 
 ## Termes du produit
 
-À compléter avec les besoins.
+| Terme | Dans le code | Sens |
+|---|---|---|
+| Plage | slot | Un intervalle d'allumage qui porte un nom, comme « Tigre ». Les plages sont des variantes d'un même besoin : on les définit une fois, puis on choisit celle qui convient au jour. |
+| Plage active | active slot | Une plage choisie pour un jour donné. |
+| Union | union | L'ensemble des moments couverts par au moins une plage active. |
+| Programmation | schedule | Les allumages et extinctions d'une journée, enregistrés dans la prise. |
+| Repère | guideline | Une indication pour concevoir l'écran. Contrairement à un besoin, on peut s'en écarter avec une bonne raison. |
+| Semainier | planner | Une présentation où l'on choisit les plages jour par jour. |
+| Mise en service | provisioning | Les étapes qui rendent une prise neuve utilisable par le contrôleur. |
+| Bluetooth | ble | Toujours le Bluetooth Low Energy (BLE), jamais le Bluetooth classique. |

@@ -33,6 +33,60 @@ On ne demande à un humain que ce qu'une machine ne peut pas juger.
 - Un firmware temporaire, écrit pour valider un point technique ou fonctionnel, n'a pas
   besoin de cette couverture.
 
+## Banc de test
+
+Le banc sépare deux questions qu'un essai manuel mélange : l'interface est-elle bonne, et la
+prise obéit-elle ? Il fait tourner des essais de plusieurs heures sans occuper le Mac ni le
+mainteneur.
+
+```mermaid
+flowchart LR
+    mac[Mac] -- USB --> metro[Metro ESP32-S3]
+    metro -- USB --> paper[M5Paper]
+    paper -. Bluetooth .-> plug[Prise]
+    metro -. Bluetooth .-> plug
+    plug --> psu[Alimentation RS-15-5]
+    psu --> opto[Optocoupleur]
+    opto -- GPIO --> metro
+```
+
+L'alimentation RS-15-5 abaisse la tension du secteur. Le Metro voit donc si la prise est
+allumée, sans se fier à ce qu'elle annonce.
+
+- **Un firmware d'essai par question.** L'un teste l'interface sans prise, l'autre teste la
+  prise sans interface.
+- **Liaison USB :** le Metro donne des instructions au M5Paper ou le flashe.
+- **Montage simplifié, Metro seul :** le Metro pilote lui-même la prise. Le M5Paper reste libre
+  pour les essais d'utilisabilité.
+- **Montage simplifié, M5Paper seul :** un voltmètre M5Stack relié en I2C lit la sortie de
+  l'alimentation.
+- **Limite :** alimenté par USB, le M5Paper ne s'éteint pas. L'extinction et le réveil par
+  l'horloge RTC se testent sans cette liaison.
+
+### Flasher le M5Paper depuis le Metro
+
+Utile pour enchaîner plusieurs firmwares sans intervention. À valider : le Metro doit être hôte
+USB, piloter le pont USB-série du M5Paper (CP2104 ou CH9102) et le faire passer en mode
+téléchargement.
+
+- **Piste retenue :** [ESP Serial Flasher](https://github.com/espressif/esp-serial-flasher), une
+  bibliothèque C d'Espressif sous licence Apache-2.0. Ses exemples visent l'USB natif d'un
+  ESP32-S3 : ils inspirent, sans convenir tels quels.
+- **Autre piste :** la mise à jour par WiFi (OTA).
+- **À garder en réserve :** le flashage par I2C, avec un chargeur de démarrage adapté.
+  [twiboot](https://github.com/judasgutenberg/twiboot_for_arduino) en montre le principe sur
+  d'autres processeurs. Il faudrait le réécrire pour l'ESP32.
+- **Sans danger :** le chargeur de démarrage est gravé dans la puce, un firmware raté ne
+  l'efface pas. On n'active jamais le démarrage sécurisé ni le chiffrement de la flash : c'est
+  irréversible.
+- **Licence :** esptool est sous GPL. On peut s'en inspirer, sans recopier son code.
+
+### Campagne de fiabilité
+
+Une campagne longue occupe la prise plusieurs jours, donc le produit ne peut pas servir pendant
+ce temps. Elle se fait après la v1. En v1, le banc ne sert qu'à des essais courts, d'une journée
+au plus.
+
 ## Compromis acceptés
 
 ### Bluetooth essayé d'abord sur le Metro

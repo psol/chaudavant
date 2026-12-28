@@ -1,7 +1,17 @@
 ---
 name: specs
-description: Change the project documents in specs/ (requirements, UX, design, testing, hardware, glossary, retired identifiers). Use before writing or editing any file in specs/.
+description: Analyse what the product does and change the project documents in specs/ (requirements, UX, design, testing, hardware, glossary, retired identifiers). Use before asking the maintainer about a product behaviour, and before writing or editing any file in specs/.
 ---
+
+## UX first
+
+Read the purpose of the project at the top of `specs/ux.md`. The UX decides what we expose of
+the plug, and how the product behaves in edge cases. Never the reverse.
+
+- Before asking about a behaviour, check: could the answer change with the screen design? If
+  so, it is a UX matter, not a functional requirement.
+- Usability tests will choose the UX. Until then, do not guess such a behaviour or ask the
+  maintainer to settle it. Record it in `specs/ux.md`, under the hypothesis it depends on.
 
 ## Steps
 
@@ -36,6 +46,12 @@ If a file starts with the format of its entries, follow it.
 - The criterion must let someone else decide yes or no: a value, a tolerance or an
   observable fact. "Fast" or "easy to read" is not a criterion.
 - If you cannot write the criterion, ask the maintainer or write a UX hypothesis.
+
+## Examples
+
+The repository is public. Examples never describe the maintainer's life. Name the slots with
+unrelated words of various lengths, which also shows realistic widths on screen: "Annuel",
+"Objectif", "Long", "Tigre", "Glacier", "Lucarne", "Musique", "Balai". Use round daytime hours.
 
 ## Identifiers
 

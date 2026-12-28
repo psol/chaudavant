@@ -10,7 +10,7 @@ Each fact is written in one place only. Other files link to it.
 | File | Content |
 |---|---|
 | `specs/requirements.md` | Requirements, except UX |
-| `specs/ux.md` | Display and interaction requirements, open UX hypotheses |
+| `specs/ux.md` | Purpose of the project, display and interaction requirements, open UX hypotheses |
 | `specs/design.md` | Current solution, decisions, rejected options |
 | `specs/development.md` | Coding and build rules |
 | `specs/testing.md` | What is tested where, accepted compromises |
@@ -21,7 +21,8 @@ Each fact is written in one place only. Other files link to it.
 
 - Before writing or building code, read `specs/development.md`.
 - Before planning, writing or running tests, read `specs/testing.md`.
-- Before changing a file in `specs/`, use the `specs` skill.
+- Before discussing what the product does, or changing a file in `specs/`, use the `specs`
+  skill.
 - Before guiding a manual test, use the `manual-test` skill.
 - Before building or delivering a firmware, use the `firmware` skill.
 - `specs/brief.md` and `specs/status.md` are temporary source material, not rules. If they

@@ -1,4 +1,12 @@
-# État : règles de travail du projet
+# État de l'extraction du brief
+
+Ce rapport sert à valider que [brief.md](brief.md) est entièrement repris, ou écarté exprès.
+
+- **Étape 1 :** les règles de travail, jusqu'à la section « Tâches à créer ».
+- **Étape 2 :** les besoins, l'UX, la conception et les tests, à partir de
+  [cette section](#étape-2--besoins-et-conception).
+
+## Étape 1 : règles de travail
 
 **Statut : approuvé par le mainteneur.** Les règles sont dans les fichiers cités plus bas.
 Ce rapport garde le classement et les raisons.
@@ -230,3 +238,137 @@ règle ou une étape d'un workflow. Tickets à créer après accord ; rien n'est
    définis.
 
 La détection des secrets avant une poussée est déjà une consigne d'`AGENTS.md`.
+
+## Étape 2 : besoins et conception
+
+**Statut : besoins approuvés par le mainteneur.** Restent à valider la reprise complète du brief
+et les tickets, qui ne sont pas encore créés.
+
+### Où est passé chaque passage du brief
+
+| Passage | Destination |
+|---|---|
+| Matériel, sécurité du 220 V | `design.md`, Matériel |
+| Logiciel, CI, commits, transfert de firmware, consignes A à F | Commit 88d49e1 : `AGENTS.md`, `development.md`, `testing.md`, skills, tickets 1, 2 et 4 |
+| Leçons de retimer, composants, file, état | `design.md`, Composants et Gestes répétitifs |
+| Ce qui survit à l'extinction | `design.md`, Conservation de l'état |
+| Types de tests, montage du banc, voltmètre | `testing.md` |
+| Metro qui donne des instructions au M5Paper | `testing.md` |
+| Flashage série, OTA, I2C | `testing.md`, ticket H |
+| Bluetooth plutôt que WiFi | `SEC-01`, `design.md`, ticket A |
+| Programmation dans la prise, précision, dérive | `EXE-01` à `EXE-03`, `HOR-01` |
+| Contrôle régulier, écart, coupure de courant (hypothèses) | `design.md`, Contrôle de la prise (provisoire), ticket I |
+| Énergie | `NRJ-01`, `design.md`, ticket F |
+| Connexions entrantes, mots de passe | `SEC-02`, `SEC-03` |
+| Pas d'application | `SRV-01`. vaut aussi pour l'usage quotidien |
+| Saisie confirmée par l'écran, rafraîchissement | `SAI-02`, `design.md` |
+| Plages, union, minuit, modification | `PLG-01` à `PLG-04` |
+| Plages multiples peut-être impossibles | solution de repli dans le ticket B |
+| Mise en service, remplacement | `SRV-01`, `SRV-02`. le mode est affiché à l'écran |
+| Préchauffage, soleil, type d'appareil, allumage manuel, infrarouge | `requirements.md`, Après la v1 |
+| Horloge, heure d'été | `HOR-01`, `HOR-02` |
+| Problèmes affichés, journal | `AFF-04`, `JRN-01` |
+| Modèle mental, tableau de bord, zones, veille, barre de 24 heures | `ux.md`, `AFF-01` à `AFF-07` |
+| Jauge de temporisation | `AFF-02` |
+| Pas de mode, pas de confirmation, annulation, verrouillage | `SAI-03` à `SAI-06` |
+| Nombre de plages | `REP-01` |
+| Hypothèses 1, 2 et 3 | `HYP-01` à `HYP-03`, ticket D |
+| Tactile, eInk, molette | `HYP-04` à `HYP-06`, tickets C et E. la molette peut déplacer la sélection |
+| Saisie et mots de passe, options 1 à 5 | `design.md`, Saisie du réseau et des noms |
+| Prochaines étapes | Tickets à créer, plus bas |
+
+### Non repris, volontairement
+
+Ces éléments du brief ne figurent dans aucun autre document.
+
+| Élément | Raison |
+|---|---|
+| Noms, horaires et situations tirés de la vie du mainteneur | Le dépôt est public. Remplacés par des exemples neutres. |
+| Détail de la gestion d'état de retimer, comparaison avec Redux | Propre à retimer. Seuls les principes utiles ici sont dans `design.md`. |
+| Détail du protocole série d'esptool, estimation de 200 à 300 lignes de C, exemple `esf-demo` | Documenté par Espressif. Le ticket H repart d'ESP Serial Flasher. |
+| Liens vers les boutiques des fabricants | Les liens vers la documentation suffisent. |
+| Terme « modèle de plage » | Synonyme de « plage », voir le vocabulaire. |
+| Détails graphiques : icône classique de batterie, forme des boutons | Se décident avec les prototypes. |
+| Capteurs autres que la température dans le journal | Le brief ne précise que la température. |
+| Liste des plages saisie par la console | Les heures se règlent à l'écran. Les noms sont fixés dans le firmware en v1. |
+| Description d'agents pour le flux de travail | Aucun agent n'est défini. Suivi dans le ticket 4. |
+
+### Repoussé après la v1
+
+Commande manuelle, préchauffage, lever et coucher du soleil, type d'appareil, saisie depuis un
+navigateur, télécommande de l'appareil et campagne de fiabilité longue. Les raisons et les
+règles déjà connues sont dans `requirements.md`, section « Après la v1 ».
+
+### Ce qui diffère du brief
+
+| Sujet | Brief | Maintenant |
+|---|---|---|
+| Dérive de l'horloge | À détecter et corriger avant 1 minute | `HOR-01` fixe le résultat, la correction relève de la solution |
+| Bluetooth | Un besoin | Une solution. Le besoin est `SEC-01` |
+| WiFi de la prise | Coupé après la mise en service | Coupé en usage normal, activable quelques minutes (`SRV-03`) |
+| Programmation de la prise | Durée non précisée | Une seule journée, envoyée la veille au soir (`EXE-03`) |
+| Journal | Température | Aussi la batterie, les envois, les erreurs et les corrections d'horloge |
+| Verrouillage | Peut accompagner la veille | Réalisé par l'extinction de la carte |
+| Nombre de plages | Un besoin, de trois à six | Un repère de conception (`REP-01`) |
+| Vérification de la prise, reprise après coupure | Hypothèses | Appliquées en v1 à titre provisoire, voir `design.md` |
+
+### Ajouté, absent du brief
+
+- **Besoins :** `PLG-05` (conservation), `SRV-03` (WiFi temporaire), `SAI-01` (choix en un geste,
+  que le brief présente comme le cœur du projet sans en faire un besoin).
+- **Hypothèses :** `HYP-07` (bouton de la prise), `HYP-08` (rallumer à la molette).
+- **Valeurs proposées par l'agent :** 24 heures sans contrôleur (`EXE-01`), 30 jours à l'heure
+  (`HOR-01`), 30 jours d'autonomie (`NRJ-01`), 30 minutes entre deux mesures (`JRN-01`),
+  2 minutes de retard d'affichage (`AFF-06`), 30 minutes de WiFi (`SRV-03`).
+
+### Décidé pendant l'échange
+
+| Décision | Destination |
+|---|---|
+| But du projet, l'UX décide | `ux.md`, skill `specs`, une ligne dans `AGENTS.md` |
+| Critères en liste numérotée, éléments séparés | Format de `requirements.md` et de `ux.md` |
+| Une seule journée dans la prise, 10 intervalles, envoi le soir | `EXE-03`, `design.md` |
+| L'écran montre ce que la prise exécute | `AFF-03`, point 3 |
+| Trois niveaux de repos, réveil par le RTC, appui de 2 secondes | `design.md`, `hardware.md`, ticket F |
+| Une utilisation par jour | `HYP-08` |
+| Geste prévisible, filtre de la file | `SAI-02`, `design.md`, ticket K |
+| Verrouillage par extinction | `SAI-06`, `design.md` |
+| Commande manuelle après la v1, journal en v1 | `requirements.md` |
+| Exemples neutres | Tous les fichiers, règle dans la skill `specs` |
+| Noms modifiables plus tard, par WiFi | `PLG-01`, `requirements.md`, Après la v1 |
+| WiFi de la prise permis quelques minutes | `SRV-03`, `SEC-01`, ticket A |
+| Campagne de fiabilité après la v1 | Périmètre de la v1, `testing.md`, ticket I |
+
+### À savoir pour la validation
+
+- Le comportement de la prise vient de la documentation de Shelly. Rien n'est encore essayé.
+- La documentation et le code de retimer n'ont pas été relus à cette étape. Ce qui en est dit
+  vient du brief et du mainteneur.
+- L'autonomie en veille profonde vient d'un titre d'article, pas d'une mesure.
+
+### Tickets à créer
+
+Les lettres seront remplacées par les numéros de GitHub.
+
+| Ticket | Sujet | Jalon |
+|---|---|---|
+| A | Essayer la prise en BLE | v1 |
+| B | Essayer la programmation de la prise sans serveur de temps | v1 |
+| C | Rechercher des contrôles adaptés à l'eInk | v1 |
+| D | Comparer les présentations à l'écran | v1 |
+| E | Comparer les réglages d'une heure | v1 |
+| F | Mesurer l'énergie et le réveil du M5Paper | v1 |
+| G | Vérifier le Bluetooth sur le M5Paper | v1 |
+| H | Flasher le M5Paper depuis le Metro | Après la v1 |
+| I | Mener la campagne de fiabilité | Après la v1 |
+| J | Écrire la logique des plages | v1 |
+| K | Écrire la file d'actions | v1 |
+| L | Écrire la mise à l'heure du contrôleur | v1 |
+| M | Écrire le journal microSD | v1 |
+| N | Écrire les échanges avec la prise | v1 |
+| O | Écrire l'état et ses transitions | v1 |
+| P | Assembler le firmware principal | v1 |
+| Q | Essayer le produit en usage réel | v1 |
+
+Les tickets 3 et 4 renvoient à `brief.md` et à ce rapport. À corriger avant de les supprimer.
+Le ticket 3 cède son essai Bluetooth au ticket A.

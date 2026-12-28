@@ -19,7 +19,14 @@ avec sa raison.
 
 ## M5Paper v1.1
 
-Aucun constat pour l'instant.
+### Appui long pour allumer la carte
+
+Carte éteinte, il faut appuyer environ 2 secondes sur la molette. Un appui bref ne suffit pas.
+
+**Essai :** 2026-12-28, à la main. Firmware non noté.
+
+**Certitude :** observé une fois, conforme à la
+[fiche technique](https://docs.m5stack.com/en/core/Paper_v1.1).
 
 ## Shelly Plug M Gen3
 

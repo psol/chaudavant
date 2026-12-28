@@ -13,10 +13,15 @@ Le format est une version réduite de Volere.
 Le comportement attendu, en une ou deux phrases.
 
 **Justification :** pourquoi ce besoin existe.
+
 **Critère de satisfaction :** la valeur, la tolérance ou le fait observable qui permet de
-dire si le besoin est rempli.
+dire si le besoin est rempli. Une liste numérotée s'il y en a plusieurs.
+
 **Vérification :** hôte, banc, humain, ou aucune avec la raison.
 ```
+
+Une ligne vide sépare les éléments. Quand le critère contient plusieurs points à vérifier
+séparément, une liste numérotée est plus lisible. Avec un seul point, une phrase suffit.
 
 Ces quatre éléments sont obligatoires. On peut en ajouter d'autres quand ils sont utiles,
 par exemple **Note**, **Dépend de** ou **En conflit avec**.
@@ -28,7 +33,310 @@ hypothèses.
 
 | Thème | Sujet |
 |---|---|
+| `PLG` | Plages |
+| `EXE` | Exécution de la programmation |
+| `HOR` | Heure |
+| `SRV` | Mise en service |
+| `SEC` | Sécurité |
+| `NRJ` | Énergie |
+| `JRN` | Journal |
+
+## Périmètre de la v1
+
+La v1 couvre tous les besoins numérotés, ici et dans `ux.md`. Elle est terminée quand chaque
+critère est vérifié et que le produit a servi une semaine en usage réel.
+
+La campagne de fiabilité longue vient ensuite : elle occupe la prise pendant plusieurs jours, et
+le produit ne peut pas servir pendant ce temps. Les fonctions repoussées sont dans
+[Après la v1](#après-la-v1).
 
 ## Besoins
 
-Aucun pour l'instant.
+### PLG-01 Définition d'une plage
+
+Une plage a un nom et un seul intervalle d'allumage, compris dans une journée.
+
+**Justification :** choisir une plage suffit pour choisir un réglage de la prise.
+
+**Critère de satisfaction :**
+
+1. Le début et la fin se règlent à la minute, de 0:00 à 24:00.
+2. Une plage dont la fin ne suit pas le début est refusée.
+
+**Vérification :** hôte.
+
+**Note :** en v1, les noms sont fixés dans le firmware. Les modifier depuis le contrôleur
+demande la saisie depuis un navigateur, voir [Après la v1](#après-la-v1).
+
+### PLG-02 Plusieurs plages le même jour
+
+Plusieurs plages peuvent être actives le même jour. La prise est allumée sur leur union.
+
+**Justification :** deux personnes d'un même foyer peuvent avoir des horaires différents. Le
+contrôleur calcule l'union plus vite que l'utilisateur.
+
+**Critère de satisfaction :** avec 9:00–10:00, 9:30–11:00 et 18:00–19:00, la prise est allumée
+de 9:00 à 11:00 et de 18:00 à 19:00, sans autre changement d'état.
+
+**Vérification :** hôte.
+
+### PLG-03 Continuité à minuit
+
+Deux plages qui se touchent à minuit s'enchaînent sans coupure.
+
+**Justification :** une plage ne dépasse pas minuit, mais un besoin peut le faire.
+
+**Critère de satisfaction :** avec 22:00–24:00 un jour et 0:00–1:00 le lendemain, la prise
+reste allumée de 22:00 à 1:00, sans extinction à minuit.
+
+**Vérification :** hôte pour le calcul, banc pour la prise.
+
+### PLG-04 Modification d'une plage
+
+Modifier une plage change tous les jours où elle est active.
+
+**Justification :** l'affichage reste le reflet fiable de l'activité de la prise.
+
+**Critère de satisfaction :** si le début d'une plage active sur deux jours passe de 14:00 à
+14:15, la prise s'allume à 14:15 ces deux jours.
+
+**Vérification :** hôte.
+
+### PLG-05 Conservation des plages
+
+Les plages et les choix de l'utilisateur survivent à une extinction du contrôleur, à une
+batterie vide et à une mise à jour du firmware.
+
+**Justification :** ressaisir ses plages est la corvée que le produit doit éviter.
+
+**Critère de satisfaction :** les plages et les choix sont identiques avant et après :
+
+1. une extinction du contrôleur ;
+2. une batterie vide ;
+3. une mise à jour du firmware.
+
+**Vérification :** banc.
+
+### EXE-01 Exécution sans le contrôleur
+
+Une fois programmée, la prise s'allume et s'éteint seule, sans intervention du contrôleur.
+
+**Justification :** le contrôleur fonctionne sur batterie et sera moins éprouvé qu'une prise
+du commerce. Sa panne ne doit pas laisser un chauffage allumé.
+
+**Critère de satisfaction :** le contrôleur est éteint juste après la programmation. La prise
+exécute quand même tous les allumages et toutes les extinctions des 24 heures suivantes.
+
+**Vérification :** banc.
+
+### EXE-02 Précision
+
+La prise change d'état à l'heure prévue, à une minute près.
+
+**Justification :** pour un chauffage ou une lampe, un écart de quelques secondes n'a aucun
+effet pratique.
+
+**Critère de satisfaction :** l'écart entre l'heure prévue et le changement d'état mesuré ne
+dépasse jamais 60 secondes, en avance ou en retard.
+
+**Vérification :** banc.
+
+### EXE-03 Programmation d'un seul jour
+
+La prise contient la programmation d'une seule journée. Le contrôleur la remplace chaque
+jour. S'il n'y arrive pas, par exemple avec une batterie vide, la prise répète la même
+journée.
+
+**Justification :** si le contrôleur tombe en panne, on sait ce que fait la prise : elle
+exécute la programmation restée affichée à l'écran. Avec plusieurs jours d'avance, on ne
+saurait pas où elle en est.
+
+**Critère de satisfaction :**
+
+1. Contrôleur éteint, la prise s'allume et s'éteint aux mêmes heures trois jours de suite.
+2. Après un remplacement, aucun allumage ni aucune extinction de l'ancienne programmation
+   n'est exécuté.
+
+**Vérification :** banc.
+
+### HOR-01 Horloges à l'heure
+
+Le contrôleur et la prise restent à l'heure sans intervention de l'utilisateur.
+
+**Justification :** une dérive s'accumule. À 20 secondes par jour, l'écart atteint plus de
+deux minutes en une semaine et dix minutes en un mois.
+
+**Critère de satisfaction :** après 30 jours sans réglage manuel, `EXE-02` est toujours
+respecté, et l'horloge du contrôleur est à moins de 60 secondes de l'heure exacte.
+
+**Vérification :** banc, avec une dérive provoquée pour ne pas attendre 30 jours.
+
+### HOR-02 Heure d'été et heure d'hiver
+
+Le passage à l'heure d'été ou d'hiver est automatique. Une plage garde son heure locale.
+
+**Justification :** évite les erreurs et un réglage deux fois par an.
+
+**Critère de satisfaction :** une plage de 14:00 à 15:00, active la veille et le jour du
+changement, allume la prise à 14:00, heure locale, ces deux jours. À vérifier dans les
+deux sens.
+
+**Vérification :** hôte pour le calcul, banc pour la prise.
+
+**Note :** aucun comportement n'est garanti pour une plage qui touche l'heure supprimée ou
+répétée cette nuit-là.
+
+### SRV-01 Sans application
+
+Ni la mise en service ni l'usage quotidien ne demandent d'application sur téléphone ou de compte
+en ligne. La prise se met en service depuis le contrôleur, dans un mode dédié.
+
+**Justification :** c'est l'essence du projet, pas de téléphone au coucher. Le produit ne doit
+pas non plus dépendre d'une application que son éditeur peut retirer.
+
+**Critère de satisfaction :**
+
+1. Une prise neuve ou remise à zéro exécute une première programmation sans qu'on ait utilisé
+   d'application.
+2. L'écran indique qu'on est dans le mode de mise en service, et l'étape en cours.
+
+**Vérification :** humain, une fois par procédure.
+
+**Note :** une mise à jour du firmware de la prise peut passer par un navigateur, voir `SRV-03`.
+
+### SRV-02 Remplacement de la prise
+
+La même procédure sert à remplacer la prise.
+
+**Justification :** une panne de la prise ne doit pas obliger à tout recommencer.
+
+**Critère de satisfaction :**
+
+1. La nouvelle prise exécute les plages et les choix déjà enregistrés, sans nouvelle saisie.
+2. Le contrôleur ne pilote plus l'ancienne prise.
+
+**Vérification :** banc.
+
+### SRV-03 Déblocage temporaire du WiFi de la prise
+
+Depuis l'écran de mise en service, l'utilisateur peut activer le WiFi de la prise, puis le
+couper.
+
+**Justification :** les opérations complexes sur la prise, comme la mise à jour de son firmware,
+se font par le WiFi. Le risque vient d'un accès ouvert en permanence, pas d'un accès de quelques
+minutes.
+
+**Critère de satisfaction :**
+
+1. Le WiFi s'active depuis le contrôleur, et l'écran indique qu'il est actif.
+2. La programmation continue de s'exécuter pendant ce temps.
+3. Le WiFi se coupe à la demande, ou de lui-même après 30 minutes au plus.
+4. Une fois le WiFi coupé, le contrôleur pilote de nouveau la prise et `SEC-01` est respecté.
+
+**Vérification :** banc.
+
+### SEC-01 Prise absente du réseau WiFi
+
+En usage normal, la prise n'est ni connectée à un réseau WiFi, ni visible comme point
+d'accès.
+
+**Justification :** la prise reçoit peu de mises à jour. Sur le réseau local, elle serait un
+point d'attaque permanent. Son propre point d'accès serait à portée des voisins.
+
+**Critère de satisfaction :** après la mise en service, puis après une coupure de courant :
+
+1. la prise n'apparaît pas dans une recherche des réseaux WiFi ;
+2. sa configuration indique que ses connexions WiFi et son point d'accès sont désactivés.
+
+**Vérification :** banc.
+
+**Notes :**
+
+- Le WiFi peut être activé quelques minutes pour une opération précise, voir `SRV-03`.
+- Dépend de l'essai de pilotage en Bluetooth. À revoir s'il échoue.
+
+### SEC-02 Pas de connexion entrante
+
+Le contrôleur refuse toute connexion entrante en WiFi, sauf dans un mode dédié que
+l'utilisateur active et que l'écran signale.
+
+**Justification :** le contrôleur est moins sécurisé qu'un produit du commerce.
+
+**Critère de satisfaction :** hors de ce mode, un balayage des ports du contrôleur connecté au
+WiFi n'en trouve aucun d'ouvert.
+
+**Vérification :** banc.
+
+**Notes :**
+
+- Aucun mode de ce type n'existe en v1 : le contrôleur refuse donc toujours. Le premier
+  prévu est la saisie depuis un navigateur, voir [Après la v1](#après-la-v1).
+- Une connexion sortante, par exemple vers un serveur de temps, reste permise.
+
+### SEC-03 Aucun mot de passe exposé
+
+Aucun mot de passe ne figure dans le dépôt, le firmware, S3 ou les journaux.
+
+**Justification :** le dépôt est public, et un journal ou un firmware se partage facilement.
+
+**Critère de satisfaction :** un mot de passe d'essai, saisi dans le contrôleur, est
+introuvable dans le firmware livré, le journal série et la carte microSD.
+
+**Vérification :** banc. Le dépôt est contrôlé avant chaque envoi.
+
+**Note :** le mot de passe peut être enregistré non chiffré dans la mémoire du contrôleur. Le
+risque, limité à un accès physique, est accepté.
+
+### NRJ-01 Autonomie
+
+La batterie du contrôleur se recharge rarement.
+
+**Justification :** charger une batterie est une corvée.
+
+**Critère de satisfaction :** au moins 30 jours entre deux charges, avec un choix de plage par
+jour et le journal actif.
+
+**Vérification :** banc, par une mesure de consommation sur 24 heures, ramenée à la capacité
+de la batterie.
+
+### JRN-01 Journal sur microSD
+
+Si une carte microSD est présente, le contrôleur y tient un journal.
+
+**Justification :** permettre une analyse après coup, par exemple de la température de la
+pièce ou d'un allumage manqué.
+
+**Critère de satisfaction :**
+
+1. Toutes les 30 minutes au plus, une ligne donne la date, l'heure, la température et la
+   charge de la batterie.
+2. Chaque envoi à la prise, chaque erreur et chaque correction d'horloge ajoute une ligne.
+3. Le fichier s'ouvre dans un tableur.
+4. Sans carte, ou avec une carte pleine, le reste du produit fonctionne normalement.
+
+**Vérification :** banc.
+
+## Après la v1
+
+Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
+
+- **Campagne de fiabilité.** Sept jours d'essais sur le banc, avec des pannes provoquées. Elle
+  confirme ou corrige les comportements provisoires de [design.md](design.md).
+- **Commande manuelle.** Un bouton allume ou éteint la prise. L'allumage suspend les plages
+  jusqu'à l'extinction manuelle, même plusieurs jours. Éteindre pendant une plage n'annule
+  que celle-ci. La façon de le proposer reste à essayer : « 1 heure », « jusqu'à
+  l'extinction ».
+- **Préchauffage.** Pour un chauffage : quelques minutes avant l'heure, si la pièce est trop
+  froide, l'allumage est avancé.
+- **Lever et coucher du soleil.** Pour un éclairage : l'extinction du matin et l'allumage du
+  soir suivent la lumière du jour. La prise sait le calculer si on lui donne sa position.
+- **Type d'appareil.** Chauffage, éclairage ou générique. Il ne sert qu'aux deux idées
+  précédentes.
+- **Saisie depuis un navigateur.** Le contrôleur ouvre un réseau WiFi et affiche un QR code,
+  pour coller un mot de passe ou nommer une plage.
+- **Télécommande de l'appareil.** Un émetteur infrarouge ou 433 MHz (M5Stack U002, U114) donne
+  des ordres à l'appareil une fois la prise allumée.
+
+## Hors périmètre
+
+- **Thermostat.** Le produit agit sur des horaires. Il ne maintient pas une température.
