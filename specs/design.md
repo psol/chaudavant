@@ -79,24 +79,38 @@ Le contrôleur descend par étapes, selon le temps écoulé depuis la dernière 
 |---|---|---|
 | Veille légère | Dès que le processeur n'a rien à faire, par exemple pendant que l'écran se redessine | Immédiat, invisible pour l'utilisateur |
 | Veille profonde | Après quelques minutes sans action : 2 minutes pour commencer | Molette, et toucher si l'essai le confirme |
-| Carte éteinte | Après une durée de veille profonde à fixer par les essais | Molette, ou horloge RTC |
+| Contrôleur éteint | Après une durée de veille profonde à fixer par les essais | Molette, ou horloge RTC |
 
 Normalement, l'utilisateur ne règle le contrôleur qu'une fois par jour, donc il ne le rallume
 qu'une fois par jour. L'écran eInk reste affiché dans les trois cas.
 
-L'extinction sert aussi de verrouillage (`SAI-06`) : carte éteinte, le toucher est sans effet.
+L'horloge RTC rallume aussi le contrôleur, qui s'éteint dès la tâche finie. Ces réveils sont
+distincts :
 
-L'horloge RTC rallume aussi la carte pour le journal, la vérification de la prise, l'envoi de
-la programmation et la mise à jour de l'écran. La carte s'éteint alors dès la tâche finie.
+- **Réveil périodique** (`EXE-04`) : il relit la prise et tient le journal. Il n'envoie jamais de
+  programmation.
+- **Allumage ou extinction de la prise** : il met l'écran à jour (`AFF-06`).
+- **Envoi du lendemain** : une fois par jour, après la dernière plage, voir
+  [l'algorithme à affiner](#envoi-du-lendemain-dès-le-soir).
 
-**À améliorer :** il faut appuyer 2 secondes sur la molette pour rallumer la carte
-([constat](hardware.md#appui-long-pour-allumer-la-carte)). L'appui sera peut-être plus court si
+**À améliorer :** il faut appuyer 2 secondes sur la molette pour rallumer le contrôleur
+([constat](hardware.md#appui-long-pour-allumer-le-contrôleur)). L'appui sera peut-être plus court si
 le firmware prend le relais de l'alimentation (broche G2) dès son démarrage.
 
-**Écarté :** la veille profonde permanente, trop coûteuse. M5Stack annonce 10 µA carte éteinte.
+**Écarté :** la veille profonde permanente, trop coûteuse. M5Stack annonce 10 µA contrôleur éteint.
 [Un essai publié](https://post.smzdm.com/p/agg0wv0d/) annonce 84 heures d'autonomie en veille
 profonde, avec un réveil toutes les 10 minutes. Titre lu dans un résultat de recherche, essai
 non refait.
+
+### Verrouillage : extinction ou logiciel
+
+Le verrouillage (`SAI-06`) dépend de l'alimentation :
+
+- **Sur batterie,** c'est l'extinction du contrôleur : le toucher est alors sans effet.
+- **Branché en USB,** le contrôleur ne s'éteint pas. Le verrouillage est logiciel : le toucher est
+  ignoré.
+
+Le verrouillage logiciel sert aussi sur batterie, quand l'horloge RTC rallume le contrôleur seul.
 
 ### Une seule journée dans la prise
 
@@ -117,6 +131,18 @@ l'envoi se fait avant minuit et supprime l'extinction de 24:00 (`PLG-03`).
 
 **Écarté :** l'envoi à minuit. Un échec ne se verrait que le matin, une fois la pièce froide.
 
+**À analyser :** ce principe n'est pas encore un algorithme. Cas limites déjà identifiés :
+
+- **Exécution un jour trop tôt.** Plage de 8:00 à 9:00 aujourd'hui, de 14:00 à 15:00 demain.
+  Envoyée à 9:00, la programmation du lendemain allume la prise dès aujourd'hui à 14:00.
+- **Ajout pour aujourd'hui après l'envoi.** La programmation du lendemain est partie à 9:00. À
+  10:00, l'utilisateur demande un allumage à 12:00 aujourd'hui. Il faut déprogrammer le
+  lendemain, puis le renvoyer plus tard.
+- **Dernière plage qui finit à 24:00.** L'envoi doit se faire avant minuit, donc avant la fin de
+  la plage, alors que le principe l'attend.
+- **Jour sans plage.** Aucune fin de plage ne déclenche l'envoi du lendemain.
+- **Changement pendant une plage en cours.** Dépend de `HYP-09` et `HYP-10`.
+
 ### Heure fournie par un serveur de temps
 
 Le contrôleur se connecte au WiFi pour lire l'heure sur un serveur NTP, puis règle la prise.
@@ -135,7 +161,8 @@ Ce filtre a fait ses preuves dans [retimer](https://github.com/psol/retimer), av
 ### Bluetooth entre le contrôleur et la prise
 
 Le contrôleur pilote la prise en Bluetooth Low Energy (BLE), par les messages
-JSON-RPC de Shelly. Ce choix répond à `SEC-01`. Il reste à confirmer par un essai.
+JSON-RPC de Shelly. Ce choix répond à `SEC-01`. L'appairage répond à `SEC-04`.
+Les deux restent à confirmer par un essai.
 
 **Risque :** une prise qui n'a jamais rejoint un réseau ferme son Bluetooth 15 minutes après son
 démarrage ([documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys)).
@@ -146,6 +173,16 @@ un réseau peut aussi désactiver le BLE : à vérifier pour `SRV-03`.
 actif en permanence : le premier expose une prise rarement mise à jour, le second porte jusque
 chez les voisins. Un WiFi activé quelques minutes, pour une mise à jour, reste permis.
 
+### Étapes de la mise en service
+
+La mise en service (`SRV-01` à `SRV-03`) suit trois étapes, affichées à l'écran :
+
+1. Appairage Bluetooth.
+2. Mise à l'heure de la prise.
+3. Coupure du WiFi de la prise, point d'accès compris (`SEC-01`).
+
+Les étapes et leur ordre restent à confirmer par l'essai de la prise en Bluetooth.
+
 ### Rafraîchissement de l'écran
 
 - **Partiel** pendant la navigation : rapide, sans clignotement.
@@ -155,9 +192,11 @@ chez les voisins. Un WiFi activé quelques minutes, pour une mise à jour, reste
 
 ### Saisie du réseau et des noms
 
-En v1, le réseau WiFi se saisit par la console USB et les noms des plages sont fixes. Après la
-v1, le contrôleur ouvrira un réseau WiFi et affichera un QR code vers une page de saisie. On
-pourra y coller un mot de passe depuis un gestionnaire.
+En v1, le réseau WiFi se saisit par la console USB. Les noms des plages suivent `PLG-01`. La
+solution prévue ensuite est la saisie depuis un navigateur, voir
+[Après la v1](requirements.md#après-la-v1). Un QR code peut
+[décrire un réseau WiFi](https://github.com/zxing/zxing/wiki/Barcode-Contents#wi-fi-network-config-android-ios-11),
+un autre l'adresse de la page. Il reste à voir si on peut les réunir en un seul.
 
 **Autres pistes,** si la page de saisie déçoit :
 
@@ -167,18 +206,23 @@ pourra y coller un mot de passe depuis un gestionnaire.
 
 ### Conservation de l'état
 
-Carte éteinte, la mémoire de l'ESP32 est perdue, y compris sa mémoire RTC. Les plages et les
+Contrôleur éteint, la mémoire de l'ESP32 est perdue, y compris sa mémoire RTC. Les plages et les
 choix sont donc enregistrés en flash à chaque changement, pas seulement avant l'extinction : la
 batterie peut se vider sans prévenir (`PLG-05`).
 
-### Contrôle de la prise (provisoire)
+### Contrôle de la prise
 
-Ces trois comportements sont des hypothèses. La v1 les applique, et la campagne de fiabilité,
-après la v1, les confirmera ou les corrigera.
+À chaque réveil périodique (`EXE-04`), le contrôleur relit l'heure et la programmation de la
+prise. En cas d'écart, il affiche une erreur (`AFF-04`). Il ne corrige rien de lui-même : un
+contrôleur bogué pourrait perturber la prise. La dérive normale de l'horloge (`HOR-01`) se corrige
+à l'envoi quotidien de la programmation.
 
-- À certains réveils, le contrôleur relit l'heure et la programmation de la prise.
-- En cas d'écart, il reprogramme, relit, et n'alerte qu'en cas d'échec.
+**À analyser :** après une coupure de courant, la prise peut avoir perdu l'heure. Il reste à définir
+comment l'utilisateur la remet en route une fois l'erreur affichée.
+
+**Évolution possible,** après des tests de fiabilité de l'intégration entre le contrôleur et la
+prise :
+
+- En cas d'écart, le contrôleur reprogramme, relit, et n'alerte qu'en cas d'échec.
 - Après une coupure de courant, la prise reste éteinte. Le contrôleur remet l'heure, puis
   rallume si la plage est encore en cours.
-
-**Risque :** un contrôleur bogué pourrait lui-même perturber la prise.

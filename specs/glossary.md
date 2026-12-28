@@ -9,7 +9,7 @@ anglais à utiliser.
 |---|---|---|
 | Composant | component | Unité logique du logiciel, au sens d'ESP-IDF : un dossier sous `components/`. Jamais du matériel. |
 | Élément matériel | hardware part | Tout ce qui est physique : carte, prise, alimentation, capteur, puce, diode, résistance. On préfère le nom exact quand il existe. |
-| Carte | board | Un circuit prêt à l'emploi, comme le M5Paper ou le Metro. |
+| Carte | board | Un circuit prêt à l'emploi, comme le M5Paper ou le Metro. Pour la mémoire amovible, on écrit toujours « carte microSD ». Pour l'extinction du M5Paper, on écrit « contrôleur éteint ». |
 | Firmware principal | | Le logiciel du contrôleur, celui du produit. |
 | Firmware temporaire | | Un logiciel écrit pour valider un point technique ou fonctionnel. |
 | Hôte | host | L'ordinateur qui exécute les tests sans matériel : session cloud ou GitHub. |
@@ -39,5 +39,6 @@ montée avec son antenne.
 | Programmation | schedule | Les allumages et extinctions d'une journée, enregistrés dans la prise. |
 | Repère | guideline | Une indication pour concevoir l'écran. Contrairement à un besoin, on peut s'en écarter avec une bonne raison. |
 | Semainier | planner | Une présentation où l'on choisit les plages jour par jour. |
+| Réveil périodique | periodic wake-up | Le réveil du contrôleur à intervalle régulier, sans l'utilisateur, pour vérifier la prise et tenir le journal (`EXE-04`). |
 | Mise en service | provisioning | Les étapes qui rendent une prise neuve utilisable par le contrôleur. |
 | Bluetooth | ble | Toujours le Bluetooth Low Energy (BLE), jamais le Bluetooth classique. |

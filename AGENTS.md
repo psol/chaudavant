@@ -25,16 +25,12 @@ Each fact is written in one place only. Other files link to it.
   skill.
 - Before guiding a manual test, use the `manual-test` skill.
 - Before building or delivering a firmware, use the `firmware` skill.
-- `specs/brief.md` and `specs/status.md` are temporary source material, not rules. If they
-  disagree with another file, the other file wins. Delete them, with the maintainer's
-  agreement, once all their content has been moved or rejected.
 - Do not add a `CLAUDE.md`: Claude Code would read it instead of this file.
 
 ## Working method
 
-- A component ("composant") is a logical unit of the software, as in ESP-IDF. For hardware,
-  use the exact name (board, plug, sensor) or "hardware part" ("élément matériel"). Do not
-  use "module". Other terms are in `specs/glossary.md`.
+- Use the terms of `specs/glossary.md`, in conversation too. Check it before writing
+  "composant", "élément matériel" or "module".
 - A requirement identifier looks like `PLG-01`. Never renumber or reuse one.
 - An analysis or planning session changes documentation, not code.
 - Settle a doubt the cheapest way. If a test takes a few minutes and cannot damage the

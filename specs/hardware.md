@@ -19,9 +19,9 @@ avec sa raison.
 
 ## M5Paper v1.1
 
-### Appui long pour allumer la carte
+### Appui long pour allumer le contrôleur
 
-Carte éteinte, il faut appuyer environ 2 secondes sur la molette. Un appui bref ne suffit pas.
+Contrôleur éteint, il faut appuyer environ 2 secondes sur la molette. Un appui bref ne suffit pas.
 
 **Essai :** 2026-12-28, à la main. Firmware non noté.
 

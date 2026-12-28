@@ -6,10 +6,9 @@ dans [testing.md](testing.md).
 
 ## ESP-IDF
 
+- Le firmware est développé avec ESP-IDF 6, en C ou en C++.
 - Le code, les exemples et la documentation d'ESP-IDF, FreeRTOS compris, sont dans
   `$IDF_PATH`. On y cherche avant d'aller sur le web.
-- Un composant est une unité logique du logiciel, au sens d'ESP-IDF : un dossier sous
-  `components/`.
 
 ## Logique et état
 
@@ -41,7 +40,7 @@ Le principe est « forte cohésion, faible couplage ». La logique et l'état ne
   actuel, pour pouvoir revenir en arrière.
 - Une régression temporaire est acceptable pendant la mise au point de l'UX, avec l'accord
   du mainteneur. Le test est désactivé, avec un message qui cite le ticket chargé de le
-  réactiver. Il n'est jamais supprimé en silence.
+  réactiver. Il n'est jamais supprimé en silence, et la CI reste verte.
 - Pour les autres besoins, aucune régression n'est acceptée par défaut.
 - Dans le doute, on en discute.
 - Ajouter une trace de diagnostic pour un incident, c'est aussi créer le ticket

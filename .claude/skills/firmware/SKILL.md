@@ -10,7 +10,7 @@ reads the serial log. It never builds or changes code.
 
 - Read `specs/development.md` first.
 - If `/opt/esp/env.sh` does not exist, stop and tell the maintainer: the session is
-  probably in the wrong environment.
+  probably not in the `esp32-idf6` cloud environment.
 - Activate ESP-IDF in every command: `. /opt/esp/env.sh && idf.py ...`. The message
   "fatal: not a git repository" is normal.
 - Use one folder and one `sdkconfig` per chip, and keep the `-D` options in every build.
@@ -91,5 +91,5 @@ esptool --chip <chip> -p <port> write-flash <address> "$name"
 ````
 
 Then copy the result and the useful log lines into this conversation. Never send the
-maintainer to read the output of the Mac session. Do not ask the maintainer to check that
-the firmware starts: the serial log shows it.
+maintainer to read the output of the Mac session. For who checks what after a flash, see
+`specs/testing.md`.

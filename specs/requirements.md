@@ -46,9 +46,8 @@ hypothèses.
 La v1 couvre tous les besoins numérotés, ici et dans `ux.md`. Elle est terminée quand chaque
 critère est vérifié et que le produit a servi une semaine en usage réel.
 
-La campagne de fiabilité longue vient ensuite : elle occupe la prise pendant plusieurs jours, et
-le produit ne peut pas servir pendant ce temps. Les fonctions repoussées sont dans
-[Après la v1](#après-la-v1).
+La [campagne de fiabilité](testing.md#campagne-de-fiabilité) vient ensuite. Les fonctions repoussées
+sont dans [Après la v1](#après-la-v1).
 
 ## Besoins
 
@@ -159,6 +158,24 @@ saurait pas où elle en est.
 
 **Vérification :** banc.
 
+### EXE-04 Réveil périodique
+
+Le contrôleur se réveille seul, à intervalle régulier, pour vérifier la prise et tenir le journal.
+Les autres besoins renvoient ici pour le délai.
+
+**Justification :** personne ne regarde le contrôleur en permanence. Un seul réveil pour toutes les
+tâches économise la batterie, et le délai se règle à un seul endroit.
+
+**Critère de satisfaction :**
+
+1. Sans utilisation, deux réveils sont espacés de 30 minutes au plus.
+2. À chaque réveil, le contrôleur relit l'heure, la programmation et l'état de la prise. L'écran
+   montre l'état lu.
+3. L'écran affiche une erreur si la programmation n'est pas celle attendue, ou si l'écart d'heure
+   dépasse la tolérance de `EXE-02`.
+
+**Vérification :** banc.
+
 ### HOR-01 Horloges à l'heure
 
 Le contrôleur et la prise restent à l'heure sans intervention de l'utilisateur.
@@ -170,6 +187,9 @@ deux minutes en une semaine et dix minutes en un mois.
 respecté, et l'horloge du contrôleur est à moins de 60 secondes de l'heure exacte.
 
 **Vérification :** banc, avec une dérive provoquée pour ne pas attendre 30 jours.
+
+**Note :** la remise à l'heure de la prise après une coupure de courant reste à analyser, voir
+[design.md](design.md#contrôle-de-la-prise).
 
 ### HOR-02 Heure d'été et heure d'hiver
 
@@ -188,17 +208,17 @@ répétée cette nuit-là.
 
 ### SRV-01 Sans application
 
-Ni la mise en service ni l'usage quotidien ne demandent d'application sur téléphone ou de compte
-en ligne. La prise se met en service depuis le contrôleur, dans un mode dédié.
+L'usage quotidien ne demande pas d'application sur téléphone ou de compte en ligne. La prise se
+met en service depuis le contrôleur, dans un mode dédié.
 
 **Justification :** c'est l'essence du projet, pas de téléphone au coucher. Le produit ne doit
 pas non plus dépendre d'une application que son éditeur peut retirer.
 
 **Critère de satisfaction :**
 
-1. Une prise neuve ou remise à zéro exécute une première programmation sans qu'on ait utilisé
-   d'application.
-2. L'écran indique qu'on est dans le mode de mise en service, et l'étape en cours.
+1. Choisir une plage, la modifier et vérifier la programmation se font sans téléphone ni compte en
+   ligne.
+2. Après la mise en service depuis le contrôleur, la prise exécute une première programmation.
 
 **Vérification :** humain, une fois par procédure.
 
@@ -217,23 +237,26 @@ La même procédure sert à remplacer la prise.
 
 **Vérification :** banc.
 
-### SRV-03 Déblocage temporaire du WiFi de la prise
+### SRV-03 Écran de mise en service
 
-Depuis l'écran de mise en service, l'utilisateur peut activer le WiFi de la prise, puis le
-couper.
+Depuis l'écran de mise en service, l'utilisateur peut mettre en service une prise, activer
+temporairement le WiFi de la prise puis le couper.
 
-**Justification :** les opérations complexes sur la prise, comme la mise à jour de son firmware,
-se font par le WiFi. Le risque vient d'un accès ouvert en permanence, pas d'un accès de quelques
-minutes.
+**Justification :** les opérations rares sur la prise sont réunies au même endroit, hors de l'usage
+quotidien. Les plus complexes, comme la mise à jour de son firmware, se font par le WiFi. Le risque
+vient d'un accès ouvert en permanence, pas d'un accès de quelques minutes.
 
 **Critère de satisfaction :**
 
-1. Le WiFi s'active depuis le contrôleur, et l'écran indique qu'il est actif.
-2. La programmation continue de s'exécuter pendant ce temps.
-3. Le WiFi se coupe à la demande, ou de lui-même après 30 minutes au plus.
-4. Une fois le WiFi coupé, le contrôleur pilote de nouveau la prise et `SEC-01` est respecté.
+1. L'écran indique qu'on est dans le mode de mise en service, et l'étape en cours.
+2. À la fin de la mise en service, la prise est à l'heure, le contrôleur la pilote et `SEC-01` est
+   respecté.
+3. Le WiFi s'active depuis cet écran, qui indique qu'il est actif.
+4. La programmation continue de s'exécuter pendant que le WiFi est actif.
+5. Le WiFi se coupe à la demande, ou de lui-même après 30 minutes au plus.
+6. Une fois le WiFi coupé, le contrôleur pilote de nouveau la prise et `SEC-01` est respecté.
 
-**Vérification :** banc.
+**Vérification :** humain pour le premier point, banc pour les autres.
 
 ### SEC-01 Prise absente du réseau WiFi
 
@@ -287,6 +310,25 @@ introuvable dans le firmware livré, le journal série et la carte microSD.
 **Note :** le mot de passe peut être enregistré non chiffré dans la mémoire du contrôleur. Le
 risque, limité à un accès physique, est accepté.
 
+### SEC-04 Prise réservée au contrôleur
+
+Hors mise en service, seul le contrôleur peut commander la prise en Bluetooth.
+
+**Justification :** le Bluetooth porte moins loin que le WiFi, mais un voisin peut rester à portée.
+
+**Critère de satisfaction :** un appareil Bluetooth non appairé ne peut ni lire ni modifier la
+prise :
+
+1. après la mise en service ;
+2. après une coupure de courant.
+
+**Vérification :** banc.
+
+**Notes :**
+
+- Le bouton de la prise reste utilisable.
+- Pendant la mise en service, le risque est accepté.
+
 ### NRJ-01 Autonomie
 
 La batterie du contrôleur se recharge rarement.
@@ -308,11 +350,11 @@ pièce ou d'un allumage manqué.
 
 **Critère de satisfaction :**
 
-1. Toutes les 30 minutes au plus, une ligne donne la date, l'heure, la température et la
+1. À chaque réveil périodique (`EXE-04`), une ligne donne la date, l'heure, la température et la
    charge de la batterie.
 2. Chaque envoi à la prise, chaque erreur et chaque correction d'horloge ajoute une ligne.
 3. Le fichier s'ouvre dans un tableur.
-4. Sans carte, ou avec une carte pleine, le reste du produit fonctionne normalement.
+4. Sans carte microSD, ou si elle est pleine, le reste du produit fonctionne normalement.
 
 **Vérification :** banc.
 
@@ -321,7 +363,8 @@ pièce ou d'un allumage manqué.
 Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
 
 - **Campagne de fiabilité.** Sept jours d'essais sur le banc, avec des pannes provoquées. Elle
-  confirme ou corrige les comportements provisoires de [design.md](design.md).
+  décide si le contrôleur peut corriger la prise lui-même, voir
+  [design.md](design.md#contrôle-de-la-prise).
 - **Commande manuelle.** Un bouton allume ou éteint la prise. L'allumage suspend les plages
   jusqu'à l'extinction manuelle, même plusieurs jours. Éteindre pendant une plage n'annule
   que celle-ci. La façon de le proposer reste à essayer : « 1 heure », « jusqu'à
@@ -329,9 +372,11 @@ Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
 - **Préchauffage.** Pour un chauffage : quelques minutes avant l'heure, si la pièce est trop
   froide, l'allumage est avancé.
 - **Lever et coucher du soleil.** Pour un éclairage : l'extinction du matin et l'allumage du
-  soir suivent la lumière du jour. La prise sait le calculer si on lui donne sa position.
+  soir suivent la lumière du jour.
 - **Type d'appareil.** Chauffage, éclairage ou générique. Il ne sert qu'aux deux idées
   précédentes.
+- **Allumage anticipé.** Le contrôleur avance un allumage en réponse à un capteur ou à un autre
+  événement extérieur. Le préchauffage en est un exemple.
 - **Saisie depuis un navigateur.** Le contrôleur ouvre un réseau WiFi et affiche un QR code,
   pour coller un mot de passe ou nommer une plage.
 - **Télécommande de l'appareil.** Un émetteur infrarouge ou 433 MHz (M5Stack U002, U114) donne

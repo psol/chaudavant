@@ -90,7 +90,7 @@ envoyée.
 1. Un envoi n'est affiché comme réussi qu'après relecture de la prise.
 2. Si la programmation de la prise a changé pendant que le contrôleur était éteint, l'écran
    montre la nouvelle programmation ou l'écart au rallumage.
-3. Carte éteinte, la programmation contenue dans la prise reste visible à l'écran.
+3. Contrôleur éteint, la programmation contenue dans la prise reste visible à l'écran.
 
 **Vérification :** banc.
 
@@ -106,22 +106,22 @@ Un problème reste affiché jusqu'à sa résolution, avec l'heure à laquelle il
 **Critère de satisfaction :**
 
 1. Si la prise est injoignable, l'écran indique depuis quand.
-2. L'alerte reste visible carte éteinte.
+2. L'alerte reste visible contrôleur éteint.
 3. Elle disparaît quand le problème est résolu, sans action de l'utilisateur.
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
 ### AFF-05 Écran au repos
 
-En veille profonde ou carte éteinte, l'écran garde le dernier état stable et masque ce qui
-deviendrait faux.
+En veille profonde ou contrôleur éteint, l'écran garde le dernier état stable et masque ce
+qui deviendrait faux.
 
 **Justification :** une information périmée fait perdre confiance dans tout l'écran.
 
 **Critère de satisfaction :**
 
 1. En veille profonde, l'heure actuelle n'est plus affichée.
-2. Carte éteinte, la charge de la batterie n'est plus affichée non plus.
+2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus.
 
 **Vérification :** hôte.
 
@@ -132,9 +132,12 @@ contrôleur.
 
 **Justification :** quand la prise s'allume, on veut le voir sur le contrôleur.
 
-**Critère de satisfaction :** l'écran change au plus tard 2 minutes après la prise.
+**Critère de satisfaction :** pour un allumage ou une extinction programmés, l'écran change au plus
+tard 2 minutes après la prise.
 
 **Vérification :** banc.
+
+**Note :** un appui sur le bouton de la prise n'est vu qu'au réveil périodique suivant (`EXE-04`).
 
 ### AFF-07 Barre de 24 heures
 
@@ -285,8 +288,11 @@ L'horaire est souvent connu quelques jours à l'avance : on peut tout préparer 
 **Essai :** prototype sur le M5Paper, sans prise. Choisir la plage du lendemain, préparer trois
 jours, modifier une heure.
 
-**Critère de satisfaction :** les trois tâches réussissent sans erreur ni explication, et le
-mainteneur la préfère aux deux autres.
+**Critère de satisfaction :**
+
+1. Les trois tâches réussissent sans erreur ni explication.
+2. Sans aide et sans toucher l'écran, l'utilisateur dit quelles plages sont actives demain.
+3. L'utilisateur la préfère aux deux autres.
 
 **Comportements liés :** un jour sans choix, la prise ne s'allume pas.
 
@@ -323,8 +329,8 @@ conviennent au réglage d'une heure.
 **Essai :** rechercher ces contrôles, puis essayer les meilleurs sur le M5Paper en réglant
 14:00 sur 14:45, puis sur 9:15.
 
-**Critère de satisfaction :** le réglage réussit sans correction, `SAI-02` est respecté et le
-mainteneur le trouve agréable.
+**Critère de satisfaction :** le réglage réussit sans correction, `SAI-02` est respecté et
+l'utilisateur le trouve agréable.
 
 **Comportements liés :** le moyen de modifier une heure et le pas du réglage.
 
@@ -334,7 +340,7 @@ Un contrôle dessiné pour un écran lent convient mieux que les contrôles exis
 
 **Essai :** le même que `HYP-04`, avec plusieurs variantes.
 
-**Critère de satisfaction :** le même que `HYP-04`, et le mainteneur le préfère au meilleur
+**Critère de satisfaction :** le même que `HYP-04`, et l'utilisateur le préfère au meilleur
 contrôle existant.
 
 **Comportements liés :** comme `HYP-04`.
@@ -346,7 +352,7 @@ sélection.
 
 **Essai :** le même que `HYP-04`.
 
-**Critère de satisfaction :** le même que `HYP-04`, et le mainteneur le préfère au meilleur
+**Critère de satisfaction :** le même que `HYP-04`, et l'utilisateur le préfère au meilleur
 contrôle tactile.
 
 **Comportements liés :** comme `HYP-04`.
@@ -356,9 +362,10 @@ contrôle tactile.
 L'utilisateur se sert rarement du bouton de la prise. Il suffit de montrer l'état réel, sans
 modifier la programmation.
 
-**Essai :** appuyer sur le bouton pendant une plage, puis regarder le contrôleur.
+**Essai :** appuyer sur le bouton pendant une plage, puis regarder le contrôleur après le réveil
+périodique suivant (`EXE-04`).
 
-**Critère de satisfaction :** le mainteneur comprend l'état de la prise sans explication.
+**Critère de satisfaction :** l'utilisateur comprend l'état de la prise sans explication.
 
 **Comportements liés :** la suite de la programmation s'exécute normalement.
 
@@ -369,7 +376,60 @@ jour, et moins encore avec un semainier.
 
 **Essai :** une semaine d'usage réel, avec 2 minutes avant la veille profonde.
 
-**Critère de satisfaction :** le mainteneur n'est pas gêné par l'appui, et l'autonomie de
+**Critère de satisfaction :** l'utilisateur n'est pas gêné par l'appui, et l'autonomie de
 `NRJ-01` est tenue.
 
 **Comportements liés :** les durées avant la veille profonde et avant l'extinction.
+
+`HYP-09` et `HYP-10` sont deux réponses concurrentes à la même question : peut-on modifier une
+plage pendant que la prise l'exécute ? Une seule sera retenue.
+
+### HYP-09 Plage en cours protégée
+
+Interdire la modification d'une plage en cours est simple et ne gêne pas l'utilisateur.
+
+**Essai :** pendant une plage, tenter de changer son heure de fin, puis de la désactiver.
+
+**Critère de satisfaction :** l'utilisateur comprend le refus sans explication, et n'en est pas
+gêné.
+
+**Comportements liés :** la plage en cours va jusqu'à sa fin. Le refus est visible à l'écran.
+
+### HYP-10 Plage en cours modifiable
+
+Une bonne coordination avec la prise permet de modifier une plage en cours.
+
+**Essai :** le même que `HYP-09`, avec la prise.
+
+**Critère de satisfaction :** la prise suit chaque changement sans allumage ni extinction imprévus,
+et l'utilisateur préfère cette solution à `HYP-09`.
+
+**Comportements liés :** l'effet immédiat sur la prise, par exemple si la nouvelle fin est déjà
+passée.
+
+`HYP-11` et `HYP-12` sont aussi concurrentes : la présentation permet-elle d'agir sur aujourd'hui ?
+
+### HYP-11 Aujourd'hui modifiable
+
+La présentation permet de changer les plages d'aujourd'hui, comme celles des jours suivants.
+
+**Essai :** avec les présentations de `HYP-01` à `HYP-03`, ajouter à 10:00 une plage pour
+aujourd'hui à 12:00, puis choisir celle du lendemain.
+
+**Critère de satisfaction :** les deux tâches réussissent sans confondre les deux jours.
+
+**Comportements liés :** la prise peut déjà contenir la programmation du lendemain, voir les cas
+limites de [design.md](design.md#envoi-du-lendemain-dès-le-soir).
+
+### HYP-12 À partir de demain seulement
+
+La présentation ne permet d'agir qu'à partir du lendemain. C'est plus simple, et cela suffit à
+l'usage principal.
+
+**Essai :** choisir la plage du lendemain, puis chercher à changer celle d'aujourd'hui.
+
+**Critère de satisfaction :** l'utilisateur comprend qu'aujourd'hui n'est pas modifiable, et
+préfère cette solution à `HYP-11`.
+
+**Comportements liés :** une plage modifiée ne change qu'à partir du lendemain, même si elle est
+active aujourd'hui.
