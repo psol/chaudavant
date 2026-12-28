@@ -29,7 +29,11 @@ On ne demande à un humain que ce qu'une machine ne peut pas juger.
   comportement voulu.
 - Le nom d'un test cite le besoin qu'il vérifie : `test_PLG_01_…`. Le test applique le
   critère de satisfaction du besoin.
-- Chaque besoin dont la vérification est « hôte » a au moins un test.
+- Chaque besoin dont la vérification est « hôte » a au moins un test, dans `test/host/`. En
+  attendant, il figure dans `tools/not_yet_tested.txt` avec le ticket qui écrira le test. On
+  retire la ligne en ajoutant le test.
+- `python3 tools/check_identifiers.py` contrôle cette règle et les identifiants : doublons,
+  identifiants retirés, citations dans le code.
 - Un firmware temporaire, écrit pour valider un point technique ou fonctionnel, n'a pas
   besoin de cette couverture.
 

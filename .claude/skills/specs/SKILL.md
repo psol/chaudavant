@@ -57,13 +57,37 @@ unrelated words of various lengths, which also shows realistic widths on screen:
 
 - Format: three capital letters for the theme, a hyphen, two digits: `PLG-01`. The number
   continues within the theme.
-- Before giving a number, search `specs/` for the highest one in the theme, including
-  `retired.md`.
+- Before giving a number, run `python3 tools/check_identifiers.py`. It prints the next free
+  number of each theme.
+- A new requirement verified on the host ("hôte") needs a test, or a line in
+  `tools/not_yet_tested.txt` with the issue that will write it.
 - Rewording without a change in behaviour keeps the identifier. So does moving to another
   section.
 - If the behaviour changes, retire the identifier and create a new one.
 - Retiring means moving the entry to `retired.md` and removing the identifier from code
   and tests in the same topic.
+
+### Check that the script sees the change
+
+`tools/check_identifiers.py` finds requirements by their format, described in
+`specs/requirements.md`. After you add, retire or change the verification of a requirement or
+hypothesis, tell the script what it should see, for every identifier you touched:
+
+```sh
+python3 tools/check_identifiers.py --expect PLG-06=untested PLG-02=retired
+```
+
+| State | Meaning |
+|---|---|
+| `untested` | Verified on the host, no test yet |
+| `tested` | Verified on the host, and a host test cites it |
+| `not-host` | Not verified on the host, and no host test cites it. Also for `HYP` |
+| `retired` | Listed in `retired.md`, no longer defined |
+
+- Choose the state from what you intended, before running the script. Never copy it from the
+  output.
+- If the script disagrees, fix the document or the test, not the expected state.
+- Show the result to the maintainer with the changed text.
 
 ## UX hypotheses
 
