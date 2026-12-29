@@ -160,28 +160,34 @@ Ce filtre a fait ses preuves dans [retimer](https://github.com/psol/retimer), av
 
 ### Bluetooth entre le contrôleur et la prise
 
-Le contrôleur pilote la prise en Bluetooth Low Energy (BLE), par les messages
-JSON-RPC de Shelly. Ce choix répond à `SEC-01`. L'appairage répond à `SEC-04`.
-Les deux restent à confirmer par un essai.
+Le contrôleur pilote la prise en Bluetooth Low Energy (BLE), par les messages JSON-RPC de Shelly.
+Ce choix répond à `SEC-01`. La prise accepte ces messages sans appairage, WiFi coupé
+([constat](hardware.md#pilotage-en-bluetooth-sans-appairage)).
 
-**Risque :** une prise qui n'a jamais rejoint un réseau ferme son Bluetooth 15 minutes après son
-démarrage ([documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys)).
-L'appairage, apparu avec le firmware 2.0.0 de la prise, l'évite peut-être. À l'inverse, rejoindre
-un réseau peut aussi désactiver le BLE : à vérifier pour `SRV-03`.
+**Condition :** en v1, la prise garde son firmware 1.8.99. La version 2.x
+[impose l'appairage](hardware.md#prise-en-firmware-2x--appairage-obligatoire), et la mise à jour est
+[à considérer comme définitive](hardware.md#mise-à-jour-vers-la-2x--à-considérer-comme-définitive).
+
+**Reporté après la v1 :** la version 2.x et son appairage, voir le
+[ticket #25](https://github.com/psol/chaudavant/issues/25). Il sera nécessaire si une prise de
+remplacement (`SRV-02`) est livrée en 2.x. D'ici là, on se passe de l'appairage : il ajoute une étape
+à la mise en service, pour un risque jugé faible, car un voisin devrait être à portée de Bluetooth.
 
 **Écarté :** piloter la prise en WiFi, par le réseau local ou par son point d'accès. Il serait
 actif en permanence : le premier expose une prise rarement mise à jour, le second porte jusque
-chez les voisins. Un WiFi activé quelques minutes, pour une mise à jour, reste permis.
+chez les voisins. Un WiFi activé quelques minutes, pour une opération précise, reste permis.
 
 ### Étapes de la mise en service
 
 La mise en service (`SRV-01` à `SRV-03`) suit trois étapes, affichées à l'écran :
 
-1. Appairage Bluetooth.
+1. Recherche de la prise en Bluetooth.
 2. Mise à l'heure de la prise.
 3. Coupure du WiFi de la prise, point d'accès compris (`SEC-01`).
 
-Les étapes et leur ordre restent à confirmer par l'essai de la prise en Bluetooth.
+La troisième étape est nécessaire à chaque mise en service : une prise neuve ou remise à zéro ouvre
+un point d'accès sans mot de passe. Les étapes 1 et 3 sont essayées. La mise à l'heure reste à
+essayer.
 
 ### Rafraîchissement de l'écran
 

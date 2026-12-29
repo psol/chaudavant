@@ -1,0 +1,2 @@
+# La prise USB-C du Metro est reliée à l'USB natif de l'ESP32-S3.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

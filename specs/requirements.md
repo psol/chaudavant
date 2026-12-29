@@ -288,10 +288,7 @@ point d'attaque permanent. Son propre point d'accès serait à portée des voisi
 
 **Vérification :** banc.
 
-**Notes :**
-
-- Le WiFi peut être activé quelques minutes pour une opération précise, voir `SRV-03`.
-- Dépend de l'essai de pilotage en Bluetooth. À revoir s'il échoue.
+**Note :** le WiFi peut être activé quelques minutes pour une opération précise, voir `SRV-03`.
 
 ### SEC-02 Pas de connexion entrante
 
@@ -324,25 +321,6 @@ introuvable dans le firmware livré, le journal série et la carte microSD.
 
 **Note :** le mot de passe peut être enregistré non chiffré dans la mémoire du contrôleur. Le
 risque, limité à un accès physique, est accepté.
-
-### SEC-04 Prise réservée au contrôleur
-
-Hors mise en service, seul le contrôleur peut commander la prise en Bluetooth.
-
-**Justification :** le Bluetooth porte moins loin que le WiFi, mais un voisin peut rester à portée.
-
-**Critère de satisfaction :** un appareil Bluetooth non appairé ne peut ni lire ni modifier la
-prise :
-
-1. après la mise en service ;
-2. après une coupure de courant.
-
-**Vérification :** banc.
-
-**Notes :**
-
-- Le bouton de la prise reste utilisable.
-- Pendant la mise en service, le risque est accepté.
 
 ### NRJ-01 Autonomie
 

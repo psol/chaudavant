@@ -1,0 +1,2 @@
+# Le contrôleur Bluetooth de l'ESP32 sait aussi faire du Bluetooth classique : inutile ici.
+CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y

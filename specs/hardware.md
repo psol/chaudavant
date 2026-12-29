@@ -1,7 +1,8 @@
 # Matériel
 
 Ce que nos essais apprennent sur le matériel, en complément des fiches techniques. On ne
-recopie pas une fiche technique : on y renvoie.
+recopie pas une fiche technique : on y renvoie. Une recherche coûteuse à refaire y a aussi sa place,
+avec la mention « aucun essai ».
 
 ## Format
 
@@ -97,7 +98,110 @@ du toucher.
 
 ## Shelly Plug M Gen3
 
-Aucun constat pour l'instant.
+Sauf mention contraire, essais du 2026-12-29 : une prise neuve en firmware 1.8.99-plugmg3prod0,
+pilotée par le Metro limité au BLE 4.2, à quelques mètres, avec une lampe. Le firmware d'essai est
+`trials/plug_ble`.
+
+### Pilotage en Bluetooth sans appairage
+
+La prise s'allume, s'éteint et se relit sans appairage, WiFi et point d'accès coupés. Une fois
+coupé, son réseau n'apparaît plus dans la liste des WiFi (`SEC-01`). Une session complète, avec
+2 secondes d'allumage, dure environ 5 secondes. La fermeture du Bluetooth 15 minutes après le
+démarrage, décrite par la
+[documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys), ne s'est pas
+produite.
+
+**Essai :** 14 sessions en 66 minutes, la dernière 1 h 27 après le démarrage de la prise. Puis une
+session après 35 minutes de silence. Un silence de plusieurs heures n'est pas essayé.
+
+**Certitude :** mesuré.
+
+### Reprise après une coupure de courant
+
+La prise accepte de nouveau les commandes en Bluetooth, sans geste. Son WiFi reste coupé, mais elle
+ne connaît pas l'heure. La lampe, éteinte avant la coupure, le reste.
+
+**Essai :** coupure d'une dizaine de secondes, puis une session 42 secondes et une autre 36 minutes
+après le démarrage. L'heure n'avait jamais été réglée avant la coupure.
+
+**Certitude :** observé une fois.
+
+### WiFi activé et coupé par le Bluetooth
+
+Le point d'accès se rallume et se coupe par le Bluetooth, sans redémarrage. Rejoindre un réseau ne
+ferme pas le Bluetooth.
+
+**Essai :** réseau temporaire du Metro, sans internet, avec 5 sessions en 12 minutes. Un réseau relié à
+internet n'est pas essayé.
+
+**Certitude :** observé une fois.
+
+### Remise à zéro de la prise
+
+Le bouton, maintenu 10 secondes dans la minute qui suit le branchement, efface les réglages et rouvre
+le point d'accès, sans mot de passe. La prise se remet en service entièrement en Bluetooth, en moins
+d'une minute.
+
+**Essai :** une remise à zéro, après que la prise a rejoint le réseau temporaire du Metro.
+
+**Certitude :** observé une fois.
+
+### Une demande de MTU sans réponse bloque la prise
+
+À la connexion, la prise demande la MTU au client. S'il ne répond pas, elle refuse ensuite toute
+écriture (erreur ATT 0x0E). Avec NimBLE, il faut donc garder le serveur GATT activé, même si la
+carte n'est que cliente.
+
+**Essai :** trois refus sans le serveur GATT, aucun depuis son activation.
+
+**Certitude :** mesuré.
+
+### Prise en firmware 2.x : appairage obligatoire
+
+À partir de la version 2.0.0, piloter la prise en Bluetooth demande un appairage, sauf pendant sa mise
+en service. Aucun réglage documenté ne le supprime. Il se fait sans code et n'est pas exclusif : la
+prise mémorise 20 appareils et accepte 4 connexions à la fois. Les appairages survivent à un
+redémarrage, pas à une remise à zéro
+([documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/BLE)).
+
+**Hypothèse à valider :** une prise appairée reste accessible au contrôleur après une panne de courant,
+WiFi coupé. La documentation est ambiguë pour une prise qui n'a jamais rejoint de réseau : une
+[autre page](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys) dit que les commandes
+Bluetooth se ferment 15 minutes après le démarrage, sans exception pour un appareil appairé.
+
+**Essai :** aucun. Lecture de la documentation de la version 2.2.2, le 2026-12-29.
+
+**Certitude :** supposé.
+
+### Mise à jour vers la 2.x : à considérer comme définitive
+
+Nous n'avons trouvé ni la version d'usine 1.8.99 en téléchargement, ni de cas de retour en arrière pour
+cette prise. Le « Shelly Firmware Archive Link Generator », cité par d'anciens articles, ne répond
+plus. On ne met donc pas à jour une prise qui fonctionne.
+
+**Essai :** aucun. Recherche du 2026-12-29, sans accès à Reddit et avec de simples extraits du forum de
+Shelly.
+
+**Certitude :** supposé.
+
+### Imiter un bouton Shelly BLU n'évite pas l'appairage
+
+Ces boutons diffusent de courtes annonces Bluetooth au format ouvert
+[BTHome](https://bthome.io/format/), que la prise écoute sans connexion
+([contenu du message](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)). Le contrôleur
+pourrait les imiter, mais cela ne convient pas :
+
+- une annonce signale un appui, elle ne transmet pas de programmation ;
+- la prise ne répond pas : on ne peut ni la relire, ni savoir si l'ordre est passé ;
+- la Plug M Gen3 n'est pas dans la
+  [liste des appareils](https://shelly-api-docs.shelly.cloud/gen2/DynamicComponents/BTHome/BTHomeControl)
+  qui associent directement un bouton à leur sortie.
+
+Leur comportement après une panne de courant ne dit rien non plus de celui d'un contrôleur appairé.
+
+**Essai :** aucun. Lecture de la documentation, le 2026-12-29.
+
+**Certitude :** supposé.
 
 ## Banc de test
 
