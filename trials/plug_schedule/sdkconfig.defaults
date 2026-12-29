@@ -1,0 +1,20 @@
+# Réglages communs au Metro et au M5Paper.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+
+# Le M5Paper s'arrête au BLE 4.2 : le Metro ne doit rien utiliser de plus.
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
+
+# La carte n'est que cliente, mais la prise lui envoie une demande de MTU dès la connexion.
+# Sans serveur GATT, NimBLE l'ignore au lieu de répondre. Ce serveur dépend du rôle de
+# périphérique.
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+
+# L'appairage survit au redémarrage de la carte.
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144

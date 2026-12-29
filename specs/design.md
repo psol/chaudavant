@@ -186,8 +186,8 @@ La mise en service (`SRV-01` à `SRV-03`) suit trois étapes, affichées à l'é
 3. Coupure du WiFi de la prise, point d'accès compris (`SEC-01`).
 
 La troisième étape est nécessaire à chaque mise en service : une prise neuve ou remise à zéro ouvre
-un point d'accès sans mot de passe. Les étapes 1 et 3 sont essayées. La mise à l'heure reste à
-essayer.
+un point d'accès sans mot de passe. Les trois étapes sont essayées
+([constats](hardware.md#shelly-plug-m-gen3)).
 
 ### Rafraîchissement de l'écran
 
@@ -223,8 +223,9 @@ prise. En cas d'écart, il affiche une erreur (`AFF-04`). Il ne corrige rien de 
 contrôleur bogué pourrait perturber la prise. La dérive normale de l'horloge (`HOR-01`) se corrige
 à l'envoi quotidien de la programmation.
 
-**À analyser :** après une coupure de courant, la prise peut avoir perdu l'heure. Il reste à définir
-comment l'utilisateur la remet en route une fois l'erreur affichée.
+**À analyser :** après une coupure de courant, la prise garde ses tâches, mais perd l'heure et reste
+éteinte ([constat](hardware.md#reprise-après-une-coupure-de-courant)). Il reste à définir comment
+l'utilisateur la remet en route une fois l'erreur affichée.
 
 **Évolution possible,** après des tests de fiabilité de l'intégration entre le contrôleur et la
 prise :

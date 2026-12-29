@@ -117,13 +117,61 @@ session après 35 minutes de silence. Un silence de plusieurs heures n'est pas e
 
 **Certitude :** mesuré.
 
+### Tâches exécutées sans serveur de temps
+
+Un réglage de l'heure en Bluetooth (`Sys.SetTime`) suffit pour que la prise exécute ses tâches, sans
+jamais avoir rejoint un réseau (`EXE-01`). Le fuseau horaire se règle aussi en Bluetooth.
+
+- **Capacité :** elle a accepté 20 tâches, le maximum documenté, soit 10 plages. Trois plages observées,
+  toutes exécutées.
+- **Changement de programmation :** après l'envoi d'une nouvelle programmation, plus courte que la
+  précédente, seule la nouvelle s'exécute (`EXE-03`). Une tâche effacée ne laisse pas de trace.
+- **Minuit :** avec l'envoi du lendemain avant minuit, la sortie reste allumée d'un jour à l'autre
+  (`PLG-03`). Une coupure de moins de 7 secondes, entre deux relevés, aurait pu échapper à l'essai.
+- **Répétition :** la même journée s'exécute trois fois avec un seul envoi. Les jours sont simulés, en
+  avançant l'heure de la prise.
+- **Sortie :** effacer ou envoyer des tâches ne change pas l'état de la sortie. Si on efface une
+  extinction à venir, la prise reste allumée.
+
+**Choix de l'essai, pas contraintes de la prise :**
+
+- Les tâches portent une heure sans date : elles se répètent donc chaque jour. La
+  [documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Schedule) permet
+  aussi de les dater. Non essayé.
+- Pour changer de programmation, le firmware efface toutes les tâches, puis envoie les nouvelles une
+  par une. Il faut environ 15 secondes pour 20 tâches, pendant lesquelles la programmation est
+  incomplète. La documentation permet aussi de modifier ou d'effacer une seule tâche. Non essayé.
+
+**Essai :** 2026-12-29, firmware `trials/plug_schedule`, 103 relevés sans échec. Le Metro se connecte
+juste avant et juste après chaque changement prévu, et laisse la prise seule entre-temps. Chaque
+changement est donc constaté à 20 secondes près.
+
+**Certitude :** mesuré. La dérive de l'horloge et la répétition sur de vrais jours restent à mesurer.
+
 ### Reprise après une coupure de courant
 
-La prise accepte de nouveau les commandes en Bluetooth, sans geste. Son WiFi reste coupé, mais elle
-ne connaît pas l'heure. La lampe, éteinte avant la coupure, le reste.
+La prise accepte de nouveau les commandes en Bluetooth, sans geste. Son WiFi reste coupé.
 
-**Essai :** coupure d'une dizaine de secondes, puis une session 42 secondes et une autre 36 minutes
-après le démarrage. L'heure n'avait jamais été réglée avant la coupure.
+- **L'heure est perdue**, même si elle avait été réglée avant la coupure.
+- **Les tâches sont conservées.** Une fois la prise remise à l'heure, elles s'exécutent sans nouvel
+  envoi.
+- **La sortie reste éteinte**, même si elle était allumée. Le réglage d'usine `initial_state` vaut
+  `match_input`.
+
+**Essai :** coupures d'une dizaine de secondes, l'une lampe éteinte avec `trials/plug_ble`, l'autre au
+milieu d'une plage avec `trials/plug_schedule`. Aucune tâche n'était prévue tant que l'heure était
+inconnue : ce cas n'est pas essayé.
+
+**Certitude :** observé deux fois pour l'heure et la sortie, une fois pour les tâches.
+
+### Appui sur le bouton pendant une plage
+
+Un appui bref éteint la prise, sans dérégler son heure. La plage suivante s'exécute normalement. La
+prise indique `button` comme origine de l'extinction, et `loopback` pour une tâche : on peut donc les
+distinguer.
+
+**Essai :** un appui, puis passage à la plage suivante en avançant l'heure. Le reste de la plage
+interrompue n'est pas observé.
 
 **Certitude :** observé une fois.
 
@@ -206,4 +254,11 @@ Leur comportement après une panne de courant ne dit rien non plus de celui d'un
 
 ## Banc de test
 
-Aucun constat pour l'instant.
+### Ouvrir le port série peut redémarrer le Metro
+
+Sur le Mac, ouvrir le port USB du Metro l'a redémarré, même avec les signaux DTR et RTS désactivés.
+Un essai long doit donc garder ses relevés en flash et reprendre seul.
+
+**Essai :** 2026-12-29, script pyserial, port refermé puis rouvert.
+
+**Certitude :** observé deux fois.
