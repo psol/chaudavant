@@ -71,25 +71,30 @@ Une piste d'interaction, la molette pourrait servir à basculer entre les écran
 
 ### AFF-02 Zones de l'écran
 
-L'écran se lit de haut en bas, par zones : la barre d'état, le jour affiché, l'anneau avec le logo en son
-centre, la liste des plages, puis le semainier.
+L'écran se lit de haut en bas, par zones : le jour affiché, l'anneau avec l'heure ou le logo en son centre, la
+liste des plages, puis le semainier.
 
 **Justification :** toute l'information utile se voit d'un coup d'œil. L'horaire est parfois connu plusieurs
 jours à l'avance.
 
 **Critère de satisfaction :** sans rien toucher, l'utilisateur trouve :
 
-1. dans la barre d'état, l'heure, l'état de la communication avec la prise et la charge de la batterie ;
-2. le jour affiché (`AFF-11`) et sa date ;
-3. dans l'anneau (`AFF-10`) et dans la liste, les plages choisies pour ce jour et leurs heures ;
-4. dans le semainier, les plages choisies aujourd'hui et les six jours suivants. Un appui sur un jour suffit
-   pour l'afficher en grand.
+1. le jour affiché (`AFF-11`) ;
+2. dans l'anneau (`AFF-10`) et dans la liste, les plages choisies pour ce jour et leurs heures ;
+3. dans le semainier, les plages choisies aujourd'hui et les six jours suivants. Un appui sur un jour suffit
+   pour l'afficher en grand ;
+4. la charge de la batterie et, contrôleur réveillé, l'heure ;
+5. un problème, s'il y en a un (`AFF-04`).
 
 **Vérification :** humain.
 
 **Notes :**
 
 - Un jour sans plage choisie, la prise ne s'allume pas.
+- L'heure sert seulement à voir que le contrôleur est à peu près à l'heure. La maison a d'autres horloges.
+- Quand tout va bien, l'écran n'écrit rien sur la communication avec la prise. Une confirmation passagère suffit
+  (`AFF-12`).
+- La date n'est pas affichée. On choisit un jour de la semaine, que montrent le jour affiché et le semainier.
 - Le logo s'affiche normalement sans modification. Une variante, ou un autre dessin, ne le remplace que pour une
   information que le reste de l'écran ne montre pas, comme un problème (`AFF-04`).
 - Les confirmations et les refus ont leur propre place, voir `AFF-08`.
@@ -125,12 +130,18 @@ Un problème reste affiché jusqu'à sa résolution, avec l'heure à laquelle il
 1. Si la prise est injoignable, l'écran indique depuis quand.
 2. L'alerte reste visible contrôleur éteint.
 3. Elle disparaît quand le problème est résolu, sans action de l'utilisateur.
+4. Si le contrôleur n'a pas pu vérifier son heure depuis 24 heures, l'écran l'indique, et depuis quand.
+5. Si le contrôleur n'a jamais lu l'heure depuis son démarrage, l'écran l'indique tout de suite et n'affiche
+   pas l'heure.
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
-**Note :** le logo change et un texte dit la cause. Une icône seule est souvent mal comprise, voir la
-[thèse sur les thermostats](https://carleton.scholaris.ca/server/api/core/bitstreams/d53e6b05-1153-4ec0-bd6a-5ecdecdb31f3/content),
-p. 48.
+**Notes :**
+
+- Le délai de 24 heures évite une alerte à chaque courte panne du réseau.
+- Le logo change et un texte dit la cause. Une icône seule est souvent mal comprise, voir la
+  [thèse sur les thermostats](https://carleton.scholaris.ca/server/api/core/bitstreams/d53e6b05-1153-4ec0-bd6a-5ecdecdb31f3/content),
+  p. 48.
 
 ### AFF-05 Écran au repos
 
@@ -449,8 +460,9 @@ convient.
 
 ### HYP-07 Bouton de la prise
 
-L'utilisateur se sert rarement du bouton de la prise. Il suffit d'écrire l'état réel dans la barre d'état,
-comme « Allumée au bouton », sans modifier la programmation.
+L'utilisateur se sert rarement du bouton de la prise. Il suffit d'écrire l'état réel en haut à droite,
+comme « Allumée au bouton », sans modifier la programmation. Ce n'est pas un problème : le logo ne change pas.
+Cette place est provisoire, voir [#27](https://github.com/psol/chaudavant/issues/27).
 
 **Essai :** appuyer sur le bouton pendant une plage, puis regarder le contrôleur après le réveil
 périodique suivant (`EXE-04`).

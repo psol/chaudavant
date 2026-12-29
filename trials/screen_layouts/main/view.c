@@ -13,6 +13,8 @@
 #define MAX_TARGETS 40
 #define TEXT_SIZE 96
 
+#define TITLE_Y 24            // Haut du jour affiché et de la batterie.
+
 // L'anneau : un tour fait 12 heures, le matin à l'intérieur du trait, l'après-midi à l'extérieur.
 #define RING_X 270
 #define RING_Y 318
@@ -31,8 +33,6 @@ const char *const slot_names[SLOT_COUNT] = {"Tigre", "Glacier", "Objectif", "Lon
 // Une semaine d'essai : aujourd'hui est toujours le mardi 29 décembre.
 const char *const day_names[DAY_COUNT] = {"Aujourd'hui", "Demain", "Jeudi", "Vendredi",
                                           "Samedi", "Dimanche", "Lundi"};
-static const char *const dates[DAY_COUNT] = {"29 déc.", "30 déc.", "31 déc.", "1er janv.",
-                                             "2 janv.", "3 janv.", "4 janv."};
 static const char *const short_names[DAY_COUNT] = {"mar.", "mer.", "jeu.", "ven.", "sam.", "dim.",
                                                    "lun."};
 
@@ -101,24 +101,33 @@ void view_format_time(char *text, int size, int minutes)
     snprintf(text, size, "%d:%02d", minutes / 60, minutes % 60);
 }
 
-// Bandeau du haut ------------------------------------------------------------------------
+// Haut de l'écran ------------------------------------------------------------------------
 
-static void draw_banner(const view_t *view)
+static bool has_problem(const view_t *view)
+{
+    return view->sync == SYNC_FAILED || !view->trial.time_checked;
+}
+
+static void draw_battery(int percent)
+{
+    const int width = 30, height = 16, tip = 3, x = paint_width() - MARGIN - width - tip;
+    paint_box((epd_rect_t){x, TITLE_Y, width, height}, 3, 2);
+    paint_fill((epd_rect_t){x + width, TITLE_Y + 5, tip, height - 10}, true);
+    paint_fill((epd_rect_t){x + 4, TITLE_Y + 4, (width - 8) * percent / 100, height - 8}, true);
+}
+
+// La cause du problème et son début (AFF-04). Sans problème, il n'y a rien à écrire.
+static void draw_problem(const view_t *view)
 {
     char text[TEXT_SIZE], time[16];
-    int right = paint_width() - MARGIN, y = 18;
+    bool plug = view->sync == SYNC_FAILED;
+    int right = paint_width() - MARGIN - 46;
     view_format_time(time, sizeof(time), view->trial.clock);
-    paint_text(&font_small, time, MARGIN, y, ALIGN_LEFT, true);
-    if (view->sync == SYNC_FAILED) {
-        snprintf(text, sizeof(text), "Prise injoignable depuis %s · 82 %%", time);
-    } else {
-        bool sends = !view->only_reads;
-        snprintf(text, sizeof(text), "%s · 82 %%",
-                 sends && view->sync == SYNC_WAITING   ? "Envoi à la prise"
-                 : sends && view->sync == SYNC_SENDING ? "Envoi en cours"
-                                                       : "Prise à jour");
-    }
-    paint_text(&font_small, text, right, y, ALIGN_RIGHT, true);
+    // Avec l'heure en plus, « depuis hier » toucherait le 12 quand une plage passe midi.
+    snprintf(text, sizeof(text), "depuis %s", plug ? time : "hier");
+    paint_text(&font_small, plug ? "Prise injoignable" : "Heure non vérifiée", right, TITLE_Y,
+               ALIGN_RIGHT, true);
+    paint_text(&font_small, text, right, TITLE_Y + 26, ALIGN_RIGHT, true);
 }
 
 // Anneau ---------------------------------------------------------------------------------
@@ -322,14 +331,40 @@ static void draw_confirm(confirm_t confirm)
                392, ALIGN_CENTER, true);
 }
 
+// L'heure, dans le style du nom du logo : chaque caractère est plus gras que le précédent. Le zéro devant,
+// comme dans 07:30, garde les cinq graisses : sans lui, la progression saute une étape.
+static void draw_clock(int minutes)
+{
+    char time[16];
+    snprintf(time, sizeof(time), "%02d:%02d", minutes / 60, minutes % 60);
+    for (int pass = 0, x = 0, width = 0; pass < 2; pass++) {
+        for (int i = 0; i < CLOCK_FONTS; i++) {
+            const font_t *font = &font_clock[i];
+            char text[2] = {time[i]};
+            if (pass) {
+                paint_text(font, text, x, RING_Y - font->cap_height / 2, ALIGN_LEFT, true);
+                x += paint_text_width(font, text);
+            } else {
+                width += paint_text_width(font, text);
+            }
+        }
+        x = RING_X - width / 2;
+    }
+}
+
 static void draw_center(const view_t *view, const plan_t *plan)
 {
-    if (!view->editing && view->sync != SYNC_FAILED && view->confirm) {
+    bool problem = has_problem(view);
+    if (!view->editing && !problem && view->confirm) {
         draw_confirm(view->confirm);
         return;
     }
+    if (!view->editing && !problem && !view->asleep) {
+        draw_clock(view->trial.clock);
+        return;
+    }
     if (!view->editing) {
-        cat_t cat = view->sync == SYNC_FAILED ? CAT_ALERT : CAT_MAIN;
+        cat_t cat = problem ? CAT_ALERT : CAT_MAIN;
         paint_bits(cat_bits[cat], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_WIDTH / 2,
                    RING_Y + CAT_SHIFT - CAT_HEIGHT / 2);
         return;
@@ -533,7 +568,7 @@ static void describe_option(const trial_t *trial, int option, const char **name,
 {
     static const char *const names[OPTION_COUNT] = {
         "Choix d'une plage", "Réglage de l'heure", "Plages de départ", "Attente avant l'envoi",
-        "Agir sur aujourd'hui", "Heure simulée", "Prise",
+        "Agir sur aujourd'hui", "Heure simulée", "Prise", "Heure du contrôleur",
     };
     char time[16];
     const char *text = time;
@@ -548,17 +583,18 @@ static void describe_option(const trial_t *trial, int option, const char **name,
         break;
     case 4: text = trial->today ? "oui" : "non"; break;
     case 5: break;
-    default: text = trial->plug_answers ? "répond" : "ne répond pas"; break;
+    case 6: text = trial->plug_answers ? "répond" : "ne répond pas"; break;
+    default: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
     }
     snprintf(value, TEXT_SIZE, "%s", text);
 }
 
 static void draw_menu(const view_t *view)
 {
-    const int top = 80, height = 88;
+    const int top = 80, height = 80;
     paint_text(&font_large, "Réglages de l'essai", MARGIN, 28, ALIGN_LEFT, true);
     for (int i = 0; i <= OPTION_COUNT; i++) {
-        epd_rect_t rect = {MARGIN, top + i * height, paint_width() - 2 * MARGIN, height - 14};
+        epd_rect_t rect = {MARGIN, top + i * height, paint_width() - 2 * MARGIN, height - 12};
         int y = rect.y + (rect.h - font_medium.cap_height) / 2;
         paint_box(rect, RADIUS, 2);
         if (i == OPTION_COUNT) {
@@ -586,9 +622,11 @@ void view_compose(const view_t *view)
     }
     plan_t plan = view_shown_plan(view);
     const font_t *title = view->day ? &font_large : &font_medium;
-    draw_banner(view);
-    paint_text(title, day_names[view->day], MARGIN, 62, ALIGN_LEFT, true);
-    paint_text(&font_small, dates[view->day], MARGIN, 108, ALIGN_LEFT, true);
+    paint_text(title, day_names[view->day], MARGIN, TITLE_Y, ALIGN_LEFT, true);
+    draw_battery(82);
+    if (has_problem(view)) {
+        draw_problem(view);
+    }
     draw_ring(view, &plan);
     draw_list(view, &plan);
     draw_week(view, &plan);

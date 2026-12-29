@@ -21,4 +21,7 @@ typedef struct {
 } font_t;
 
 extern const font_t font_small, font_medium, font_plain, font_large;
+// Un caractère de l'heure par police, du plus maigre au plus gras. Chiffres et « : » seulement.
+#define CLOCK_FONTS 5
+extern const font_t font_clock[CLOCK_FONTS];
 extern const font_t font_strong, font_huge;  // Chiffres et « : » seulement.

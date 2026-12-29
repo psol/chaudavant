@@ -7,7 +7,7 @@ l'écran remplit les besoins de [ux.md](ux.md). Les mesures sont en pixels, pour
 Le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/) montre ce dessin. Chaque
 règle vient d'un essai ou d'une discussion : on peut la changer, avec une meilleure raison.
 
-![L'écran, le réglage d'une heure et le message qui le confirme](images/screen.png)
+![L'écran au repos, puis réveillé, le réglage d'une heure et le message qui le confirme](images/screen.png)
 
 ## Principes
 
@@ -41,19 +41,38 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 
 De haut en bas (`AFF-02`) :
 
-1. **La barre d'état :** l'heure à gauche ; à droite, l'état de la prise et la batterie.
-2. **Le jour affiché :** « Demain » ou « Jeudi » en grand, la date en petit. « Aujourd'hui » s'écrit plus
-   petit, sinon il frôlerait le 12 de l'anneau quand une plage passe midi. Le jour affiché
-   au départ suit `AFF-11`.
-3. **L'anneau,** avec le logo au centre.
-4. **La liste des plages.**
-5. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
+1. **Le jour affiché :** « Demain » ou « Jeudi », en grand, à gauche. « Aujourd'hui » s'écrit plus petit, sinon il
+   frôlerait le 12 de l'anneau quand une plage passe midi. Le jour affiché au départ suit `AFF-11`.
+   Une petite batterie, plus ou moins pleine, est à droite.
+2. **L'anneau,** avec l'heure ou le logo au centre.
+3. **La liste des plages.**
+4. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
 
 Un message temporaire recouvre le bas du semainier.
 
-La barre d'état dit « Prise à jour », « Envoi à la prise » pendant la temporisation, « Envoi en cours », ou
-« Prise injoignable depuis 20:30 ». La batterie suit, comme dans « Prise à jour · 82 % ». Si le bouton de la
-prise contredit la programmation, la barre dit « Allumée au bouton » ou « Éteinte au bouton » (`HYP-07`).
+### En haut à droite
+
+À côté de la batterie, il n'y a rien quand tout va bien. Seul l'inhabituel s'écrit, sur deux lignes :
+
+| Situation | Texte | Logo |
+|---|---|---|
+| La prise ne répond pas (`AFF-04`) | « Prise injoignable », « depuis 20:30 » | Variante « Problème » |
+| L'heure n'est pas vérifiée depuis 24 heures (`AFF-04`) | « Heure non vérifiée », « depuis hier » | Variante « Problème » |
+| Le bouton de la prise contredit la programmation (`HYP-07`) | « Allumée au bouton » ou « Éteinte au bouton » | Inchangé |
+
+- La place des textes du bouton est provisoire : le bandeau de message conviendrait peut-être mieux. À étudier
+  dans [#27](https://github.com/psol/chaudavant/issues/27).
+- S'il y a deux problèmes, celui de la prise passe d'abord.
+- La deuxième ligne reste courte. « Depuis hier, 20:30 » toucherait le 12 quand une plage passe midi.
+
+### Le blanc autour de l'anneau
+
+Au moins 40 pixels, soit environ 4 mm, entre une plage et un texte voisin. C'est à peu près le double du plus grand
+blanc à l'intérieur de l'anneau : il se lit ainsi comme un seul objet. C'est une règle de composition, pas une
+mesure de lisibilité. Deux exceptions :
+
+- le texte d'un problème, qui est rare et doit se remarquer ;
+- les côtés : quand une plage écarte le 15 ou le 21, il ne reste que 5 pixels jusqu'au bord de l'écran.
 
 ## L'anneau
 
@@ -67,7 +86,7 @@ prise contredit la programmation, la barre dit « Allumée au bouton » ou « É
 - Quand une plage, choisie ou non, passe à moins de 25 minutes d'une heure, le chiffre s'écarte au-delà de
   l'épaisseur des plages et le petit trait disparaît. Chaque côté du trait se règle seul. Une plage qui finit à
   24:00 écarte le 12, qui est au même endroit.
-- L'anneau ne marque ni l'heure actuelle ni la plage en cours.
+- L'anneau ne marque ni l'heure actuelle, écrite au centre, ni la plage en cours.
 - L'anneau ne porte pas le nom des plages. Un nom long n'y tiendrait pas, et sa place dépendrait des heures.
 
 ### Même surface dedans et dehors
@@ -141,18 +160,32 @@ Le passage a 10 minutes de large, 5 de chaque côté de midi, même si la plage 
 
 ## Le centre de l'anneau
 
-Le centre montre normalement le [logo principal](../assets/logo/guidelines.md), sans modification : c'est la
-marque du produit. Une variante ne le remplace que pour une information que l'anneau, le semainier et la liste ne
-montrent pas.
+Au repos, le centre montre normalement le [logo principal](../assets/logo/guidelines.md), sans modification :
+c'est la marque du produit. Contrôleur réveillé, l'heure le remplace. Une variante ne le remplace que pour une
+information que l'anneau, le semainier et la liste ne montrent pas.
 
 | Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
 | Une heure est en cours de réglage | Le nom de la plage, « commence à » ou « finit à », et l'heure en très grand |
-| Problème : la prise est injoignable ou ne contient pas ce qui est attendu (`AFF-04`) | Variante « Problème ». La barre d'état dit la cause |
+| Problème : la prise est injoignable ou ne contient pas ce qui est attendu, ou l'heure n'est pas vérifiée (`AFF-04`) | Variante « Problème ». Le texte [en haut à droite](#en-haut-à-droite) dit la cause |
 | La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Prise à jour » ou « La prise répond » |
-| Tous les autres cas, prise allumée ou non | Logo principal |
+| Contrôleur réveillé | L'heure |
+| Contrôleur au repos, prise allumée ou non | Logo principal |
 
 Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant l'heure que montre l'anneau.
+
+### L'heure
+
+- Elle s'affiche quel que soit le jour affiché, et disparaît en veille profonde ou contrôleur éteint (`AFF-05`).
+  Le chat endormi revient alors : il dort quand le contrôleur dort.
+- Un réveil périodique ne la fait pas réapparaître : personne ne regarde, et elle serait vite fausse.
+- Elle ne se touche pas.
+- Elle suit le style du nom dans le logo : la police DM Sans, de plus en plus grasse d'un caractère à l'autre. On ne
+  la confond donc pas avec l'heure d'un réglage, en Inter, toute en gras et précédée du nom de la plage.
+- Elle a un zéro devant, comme « 07:30 », contrairement aux heures de la liste. Sans lui, il manquerait une
+  étape dans la progression.
+- Les traits verticaux font environ 4, 6, 7, 9 et 13 pixels. Le pas grandit vers la fin : avec 10 puis 11 pixels, les
+  deux derniers chiffres paraissaient identiques. Ce sont les graisses 250, 350, 480, 600 et 1000, au corps 74.
 
 ### La confirmation
 
@@ -164,9 +197,9 @@ Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant 
   [plug-ok.svg](images/plug-ok.svg).
 - « Prise à jour » s'écrit dessous si la prise a reçu une programmation, « La prise répond » si elle a seulement
   été relue. Le texte est en SemiBold 28, avec le haut des majuscules à y = 392.
-- Elle reste 10 secondes, puis le logo revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
+- Elle reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
   suite.
-- On peut la manquer sans conséquence : la barre d'état continue de dire « Prise à jour ».
+- On peut la manquer sans conséquence : si l'envoi échoue, un problème s'affiche et reste.
 
 ### Le logo
 
@@ -220,8 +253,8 @@ Il remplit `AFF-08`, sur le modèle du
 - Il disparaît après 5 secondes, ou au toucher suivant. Ce toucher garde son effet normal, sauf sur le bandeau
   lui-même : il ne touche jamais le jour caché dessous.
 - Choisir une plage n'affiche pas de message : l'effet se voit, et un deuxième appui l'annule.
-- Il n'annonce jamais un événement du système. Un problème de la prise s'affiche dans la barre d'état et par
-  le chat (`AFF-04`).
+- Il n'annonce jamais un événement du système. Un problème s'affiche en haut à droite et par le chat
+  (`AFF-04`).
 
 ## Le cadran de réglage
 
@@ -297,19 +330,20 @@ prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issue
 
 ## Les textes
 
-La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bouge pas quand elle change. Elle
-est en noir et blanc purs, sans lissage.
+La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bouge pas quand elle change. Seule
+[l'heure actuelle](#lheure) est en DM Sans. Tout est en noir et blanc purs, sans lissage.
 
 | Texte | Graisse et taille |
 |---|---|
-| Barre d'état, date, chiffres de l'anneau, jours de la semaine, « à », refus | SemiBold 22 |
+| Texte en haut à droite, chiffres de l'anneau, jours de la semaine, « à », refus | SemiBold 22 |
 | « Aujourd'hui », confirmation, « Annuler », nom au centre | SemiBold 28 |
 | Liste | Medium 32 |
 | Heures d'une plage choisie | Bold 32 |
 | Jour affiché | Bold 40 |
 | Heure au centre pendant un réglage | Bold 72 |
+| Heure actuelle | DM Sans 74, du maigre au gras |
 
-Les dates sont abrégées, « 30 déc. », pour ne pas toucher une plage. Un refus est plus petit qu'une confirmation,
+Un refus est plus petit qu'une confirmation,
 car sa phrase est plus longue.
 
 ## Autres mesures
@@ -317,7 +351,8 @@ car sa phrase est plus longue.
 | Élément | Mesure |
 |---|---|
 | Marges | 24 |
-| Haut des majuscules | barre d'état 18, jour 62, date 108 |
+| Haut des majuscules | jour 24 ; en haut à droite 24, puis 50 |
+| Batterie | 30 × 16, plus 3 pour la borne, en haut à y = 24 |
 | Liste | à partir de y = 580, une ligne tous les 60 |
 | Nom entouré | 50 de haut, 14 de blanc de chaque côté, trait d'environ 4 |
 | Souligné de points | carrés de 3 tous les 7, 9 sous les chiffres |
@@ -361,6 +396,12 @@ Dessinées ou essayées le 2026-12-29.
 | Confirmer l'envoi par un V simple | Ressemble aux aiguilles d'une horloge |
 | Une coche écrite sur la prise, à la plume ou au stylo | Le trait à la main marque un choix de l'utilisateur. Le disque coché confirme déjà dans le bandeau |
 | Une disquette, ou une flèche vers un bac | Ressemblent à un bouton « Enregistrer » ou « Télécharger », alors qu'il n'y a rien à enregistrer (`SAI-03`) |
+| Une barre d'état en haut, avec l'heure, l'état de la prise et la batterie en % | Trop serrée contre l'anneau, qui se lisait moins bien. Presque tout le temps, elle disait que tout va bien |
+| La date sous le jour affiché | Elle prenait le blanc de l'anneau. Le jour de la semaine suffit |
+| L'heure par un point ou une flèche sur l'anneau | Il faut réfléchir pour comprendre, alors qu'on ne les voit que quelques instants |
+| L'heure par une petite aiguille sur l'anneau | Comprise tout de suite, mais elle semble couper en deux la plage où elle tombe |
+| L'heure par deux aiguilles, autour du logo ou à sa place | Autour du logo, il ne reste que deux traits. À sa place, on ne distingue pas 9:45 de 21:45 |
+| L'heure en Inter gras, ou précédée de « il est » | Se confond avec l'heure d'un réglage, ou ajoute un texte |
 | Un nuage coché, ou des flèches en cercle | Il n'y a pas de nuage. Les flèches feraient une deuxième horloge dans l'anneau |
 
 ## À régler
@@ -368,6 +409,8 @@ Dessinées ou essayées le 2026-12-29.
 - **Traces de l'image précédente.** L'écran ne redessine que ce qui change. Il faudra un dessin complet de
   temps en temps. C'est un sujet à part, pas une question de dessin.
 - **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
+- **Les messages de la prise.** Le bandeau pourrait annoncer le début d'un envoi, et dire que la prise a été allumée
+  ou éteinte au bouton. À étudier dans [#27](https://github.com/psol/chaudavant/issues/27).
 - **Annuler plusieurs actions** (`SAI-04`). Le bandeau n'annule que le dernier réglage d'une heure. Prévu dans
   [#19](https://github.com/psol/chaudavant/issues/19).
 - **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières

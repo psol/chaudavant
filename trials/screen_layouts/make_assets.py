@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: MPL-2.0
 """Prépare la police et le chat pour l'écran, en noir et blanc pur.
 
-    python3 make_assets.py <dossier de Inter-*.otf> <chromium>
+    python3 make_assets.py <dossier de Inter-*.otf> <DM Sans variable> <chromium>
+
+DM Sans vient de https://github.com/googlefonts/dm-fonts, ou du paquet npm
+@fontsource-variable/dm-sans (dm-sans-latin-wght-normal.woff2).
 
 Demande Pillow avec raqm, et Chromium pour dessiner les SVG. Le résultat est
 commité : ce script ne sert qu'à changer une taille ou à ajouter un caractère.
@@ -20,10 +23,17 @@ TEXT = ("".join(map(chr, range(32, 127))) + "·–’…«»°àâçèéêëîï
 FONTS = [("small", "SemiBold", 22, TEXT), ("medium", "SemiBold", 28, TEXT),
          ("plain", "Medium", 32, TEXT), ("strong", "Bold", 32, "0123456789:"),
          ("large", "Bold", 40, TEXT), ("huge", "Bold", 72, "0123456789:")]
+# L'heure, dans le style du nom du logo : une graisse par caractère. Les hampes font environ 4, 6, 7, 9
+# et 13 pixels. Le pas grandit vers la fin : entre deux traits épais, un petit écart ne se voit pas.
+CLOCK_SIZE, CLOCK_WEIGHTS = 74, (250, 350, 480, 600, 1000)
 STATES = {"ALERT": "alert", "MAIN": "main"}
 CAT = (200, 166)
 FONT_NOTICE = """// Inter, dessinée en noir et blanc par make_assets.py.
 // Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+// SPDX-License-Identifier: OFL-1.1
+"""
+CLOCK_NOTICE = """// DM Sans, dessinée en noir et blanc par make_assets.py.
+// Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 // SPDX-License-Identifier: OFL-1.1
 """
 LOGO_NOTICE = """// Copyright 2026, Benoît Marchal
@@ -42,26 +52,44 @@ def rows(data):
                    for i in range(0, len(data), 18))
 
 
+def draw_font(name, font, characters):
+    """Rend les tableaux d'une police, et sa valeur font_t."""
+    data, glyphs = b"", ""
+    for c in sorted(set(characters)):
+        left, top, right, bottom = font.getbbox(c, features=["tnum"])
+        left, width, height = min(left, 0), max(right, 1) - min(left, 0), max(bottom - top, 1)
+        image = Image.new("L", (width, height))
+        ImageDraw.Draw(image).text((-left, -top), c, font=font, fill=255, features=["tnum"])
+        advance = round(font.getlength(c, features=["tnum"]))
+        glyphs += (f"    {{0x{ord(c):04x}, {len(data)}, {width}, {height}, {left}, {top}, "
+                   f"{advance}}},\n")
+        data += pack(image)
+    cap = font.getbbox("H")
+    return (f"\nstatic const uint8_t {name}_bits[] = {{\n{rows(data)}}};\n"
+            f"static const glyph_t {name}_glyphs[] = {{\n{glyphs}}};\n",
+            f"{{{name}_glyphs, {name}_bits, {len(set(characters))}, {cap[1]}, "
+            f"{cap[3] - cap[1]}}}")
+
+
 def make_font(folder):
     out = FONT_NOTICE + '#include "font.h"\n'
     for name, weight, size, characters in FONTS:
         font = ImageFont.truetype(str(folder / f"Inter-{weight}.otf"), size)
-        data, glyphs = b"", ""
-        for c in sorted(set(characters)):
-            left, top, right, bottom = font.getbbox(c, features=["tnum"])
-            left, width, height = min(left, 0), max(right, 1) - min(left, 0), max(bottom - top, 1)
-            image = Image.new("L", (width, height))
-            ImageDraw.Draw(image).text((-left, -top), c, font=font, fill=255, features=["tnum"])
-            advance = round(font.getlength(c, features=["tnum"]))
-            glyphs += (f"    {{0x{ord(c):04x}, {len(data)}, {width}, {height}, {left}, {top}, "
-                       f"{advance}}},\n")
-            data += pack(image)
-        out += f"\nstatic const uint8_t {name}_bits[] = {{\n{rows(data)}}};\n"
-        out += f"static const glyph_t {name}_glyphs[] = {{\n{glyphs}}};\n"
-        cap = font.getbbox("H")
-        out += (f"const font_t font_{name} = {{{name}_glyphs, {name}_bits, {len(set(characters))}, "
-                f"{cap[1]}, {cap[3] - cap[1]}}};\n")
+        tables, value = draw_font(name, font, characters)
+        out += f"{tables}const font_t font_{name} = {value};\n"
     (HERE / "third_party" / "inter" / "font_inter.c").write_text(out)
+
+
+def make_clock(path):
+    out, values = CLOCK_NOTICE + '#include "font.h"\n', ""
+    for weight in CLOCK_WEIGHTS:
+        font = ImageFont.truetype(path, CLOCK_SIZE)
+        font.set_variation_by_axes([weight])
+        tables, value = draw_font(f"clock_{weight}", font, "0123456789:")
+        out += tables
+        values += f"    {value},\n"
+    out += f"\nconst font_t font_clock[CLOCK_FONTS] = {{\n{values}}};\n"
+    (HERE / "third_party" / "dm_sans" / "font_dm_sans.c").write_text(out)
 
 
 def make_logo(chromium):
@@ -84,4 +112,5 @@ def make_logo(chromium):
 
 
 make_font(pathlib.Path(sys.argv[1]))
-make_logo(sys.argv[2])
+make_clock(sys.argv[2])
+make_logo(sys.argv[3])

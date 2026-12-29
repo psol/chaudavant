@@ -9,6 +9,8 @@ stored calibration, and the gestures of `time_controls`.
 - **Ring:** one turn is 12 hours, as on the three-ring dial. Morning slots are inside the line,
   afternoon slots outside, with the same area per hour. A chosen slot is solid. Slots that overlap
   share the thickness. A slot that passes noon crosses the line in one shape.
+- **Middle of the ring:** the time while the controller is awake, in the style of the logo name. The logo
+  comes back at rest. There is no status bar: a problem is written at the top right.
 - **List:** in time order (`AFF-09`). Touch a name to choose the slot, or a time to change it. The new
   time is shown in the middle of the ring.
 - **Week:** one small ring per day. Touch a day to show it.
@@ -25,15 +27,16 @@ Press the wheel to open the settings.
 | Act on today | Yes (`SAI-09`) or no. With yes, a running slot is protected (`HYP-09`) |
 | Simulated time | 20:30, 7:30 (a slot is running), 8:00 (it has just ended) or 10:00. The clock does not move |
 | Plug | Answers, or does not (`AFF-04`) |
+| Controller time | Checked, or not checked for 24 hours (`AFF-04`) |
 
 The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day is not
 sent, only confirmed. Changing the first slots, today or the time restarts the trial. Settings are lost
 when the controller restarts.
 
-The logo only changes when the plug does not answer. After a change, the plug symbol confirms for 10
-seconds (`AFF-12`): "Prise à jour" when the change was sent, "La prise répond" when it was for a day the
-plug does not hold. The controller never sleeps here, so the screen goes back to the planned day
-(`AFF-11`) after 2 minutes without a touch.
+The logo changes when the plug does not answer or the time is not checked. After a change, the plug symbol
+confirms for 10 seconds (`AFF-12`): "Prise à jour" when the change was sent, "La prise répond" when it was
+for a day the plug does not hold. The controller never sleeps here. After 2 minutes without a touch, the screen
+shows what it would show at rest: the planned day (`AFF-11`) and the logo. A touch or the wheel wakes it.
 
 Known defects, found by reading the code:
 
@@ -43,5 +46,5 @@ Known defects, found by reading the code:
 
 The serial log gives each action, and the duration of each time change.
 
-`make_assets.py` prepares the fonts (Inter, SIL Open Font License, in `third_party/inter`) and the cat
+`make_assets.py` prepares the fonts (Inter and DM Sans, SIL Open Font License, in `third_party/`) and the cat
 (`main/cat.c`, under the [logo rules](../../assets/logo/AGENTS.md)).

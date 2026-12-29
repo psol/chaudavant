@@ -22,14 +22,16 @@ typedef struct {
     int today;         // 1 : on peut agir sur aujourd'hui.
     int clock;         // Heure simulée, en minutes.
     int plug_answers;
+    int time_checked;  // 0 : heure non vérifiée depuis 24 heures (AFF-04).
 } trial_t;
 
-#define OPTION_COUNT 7
+#define OPTION_COUNT 8
 #define SLOT_COUNT 4
 
 typedef struct {
     trial_t trial;
     bool in_menu;
+    bool asleep;     // Au repos, le logo remplace l'heure (AFF-05).
 
     plan_t plan;     // Ce que l'utilisateur a choisi.
     plan_t applied;  // Ce que la prise contient, après relecture (AFF-03).

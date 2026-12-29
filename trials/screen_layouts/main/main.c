@@ -22,7 +22,7 @@
 #define MESSAGE_US 5000000
 #define SENDING_US 1200000        // Durée simulée d'un envoi à la prise.
 #define CONFIRM_US 10000000      // Durée de la confirmation (AFF-12).
-#define RETURN_US 120000000       // Sans action, retour au jour prévu (AFF-11). Tient lieu de veille.
+#define SLEEP_US 120000000        // Sans action, repos simulé : jour prévu (AFF-11) et logo (AFF-05).
 #define DIAL_OPEN_US 2000000      // Le cadran reste ouvert après le dernier dessin.
 #define DIAL_PAUSE_MS 100         // Temps passé sur une heure pour la choisir.
 #define DIAL_MARGIN 20            // On peut toucher un peu hors du cadran.
@@ -45,7 +45,7 @@ static const span_t first_slots[][SLOT_COUNT] = {
 
 static view_t view = {
     .trial = {.control = CONTROL_DIAL, .choice = CHOICE_CIRCLE, .delay_s = 10, .today = 1,
-              .clock = 20 * 60 + 30, .plug_answers = 1},
+              .clock = 20 * 60 + 30, .plug_answers = 1, .time_checked = 1},
 };
 static const struct {
     int *value;
@@ -59,6 +59,7 @@ static const struct {
     {&view.trial.today, {0, 1}, 2, true},
     {&view.trial.clock, {20 * 60 + 30, 7 * 60 + 30, 8 * 60, 10 * 60}, 4, true},
     {&view.trial.plug_answers, {0, 1}, 2, false},
+    {&view.trial.time_checked, {0, 1}, 2, false},
 };
 
 static plan_t undo[UNDO_COUNT];
@@ -405,9 +406,9 @@ static void change_option(int index)
 static void log_page(void)
 {
     const trial_t *trial = &view.trial;
-    printf("PAGE choice %d control %d slots %d delay %d today %d clock %d plug %d\n", trial->choice,
+    printf("PAGE choice %d control %d slots %d delay %d today %d clock %d plug %d time %d\n", trial->choice,
            trial->control, trial->slot_set, trial->delay_s, trial->today, trial->clock,
-           trial->plug_answers);
+           trial->plug_answers, trial->time_checked);
 }
 
 static void close_menu(void)
@@ -429,12 +430,13 @@ static void close_menu(void)
 
 static void handle_touch(touch_sample_t *sample)
 {
-    bool had_message = view.message[0];
+    bool needs_redraw = view.message[0] || view.asleep;
+    view.asleep = false;
     view.message[0] = 0;
     target_t target = view_find_target(sample->x, sample->y);
     switch (target.kind) {
     case TARGET_NONE:
-        if (had_message) {
+        if (needs_redraw) {
             redraw();
         }
         break;
@@ -504,6 +506,12 @@ static int read_wheel(void)
 static void handle_wheel(int pin)
 {
     touched_us = esp_timer_get_time();
+    if (view.asleep) {
+        // Comme sur le vrai contrôleur, la molette réveille d'abord.
+        view.asleep = false;
+        redraw();
+        return;
+    }
     if (pin == PIN_WHEEL_PRESS) {
         if (view.in_menu) {
             close_menu();
@@ -541,8 +549,10 @@ static void tick(int64_t now)
         redraw();
     }
     int day = plan_shown_day(&view.plan, view.trial.clock);
-    if (view.day != day && now - touched_us >= RETURN_US) {
+    if (!view.asleep && now - touched_us >= SLEEP_US) {
         view.day = day;
+        view.asleep = true;
+        printf("ASLEEP\n");
         redraw();
     }
     if (view.message[0] && now - message_us >= MESSAGE_US) {
