@@ -60,6 +60,12 @@ int plan_plug_day(const plan_t *plan, int now)
     return today.count && today.spans[today.count - 1].end > now ? 0 : 1;
 }
 
+int plan_shown_day(const plan_t *plan, int now)
+{
+    schedule_t today = plan_union(plan, 0);
+    return today.count && now < today.spans[today.count - 1].end + DAY_AFTER ? 0 : 1;
+}
+
 bool schedule_equal(const schedule_t *a, const schedule_t *b)
 {
     if (a->count != b->count) {

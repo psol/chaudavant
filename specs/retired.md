@@ -7,5 +7,11 @@ Un identifiant de cette liste n'est jamais réutilisé, ni cité dans le code ou
 | `SEC-04` | Prise réservée au contrôleur | 2026-12-29 | Le risque qu'un voisin commande la prise en Bluetooth est jugé faible, vu la portée. S'en passer évite l'appairage, reporté après la v1, voir [design.md](design.md#bluetooth-entre-le-contrôleur-et-la-prise). | |
 | `AFF-07` | Barre de 24 heures | 2026-12-29 | Une barre par plage permet mal de les comparer, une seule barre rend les plages courtes illisibles. La fin reste maintenant visible. | `AFF-10` |
 | `HYP-01` | Semainier | 2026-12-29 | Essayée sur le M5Paper, avec une zone de modification à part. Abandonnée : les heures se règlent là où elles s'affichent. | `AFF-02` |
-| `HYP-02` | Plages seules | 2026-12-29 | Essayée sur le M5Paper. Abandonnée quand l'anneau et la semaine ont été retenus. | `AFF-02` |
+| `HYP-02` | Plages seules | 2026-12-29 | Essayée sur le M5Paper. Abandonnée quand l'anneau et le semainier ont été retenus. | `AFF-02` |
 | `HYP-03` | Semainier avec modification directe | 2026-12-29 | Retenue, avec un seul jour en grand et l'anneau. Les heures se règlent là où elles s'affichent. | `AFF-10`, `AFF-02` |
+| `AFF-06` | Écran à jour pendant une plage | 2026-12-29 | Montrer que la prise est allumée n'est pas utile : l'anneau montre les plages, et l'appareil est proche. Une [thèse sur les thermostats](https://carleton.scholaris.ca/server/api/core/bitstreams/d53e6b05-1153-4ec0-bd6a-5ecdecdb31f3/content) (p. 42 à 44) va dans ce sens : on sait que le chauffage marche surtout par le bruit et la chaleur. Limite : elle porte surtout sur des chaudières à air pulsé. | |
+| `HYP-11` | Aujourd'hui modifiable | 2026-12-29 | Retenue en discussion, sans essai : un tableau de bord se modifie sur place. | `SAI-09` |
+| `HYP-12` | À partir de demain seulement | 2026-12-29 | Écartée au profit de `HYP-11`. | `SAI-09` |
+| `HYP-04` | Contrôles existants | 2026-12-29 | Confirmée : Curve Dial, avec un effet Vernier, convient. Il n'est pas retenu, car le cadran est plus rapide et suit la logique de l'anneau, voir [time_control_trials.md](time_control_trials.md). | `SAI-10` |
+| `HYP-05` | Contrôles conçus pour l'eInk | 2026-12-29 | Confirmée et retenue : le cadran à trois anneaux. | `SAI-10` |
+| `HYP-06` | Toucher et molette combinés | 2026-12-29 | Écartée : plus lente pour les grands écarts. La molette reste libre pour `HYP-13`. | `SAI-10` |

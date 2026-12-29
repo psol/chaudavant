@@ -10,6 +10,7 @@
 #define MAX_SLOTS 6
 #define DAY_COUNT 7  // Le jour 0 est aujourd'hui.
 #define DAY_END 1440
+#define DAY_AFTER 30  // Temps pendant lequel la journée exécutée reste affichée (AFF-11).
 #define SLOT_MIN 15  // Durée minimale d'une plage (SAI-08).
 
 typedef struct {
@@ -18,7 +19,7 @@ typedef struct {
 
 typedef struct {
     span_t slots[MAX_SLOTS];
-    // Si l'on n'agit qu'à partir de demain, aujourd'hui garde les heures d'origine (HYP-12).
+    // Si l'on n'agit qu'à partir de demain, aujourd'hui garde les heures d'origine.
     bool today_frozen;
     span_t today[MAX_SLOTS];
     uint8_t active[DAY_COUNT];  // Un bit par plage.
@@ -41,6 +42,9 @@ schedule_t plan_union(const plan_t *plan, int day);
 // La prise ne contient qu'une journée : aujourd'hui s'il y reste un allumage ou une extinction,
 // sinon demain.
 int plan_plug_day(const plan_t *plan, int now);
+// Jour affiché sans choix de l'utilisateur : aujourd'hui jusqu'à 30 minutes après la dernière plage,
+// puis demain (AFF-11).
+int plan_shown_day(const plan_t *plan, int now);
 bool schedule_equal(const schedule_t *a, const schedule_t *b);
 
 // Vrai si la plage est active et allume la prise en ce moment.

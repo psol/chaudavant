@@ -1,8 +1,8 @@
 # Essais des contrôles d'heure
 
 Comment régler une heure au doigt sur un écran eInk ? Ce fichier garde ce qu'on a essayé sur le
-M5Paper v1.1 le 2026-12-29, y compris les échecs, et les sources consultées. Les hypothèses
-concernées sont `HYP-04` à `HYP-06`, dans [ux.md](ux.md).
+M5Paper v1.1 le 2026-12-29, y compris les échecs, et les sources consultées. Le besoin
+est `SAI-10`, dans [ux.md](ux.md). Les hypothèses `HYP-04` à `HYP-06` sont closes, voir [retired.md](retired.md).
 
 ## Ce qu'on retient
 

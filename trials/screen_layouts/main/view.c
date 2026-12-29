@@ -109,19 +109,14 @@ static void draw_banner(const view_t *view)
     int right = paint_width() - MARGIN, y = 18;
     view_format_time(time, sizeof(time), view->trial.clock);
     paint_text(&font_small, time, MARGIN, y, ALIGN_LEFT, true);
-    if (view->sync == SYNC_WAITING) {
-        epd_rect_t gauge = {right - 120, y, 120, 16};
-        paint_box(gauge, 0, 2);
-        paint_fill((epd_rect_t){gauge.x, gauge.y, gauge.w * view->gauge / GAUGE_STEPS, gauge.h},
-                   true);
-        paint_text(&font_small, "Envoi à la prise", gauge.x - 12, y, ALIGN_RIGHT, true);
-        return;
-    }
     if (view->sync == SYNC_FAILED) {
         snprintf(text, sizeof(text), "Prise injoignable depuis %s · 82 %%", time);
     } else {
+        bool sends = !view->only_reads;
         snprintf(text, sizeof(text), "%s · 82 %%",
-                 view->sync == SYNC_SENDING ? "Envoi en cours" : "Prise à jour");
+                 sends && view->sync == SYNC_WAITING   ? "Envoi à la prise"
+                 : sends && view->sync == SYNC_SENDING ? "Envoi en cours"
+                                                       : "Prise à jour");
     }
     paint_text(&font_small, text, right, y, ALIGN_RIGHT, true);
 }
@@ -303,25 +298,39 @@ static void draw_hours(const place_t *places, bool evening)
     }
 }
 
-static cat_t find_cat(const view_t *view)
+// Disque noir coché : le même signe dans le bandeau et sur la prise.
+static void draw_done(int x, int y, int radius)
 {
-    int now = view->trial.clock, day = plan_plug_day(&view->plan, now);
-    schedule_t schedule = plan_union(&view->plan, day);
-    if (view->sync == SYNC_FAILED) {
-        return CAT_ALERT;
+    paint_disc(x, y, radius, true);
+    for (int i = 0; i < 24; i++) {
+        int dx = i * 3 / 4 - 9, dy = i < 9 ? i * 3 / 4 : 6 - (i - 9) * 3 / 4;
+        paint_fill((epd_rect_t){x + dx - 1, y + dy - 1, 4, 4}, false);
     }
-    for (int i = 0; day == 0 && i < schedule.count; i++) {
-        if (schedule.spans[i].start <= now && now < schedule.spans[i].end) {
-            return CAT_WARM;
-        }
-    }
-    return schedule.count ? CAT_ASLEEP : CAT_MAIN;
+}
+
+// Prise de courant cochée. Les mesures viennent de specs/images/plug-ok.svg.
+static void draw_confirm(confirm_t confirm)
+{
+    int x = RING_X, y = RING_Y - 10;
+    paint_box((epd_rect_t){x - 61, y - 53, 107, 107}, 21, 7);
+    paint_ring(x - 8, y, 35, 7);
+    paint_disc(x - 20, y + 2, 6, true);
+    paint_disc(x + 4, y + 2, 6, true);
+    paint_disc(x + 42, y + 44, 29, false);
+    draw_done(x + 42, y + 44, 23);
+    paint_text(&font_medium, confirm == CONFIRM_UPDATED ? "Prise à jour" : "La prise répond", RING_X,
+               392, ALIGN_CENTER, true);
 }
 
 static void draw_center(const view_t *view, const plan_t *plan)
 {
+    if (!view->editing && view->sync != SYNC_FAILED && view->confirm) {
+        draw_confirm(view->confirm);
+        return;
+    }
     if (!view->editing) {
-        paint_bits(cat_bits[find_cat(view)], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_WIDTH / 2,
+        cat_t cat = view->sync == SYNC_FAILED ? CAT_ALERT : CAT_MAIN;
+        paint_bits(cat_bits[cat], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_WIDTH / 2,
                    RING_Y + CAT_SHIFT - CAT_HEIGHT / 2);
         return;
     }
@@ -464,18 +473,15 @@ static void draw_message(const view_t *view)
     int y = middle - font_medium.cap_height / 2, right = paint_width() - MARGIN;
     paint_fill((epd_rect_t){0, top, paint_width(), BAND_HEIGHT}, false);
     paint_fill((epd_rect_t){0, top, paint_width(), 6}, true);
-    paint_disc(MARGIN + 20, middle, 20, true);
     if (view->can_undo) {
-        for (int i = 0; i < 24; i++) {
-            int x = MARGIN + 11 + i * 3 / 4, dy = i < 9 ? i * 3 / 4 : 6 - (i - 9) * 3 / 4;
-            paint_fill((epd_rect_t){x - 1, middle + dy - 1, 4, 4}, false);
-        }
+        draw_done(MARGIN + 20, middle, 20);
         int width = paint_text_width(&font_medium, "Annuler");
         paint_text(&font_medium, "Annuler", right, y, ALIGN_RIGHT, true);
         paint_fill((epd_rect_t){right - width, y + font_medium.cap_height + 7, width, 3}, true);
         add_target(TARGET_UNDO, (epd_rect_t){right - width - 20, top, width + 44, BAND_HEIGHT}, 0,
                    0);
     } else {
+        paint_disc(MARGIN + 20, middle, 20, true);
         paint_text(&font_medium, "!", MARGIN + 20, y, ALIGN_CENTER, false);
     }
     paint_text(view->can_undo ? &font_medium : &font_small, view->message, MARGIN + 54, y,

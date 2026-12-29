@@ -13,7 +13,7 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 
 - **Du papier et de l'encre.** On entoure, on souligne, on remplit. Ni gris, ni ombre, ni couleur, ni
   animation : l'écran eInk les rend mal, et ces signes s'en passent.
-- **Un seul thème, le cercle.** L'anneau, les petits anneaux de la semaine et le cadran de réglage
+- **Un seul thème, le cercle.** L'anneau, les petits anneaux du semainier et le cadran de réglage
   suivent la même logique : le matin à l'intérieur, l'après-midi à l'extérieur. On ne l'apprend qu'une fois.
 - **Le cercle montre, la liste choisit.** Toucher l'anneau n'a aucun effet.
 - **La vue d'ensemble et le détail.** L'anneau montre le rapport entre les plages, la liste donne leur nom
@@ -30,7 +30,7 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 | Nom entouré, d'un trait qui semble fait à la main | Liste | Plage choisie pour le jour affiché |
 | Heures en gras | Liste | Les heures d'une plage choisie. Le nom, déjà entouré, reste maigre |
 | Souligné de points | Liste | Une heure qui se règle au toucher |
-| Souligné d'un trait | Semaine | Le jour affiché |
+| Souligné d'un trait | Semainier | Le jour affiché |
 | Souligné d'un trait | Bandeau | Une action, comme « Annuler » |
 | Forme pleine | Anneau | Plage choisie |
 | Forme vide, au bord noir | Anneau | Plage non choisie |
@@ -43,17 +43,17 @@ De haut en bas (`AFF-02`) :
 
 1. **La barre d'état :** l'heure à gauche ; à droite, l'état de la prise et la batterie.
 2. **Le jour affiché :** « Demain » ou « Jeudi » en grand, la date en petit. « Aujourd'hui » s'écrit plus
-   petit, sinon il frôlerait le 12 de l'anneau quand une plage passe midi. L'écran s'ouvre sur demain. Le jour
-   choisi reste affiché : l'écran ne revient pas seul à demain.
-3. **L'anneau,** avec le chat au centre.
+   petit, sinon il frôlerait le 12 de l'anneau quand une plage passe midi. Le jour affiché
+   au départ suit `AFF-11`.
+3. **L'anneau,** avec le logo au centre.
 4. **La liste des plages.**
-5. **La semaine :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
+5. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
 
-Un message temporaire recouvre le bas de la semaine.
+Un message temporaire recouvre le bas du semainier.
 
-La barre d'état dit « Prise à jour », « Envoi à la prise » avec une jauge pendant la temporisation,
-« Envoi en cours », ou « Prise injoignable depuis 20:30 ». La batterie suit, comme dans « Prise à jour · 82 % ».
-Pendant la temporisation, la jauge prend sa place.
+La barre d'état dit « Prise à jour », « Envoi à la prise » pendant la temporisation, « Envoi en cours », ou
+« Prise injoignable depuis 20:30 ». La batterie suit, comme dans « Prise à jour · 82 % ». Si le bouton de la
+prise contredit la programmation, la barre dit « Allumée au bouton » ou « Éteinte au bouton » (`HYP-07`).
 
 ## L'anneau
 
@@ -139,22 +139,40 @@ Le passage a 10 minutes de large, 5 de chaque côté de midi, même si la plage 
 
 À minuit, il n'y a rien à traverser : une plage tient dans une journée (`PLG-01`).
 
-## Le chat
+## Le centre de l'anneau
 
-Le chat est au centre de l'anneau. Son état suit la [charte](../assets/logo/guidelines.md) :
+Le centre montre normalement le [logo principal](../assets/logo/guidelines.md), sans modification : c'est la
+marque du produit. Une variante ne le remplace que pour une information que l'anneau, le semainier et la liste ne
+montrent pas.
 
-| Situation, de la plus prioritaire à la moins prioritaire | Dessin |
+| Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
-| La prise est injoignable | Problème. Le chat assis se remarque bien |
-| La prise est allumée, pour un chauffage | Chauffage |
-| La prise attend la prochaine plage | Veille |
-| La prise n'a aucun allumage à venir | Logo principal |
+| Une heure est en cours de réglage | Le nom de la plage, « commence à » ou « finit à », et l'heure en très grand |
+| Problème : la prise est injoignable ou ne contient pas ce qui est attendu (`AFF-04`) | Variante « Problème ». La barre d'état dit la cause |
+| La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Prise à jour » ou « La prise répond » |
+| Tous les autres cas, prise allumée ou non | Logo principal |
+
+Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant l'heure que montre l'anneau.
+
+### La confirmation
+
+![La prise vient de recevoir une programmation, la prise répond, la prise est injoignable](images/confirmation.png)
+
+- Une prise de courant, avec une coche dans un disque noir sur son coin. C'est le signe du
+  bandeau : la prise est là et la communication passe. Elle répond au chat assis, dont la prise est débranchée.
+- Le trait de la prise a l'épaisseur de celui du chat. Le dessin de référence est
+  [plug-ok.svg](images/plug-ok.svg).
+- « Prise à jour » s'écrit dessous si la prise a reçu une programmation, « La prise répond » si elle a seulement
+  été relue. Le texte est en SemiBold 28, avec le haut des majuscules à y = 392.
+- Elle reste 10 secondes, puis le logo revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
+  suite.
+- On peut la manquer sans conséquence : la barre d'état continue de dire « Prise à jour ».
+
+### Le logo
 
 - Il mesure 200 × 166, et se trouve 12 pixels sous le centre. Le nom, plus léger, supporte mieux d'être près
   du bord que le chat.
 - Il reste au moins 15 pixels de blanc entre le logo et une plage, quelles que soient les heures.
-- Pendant le réglage d'une heure, il laisse sa place à trois lignes : le nom de la plage, « commence à » ou
-  « finit à », et l'heure en très grand.
 
 | Taille et place essayées | Constat |
 |---|---|
@@ -175,14 +193,13 @@ Le chat est au centre de l'anneau. Son état suit la [charte](../assets/logo/gui
 - Le début et la fin sont toujours visibles, sous la forme « 7:00 à 7:45 ».
 - Les heures s'écrivent sans zéro devant : 7:00. La fin de la journée s'écrit 24:00.
 
-## La semaine
+## Le semainier
 
 - Un petit anneau par jour, avec la même logique que le grand, sans chiffres. Il ne montre que les plages
   choisies, réunies si elles se chevauchent ou se suivent. Le jour s'écrit en trois lettres dessous.
 - Il sert à voir qu'un jour diffère d'un autre, pas à lire une heure.
 - Toucher un jour l'affiche en grand. Il est alors souligné.
-- Aujourd'hui se trouve à gauche, avec les autres jours. Voir `HYP-11` et `HYP-12` pour ce qu'on peut y
-  changer.
+- Aujourd'hui se trouve à gauche, avec les autres jours, et se modifie comme eux (`SAI-09`).
 
 ## Le bandeau de message
 
@@ -233,7 +250,7 @@ Son comportement :
 
 - Il s'ouvre sous le doigt, mais reste assez bas pour laisser voir l'heure au centre de l'anneau : son centre
   va de 236 à 304 en largeur, et de 598 à 724 en hauteur.
-- **Tout suit en direct :** l'anneau, l'autre heure de la plage et la semaine. Seul l'ordre de la liste attend.
+- **Tout suit en direct :** l'anneau, l'autre heure de la plage et le semainier. Seul l'ordre de la liste attend.
 - **Il se ferme** 2 secondes après le dernier toucher. Le doigt posé suspend ce délai, et chaque toucher sur le
   cadran le relance. Le délai laisse d'abord au dernier dessin le temps d'apparaître.
 - **Toucher ailleurs** le ferme et garde la valeur. Si c'est une autre heure, elle s'ouvre aussitôt. Sinon, ce
@@ -262,12 +279,10 @@ prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issue
 (`SAI-03`) dans [#19](https://github.com/psol/chaudavant/issues/19).
 
 - Tout nouveau choix pendant l'attente la fait repartir du début, une annulation aussi.
-- La jauge mesure 120 × 16 et se vide en 10 pas.
 - Rien ne part pendant qu'un cadran est ouvert.
-- Un choix qui ne change pas la journée contenue dans la prise n'envoie rien, et la barre d'état reste à
-  « Prise à jour ». C'est le cas d'un choix pour un jour lointain. Revenir à ce que contient la prise arrête
-  aussi l'attente.
-- Prise injoignable, on peut continuer à choisir, sans jauge. L'envoi reprend quand elle répond.
+- Un choix qui ne change pas la journée contenue dans la prise, comme un choix pour un jour lointain, n'envoie
+  rien. Le contrôleur relit quand même la prise, pour confirmer que la communication est bonne (`AFF-12`).
+- Prise injoignable, le chat « Problème » s'affiche (`AFF-04`). On peut continuer à choisir. L'envoi reprend quand elle répond.
 
 ## Une plage en cours
 
@@ -279,9 +294,6 @@ prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issue
 - On ne peut ni l'enlever aujourd'hui, ni changer ses heures, même en affichant un autre jour : elles valent
   pour tous les jours. On peut l'enlever d'un autre jour.
 - Ses heures gardent leur souligné. Le refus s'explique au toucher : « Tigre est en cours jusqu'à 7:45. »
-
-Si `HYP-12` est retenue, aujourd'hui s'affiche mais ne réagit pas : les heures n'y sont plus soulignées, et il
-garde les heures qu'il avait avant un changement.
 
 ## Les textes
 
@@ -329,7 +341,7 @@ Dessinées ou essayées le 2026-12-29.
 | La même, avec les heures centrées sous chaque plage | Très lisible avec des plages longues. Avec des plages courtes et proches, les textes se gênent |
 | Une barre de 4 h à 16 h | On perd le repère de 0 et 24 h, et l'échelle change dès qu'une plage en sort |
 | Une barre pliée en trois lignes de 8 heures | Presque trois fois plus grande, mais une plage qui passe 8:00 ou 16:00 est coupée |
-| Aujourd'hui en petit au-dessus de demain | Très clair. Remplacé par la semaine, qui montre aussi les autres jours |
+| Aujourd'hui en petit au-dessus de demain | Très clair. Remplacé par le semainier, qui montre aussi les autres jours |
 | Tout encadrer de la même façon | Demain se perd dans l'écran, et les noms se répètent à chaque ligne |
 | Le temps à la verticale, comme un agenda | Convient à une journée remplie, pas à quelques plages proches |
 | Un tableau de ronds, un jour par ligne | On ne voit pas où toucher |
@@ -344,17 +356,21 @@ Dessinées ou essayées le 2026-12-29.
 | Un bandeau noir | Plus net, mais MMD déconseille les grandes zones noires, et le blanc suffit |
 | Un bandeau aligné sur les lignes de l'écran | Se confond avec le dernier jour |
 | Un message à côté du chat | Personne ne le voit : pendant la saisie, on regarde ailleurs |
+| Un chat qui dort ou qui chauffe selon l'état de la prise | L'anneau et le semainier le montrent déjà. Quand l'écran affiche un autre jour, on croit que c'est ce jour-là qui chauffe |
+| Une jauge pendant la temporisation | Peu lisible. Le symbole de confirmation annonce la fin |
+| Confirmer l'envoi par un V simple | Ressemble aux aiguilles d'une horloge |
+| Une coche écrite sur la prise, à la plume ou au stylo | Le trait à la main marque un choix de l'utilisateur. Le disque coché confirme déjà dans le bandeau |
+| Une disquette, ou une flèche vers un bac | Ressemblent à un bouton « Enregistrer » ou « Télécharger », alors qu'il n'y a rien à enregistrer (`SAI-03`) |
+| Un nuage coché, ou des flèches en cercle | Il n'y a pas de nuage. Les flèches feraient une deuxième horloge dans l'anneau |
 
 ## À régler
 
 - **Traces de l'image précédente.** L'écran ne redessine que ce qui change. Il faudra un dessin complet de
   temps en temps. C'est un sujet à part, pas une question de dessin.
 - **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
-- **Ce que montre le chat** quand le jour affiché n'est pas aujourd'hui : l'état de la prise ou ce jour.
 - **Annuler plusieurs actions** (`SAI-04`). Le bandeau n'annule que le dernier réglage d'une heure. Prévu dans
   [#19](https://github.com/psol/chaudavant/issues/19).
 - **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières
   minutes de la journée et les 5 dernières.
 - **Un nom long :** au-delà d'environ 240 pixels, il touche l'heure de début.
 - **Plus de quatre plages :** la place de la liste n'est pas prévue.
-- **Les autres états du chat,** comme le préchauffage ou l'éclairage, n'ont pas été essayés dans l'anneau.

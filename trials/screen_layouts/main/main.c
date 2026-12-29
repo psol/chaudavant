@@ -21,6 +21,8 @@
 #define CLEAN_DELAY_US 600000     // Repos avant d'effacer les traces.
 #define MESSAGE_US 5000000
 #define SENDING_US 1200000        // Durée simulée d'un envoi à la prise.
+#define CONFIRM_US 10000000      // Durée de la confirmation (AFF-12).
+#define RETURN_US 120000000       // Sans action, retour au jour prévu (AFF-11). Tient lieu de veille.
 #define DIAL_OPEN_US 2000000      // Le cadran reste ouvert après le dernier dessin.
 #define DIAL_PAUSE_MS 100         // Temps passé sur une heure pour la choisir.
 #define DIAL_MARGIN 20            // On peut toucher un peu hors du cadran.
@@ -55,7 +57,7 @@ static const struct {
     {&view.trial.slot_set, {0, 1}, 2, true},
     {&view.trial.delay_s, {0, 5, 10, 20}, 4, false},
     {&view.trial.today, {0, 1}, 2, true},
-    {&view.trial.clock, {20 * 60 + 30, 10 * 60, 8 * 60 + 30}, 3, true},
+    {&view.trial.clock, {20 * 60 + 30, 7 * 60 + 30, 8 * 60, 10 * 60}, 4, true},
     {&view.trial.plug_answers, {0, 1}, 2, false},
 };
 
@@ -64,6 +66,7 @@ static bool failed;          // L'écran ne répond plus.
 static bool needs_clean;
 static int64_t touched_us;   // Dernière action de l'utilisateur.
 static int64_t message_us;
+static int64_t confirm_us;
 static int64_t sync_us;      // Début de la temporisation ou de l'envoi.
 
 // Écran ----------------------------------------------------------------------------------
@@ -109,7 +112,8 @@ static void restart_trial(void)
     view.plan = view.applied = plan;
     view.undo_count = 0;
     view.slot = 0;
-    view.day = 1;
+    view.day = plan_shown_day(&plan, view.trial.clock);
+    view.confirm = CONFIRM_NONE;
     view.message[0] = 0;
     view.sync = view.trial.plug_answers ? SYNC_DONE : SYNC_FAILED;
 }
@@ -123,21 +127,20 @@ static bool plug_is_current(void)
     return schedule_equal(&wanted, &held);
 }
 
-// Un choix qui ne change pas la journée contenue dans la prise s'applique tout de suite. Les
-// autres attendent la fin de la temporisation (SAI-03).
+// Tout changement attend la fin de la temporisation (SAI-03). S'il ne touche pas la journée contenue
+// dans la prise, il n'y a rien à envoyer : on la relit seulement (AFF-12).
 static void start_sync(void)
 {
+    view.confirm = CONFIRM_NONE;
     if (view.sync == SYNC_FAILED) {
         return;
     }
     sync_us = esp_timer_get_time();
-    if (plug_is_current()) {
+    view.only_reads = plug_is_current();
+    if (view.only_reads) {
         view.applied = view.plan;
-        view.sync = SYNC_DONE;
-    } else {
-        view.sync = view.trial.delay_s ? SYNC_WAITING : SYNC_SENDING;
-        view.gauge = GAUGE_STEPS;
     }
+    view.sync = view.trial.delay_s ? SYNC_WAITING : SYNC_SENDING;
 }
 
 static void change_plan(const plan_t *plan)
@@ -362,6 +365,7 @@ static bool edit_time(const target_t *target, touch_sample_t *sample)
     }
     span_t span = view.plan.slots[target->slot];
     view.editing = true;
+    view.confirm = CONFIRM_NONE;
     view.editing_end = target->kind == TARGET_END;
     view.before = view.editing_end ? span.end : span.start;
     int shown = view.before % DAY_END;
@@ -411,9 +415,13 @@ static void close_menu(void)
     view.in_menu = false;
     if (!view.trial.plug_answers) {
         view.sync = SYNC_FAILED;
+        view.confirm = CONFIRM_NONE;
     } else if (view.sync == SYNC_FAILED) {
+        // La prise répond de nouveau : on n'envoie que si un choix l'attendait.
         view.sync = SYNC_DONE;
-        start_sync();
+        if (!plug_is_current()) {
+            start_sync();
+        }
     }
     log_page();
     redraw_all();
@@ -508,28 +516,33 @@ static void handle_wheel(int pin)
 
 // Boucle ---------------------------------------------------------------------------------
 
-// Fait avancer la temporisation, l'envoi et les messages.
+// Fait avancer la temporisation, l'envoi, la confirmation, les messages et le jour affiché.
 static void tick(int64_t now)
 {
     if (view.in_menu) {
         return;
     }
     if (view.sync == SYNC_WAITING) {
-        int64_t length = view.trial.delay_s * INT64_C(1000000), elapsed = now - sync_us;
-        int gauge = elapsed < length ? GAUGE_STEPS - elapsed * GAUGE_STEPS / length : 0;
-        if (gauge != view.gauge && screen_is_idle()) {
-            view.gauge = gauge;
-            if (!gauge) {
-                view.sync = SYNC_SENDING;
-                sync_us = now;
-            }
-            view_compose(&view);
-            flush();
+        if (now - sync_us >= view.trial.delay_s * INT64_C(1000000)) {
+            view.sync = SYNC_SENDING;
+            sync_us = now;
+            redraw();
         }
     } else if (view.sync == SYNC_SENDING && now - sync_us >= SENDING_US) {
         view.applied = view.plan;
         view.sync = SYNC_DONE;
-        printf("SENT\n");
+        view.confirm = view.only_reads ? CONFIRM_ANSWERS : CONFIRM_UPDATED;
+        printf("%s\n", view.only_reads ? "READ" : "SENT");
+        redraw();
+        confirm_us = esp_timer_get_time();
+    }
+    if (view.confirm && now - confirm_us >= CONFIRM_US) {
+        view.confirm = CONFIRM_NONE;
+        redraw();
+    }
+    int day = plan_shown_day(&view.plan, view.trial.clock);
+    if (view.day != day && now - touched_us >= RETURN_US) {
+        view.day = day;
         redraw();
     }
     if (view.message[0] && now - message_us >= MESSAGE_US) {

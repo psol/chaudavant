@@ -22,15 +22,18 @@ Press the wheel to open the settings.
 | Time control | Three-ring dial, or Curve Dial |
 | First slots | Apart, or overlapping at the same angle, morning and evening |
 | Delay before sending | None, 5, 10 or 20 s (`SAI-03`) |
-| Act on today | Yes (`HYP-11`) or no (`HYP-12`). With yes, a running slot is protected (`HYP-09`) |
-| Simulated time | 20:30, 10:00, or 8:30. The clock does not move |
+| Act on today | Yes (`SAI-09`) or no. With yes, a running slot is protected (`HYP-09`) |
+| Simulated time | 20:30, 7:30 (a slot is running), 8:00 (it has just ended) or 10:00. The clock does not move |
 | Plug | Answers, or does not (`AFF-04`) |
 
-The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day applies at once,
-without the delay. Changing the first slots, today or the time restarts the trial. Settings are lost
+The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day is not
+sent, only confirmed. Changing the first slots, today or the time restarts the trial. Settings are lost
 when the controller restarts.
 
-The cat follows the choices on the screen, since there is no plug to read.
+The logo only changes when the plug does not answer. After a change, the plug symbol confirms for 10
+seconds (`AFF-12`): "Prise à jour" when the change was sent, "La prise répond" when it was for a day the
+plug does not hold. The controller never sleeps here, so the screen goes back to the planned day
+(`AFF-11`) after 2 minutes without a touch.
 
 Known defects, found by reading the code:
 

@@ -90,7 +90,8 @@ distincts :
 
 - **Réveil périodique** (`EXE-04`) : il relit la prise et tient le journal. Il n'envoie jamais de
   programmation.
-- **Allumage ou extinction de la prise** : il met l'écran à jour (`AFF-06`).
+- **Changement du jour affiché** : il met l'écran à jour, 30 minutes après la dernière plage et à minuit
+  (`AFF-11`).
 - **Envoi du lendemain** : une fois par jour, après la dernière plage, voir
   [l'algorithme à affiner](#envoi-du-lendemain-dès-le-soir).
 

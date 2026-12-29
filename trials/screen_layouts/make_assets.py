@@ -20,7 +20,7 @@ TEXT = ("".join(map(chr, range(32, 127))) + "·–’…«»°àâçèéêëîï
 FONTS = [("small", "SemiBold", 22, TEXT), ("medium", "SemiBold", 28, TEXT),
          ("plain", "Medium", 32, TEXT), ("strong", "Bold", 32, "0123456789:"),
          ("large", "Bold", 40, TEXT), ("huge", "Bold", 72, "0123456789:")]
-STATES = {"ASLEEP": "asleep", "WARM": "warm", "ALERT": "alert", "MAIN": "main"}
+STATES = {"ALERT": "alert", "MAIN": "main"}
 CAT = (200, 166)
 FONT_NOTICE = """// Inter, dessinée en noir et blanc par make_assets.py.
 // Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)

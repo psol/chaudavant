@@ -71,26 +71,27 @@ Une piste d'interaction, la molette pourrait servir à basculer entre les écran
 
 ### AFF-02 Zones de l'écran
 
-L'écran se lit de haut en bas, par zones. Il montre un jour en grand, demain au départ, et résume les
-autres jours de la semaine.
+L'écran se lit de haut en bas, par zones : la barre d'état, le jour affiché, l'anneau avec le logo en son
+centre, la liste des plages, puis le semainier.
 
-**Justification :** toute l'information utile se voit d'un coup d'œil. Demain est ce qu'on vient régler,
-mais l'horaire est parfois connu plusieurs jours à l'avance.
+**Justification :** toute l'information utile se voit d'un coup d'œil. L'horaire est parfois connu plusieurs
+jours à l'avance.
 
-**Critère de satisfaction :**
+**Critère de satisfaction :** sans rien toucher, l'utilisateur trouve :
 
-1. Une barre d'état donne l'heure, l'état de la connexion à la prise, la charge de la batterie et,
-   pendant une temporisation, le temps restant sous forme de jauge.
-2. En dessous, une variante du [logo](../assets/logo/) annonce la prochaine action de la prise.
-3. Le reste de l'écran sert au choix et à la modification des plages. Sans rien toucher, l'utilisateur dit
-   lesquelles sont choisies pour demain.
-4. Aujourd'hui et les six jours suivants sont visibles. Un appui suffit pour en afficher un en grand.
+1. dans la barre d'état, l'heure, l'état de la communication avec la prise et la charge de la batterie ;
+2. le jour affiché (`AFF-11`) et sa date ;
+3. dans l'anneau (`AFF-10`) et dans la liste, les plages choisies pour ce jour et leurs heures ;
+4. dans le semainier, les plages choisies aujourd'hui et les six jours suivants. Un appui sur un jour suffit
+   pour l'afficher en grand.
 
 **Vérification :** humain.
 
 **Notes :**
 
 - Un jour sans plage choisie, la prise ne s'allume pas.
+- Le logo s'affiche normalement sans modification. Une variante, ou un autre dessin, ne le remplace que pour une
+  information que le reste de l'écran ne montre pas, comme un problème (`AFF-04`).
 - Les confirmations et les refus ont leur propre place, voir `AFF-08`.
 - La place de chaque zone est dans [screen_design.md](screen_design.md#les-zones).
 
@@ -127,6 +128,10 @@ Un problème reste affiché jusqu'à sa résolution, avec l'heure à laquelle il
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
+**Note :** le logo change et un texte dit la cause. Une icône seule est souvent mal comprise, voir la
+[thèse sur les thermostats](https://carleton.scholaris.ca/server/api/core/bitstreams/d53e6b05-1153-4ec0-bd6a-5ecdecdb31f3/content),
+p. 48.
+
 ### AFF-05 Écran au repos
 
 En veille profonde ou contrôleur éteint, l'écran garde le dernier état stable et masque ce
@@ -140,20 +145,6 @@ qui deviendrait faux.
 2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus.
 
 **Vérification :** hôte.
-
-### AFF-06 Écran à jour pendant une plage
-
-L'écran suit les allumages et les extinctions de la prise, même si personne n'utilise le
-contrôleur.
-
-**Justification :** quand la prise s'allume, on veut le voir sur le contrôleur.
-
-**Critère de satisfaction :** pour un allumage ou une extinction programmés, l'écran change au plus
-tard 2 minutes après la prise.
-
-**Vérification :** banc.
-
-**Note :** un appui sur le bouton de la prise n'est vu qu'au réveil périodique suivant (`EXE-04`).
 
 ### AFF-08 Message temporaire en bas de l'écran
 
@@ -215,17 +206,64 @@ plus long qu'une barre, donc des plages courtes et proches restent lisibles.
 
 **Note :** les règles de dessin sont dans [screen_design.md](screen_design.md#lanneau).
 
+### AFF-11 Jour affiché
+
+L'écran montre aujourd'hui jusqu'à 30 minutes après la fin de la programmation du jour, puis demain.
+
+**Justification :** le matin, on lit : savoir que la prise est allumée pour encore 15 minutes est utile. On
+ne programme demain qu'une fois la programmation du jour exécutée.
+
+**Critère de satisfaction :**
+
+1. Si la dernière plage active d'aujourd'hui finit à 7:45, l'écran montre aujourd'hui jusqu'à 8:15, puis
+   demain.
+2. Si elle finit à 23:30 ou plus tard, l'écran montre aujourd'hui jusqu'à minuit. À minuit, le jour change, et
+   l'écran montre le nouvel aujourd'hui.
+3. Si aujourd'hui n'a pas de plage active, l'écran montre demain, même si demain n'en a pas non plus. Il ne
+   cherche pas plus loin.
+4. L'utilisateur peut afficher un autre jour. Ce jour reste affiché jusqu'à la veille profonde, puis l'écran
+   revient au jour prévu ci-dessus.
+5. Le jour affiché ne change jamais de lui-même avant la veille profonde.
+
+**Vérification :** hôte.
+
+### AFF-12 Confirmation de la prise
+
+Après un changement fait par l'utilisateur, l'écran confirme que la communication avec la prise est bonne.
+
+**Justification :** l'utilisateur sait que la prise est branchée et répond, sans attendre le lendemain.
+
+**Critère de satisfaction :**
+
+1. Si la prise a reçu une nouvelle programmation, la confirmation dit qu'elle est à jour. Elle n'apparaît
+   qu'après relecture (`AFF-03`).
+2. Si le changement concerne un jour que la prise ne contient pas encore (`EXE-03`), la confirmation dit
+   seulement que la prise répond. Elle ne dit pas qu'elle est à jour.
+3. Elle disparaît seule.
+4. Si la prise est injoignable ou ne contient pas la programmation attendue, l'écran affiche un problème
+   (`AFF-04`), avec la variante « Problème » du logo, et pas de confirmation.
+5. L'[envoi du lendemain](design.md#envoi-du-lendemain-dès-le-soir), que le contrôleur fait seul en fin de
+   programmation, n'affiche pas de confirmation. Un échec s'affiche comme au point 4.
+
+**Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
+
+**Note :** ce n'est pas un message temporaire (`AFF-08`), car elle ne répond pas directement à un geste. Son
+dessin est dans [screen_design.md](screen_design.md#le-centre-de-lanneau).
+
 ## Saisie
 
 ### SAI-01 Choix en un geste
 
-Activer ou désactiver une plage pour le lendemain se fait en un seul geste.
+Activer ou désactiver une plage pour le jour affiché se fait en un seul geste.
 
 **Justification :** le choix rapide est le cœur du projet.
 
 **Critère de satisfaction :** contrôleur réveillé, un appui sur l'écran suffit.
 
 **Vérification :** humain.
+
+**Note :** pour un autre jour, il faut d'abord l'afficher, donc un appui de plus. C'est le cas de demain quand
+il reste une plage ce soir (`AFF-11`). Accepté, car ce sera rare.
 
 ### SAI-02 Geste prévisible
 
@@ -344,6 +382,39 @@ Une plage dure au moins 15 minutes.
 
 **Note :** pendant le réglage, ce n'est pas une erreur à signaler, voir `SAI-07`.
 
+### SAI-09 Aujourd'hui modifiable
+
+Les plages d'aujourd'hui se choisissent et se règlent comme celles des jours suivants.
+
+**Justification :** l'écran est un tableau de bord que l'on modifie sur place. S'il montre aujourd'hui sans
+réagir au toucher, il semble en panne.
+
+**Critère de satisfaction :** les gestes qui choisissent une plage ou règlent une heure ont le même effet,
+qu'aujourd'hui ou un autre jour soit affiché.
+
+**Vérification :** humain.
+
+**Note :** une plage en cours fait peut-être exception, voir `HYP-09` et `HYP-10`. La prise peut déjà contenir la
+programmation du lendemain, voir les cas limites de
+[design.md](design.md#envoi-du-lendemain-dès-le-soir).
+
+### SAI-10 Réglage d'une heure au doigt
+
+Une heure se règle au doigt, là où elle s'affiche.
+
+**Justification :** l'heure se corrige là où on la lit. Les boutons + et − sont jugés peu conviviaux, et la molette
+est lente pour les grands écarts.
+
+**Critère de satisfaction :**
+
+1. Régler 14:00 sur 14:45, puis sur 9:15, réussit sans correction.
+2. Chacun de ces réglages peut se faire sans lever le doigt.
+
+**Vérification :** humain.
+
+**Note :** le contrôle retenu est le [cadran](screen_design.md#le-cadran-de-réglage). Les autres essais sont dans
+[time_control_trials.md](time_control_trials.md).
+
 ## Repères de conception
 
 Un repère guide la préparation des écrans. Il suit le format d'un besoin, mais on peut s'en
@@ -376,60 +447,10 @@ convient.
 
 ## Hypothèses
 
-`HYP-04`, `HYP-05` et `HYP-06` portent sur le réglage d'une heure. Pour choisir une plage, le
-toucher est idéal. Pour régler une heure, tout dépend de l'accord entre le toucher et la
-réactivité de l'écran eInk. Plusieurs solutions peuvent se révéler bonnes.
-
-### HYP-04 Contrôles existants
-
-Il existe des contrôles tactiles, sur ESP32 ou sur d'autres systèmes à écran eInk, qui
-conviennent au réglage d'une heure.
-
-**Essai :** rechercher ces contrôles, puis essayer les meilleurs sur le M5Paper en réglant
-14:00 sur 14:45, puis sur 9:15.
-
-**Critère de satisfaction :** le réglage réussit sans correction, `SAI-02` est respecté et
-l'utilisateur le trouve agréable.
-
-**Comportements liés :** le moyen de modifier une heure et le pas du réglage.
-
-**Résultat :** Curve Dial convient, dans sa version à effet Vernier. Détails dans
-[time_control_trials.md](time_control_trials.md).
-
-### HYP-05 Contrôles conçus pour l'eInk
-
-Un contrôle dessiné pour un écran lent convient mieux que les contrôles existants.
-
-**Essai :** le même que `HYP-04`, avec plusieurs variantes.
-
-**Critère de satisfaction :** le même que `HYP-04`, et l'utilisateur le préfère au meilleur
-contrôle existant.
-
-**Comportements liés :** comme `HYP-04`.
-
-**Résultat :** le cadran à trois anneaux convient. C'est le plus rapide, mais il couvre la moitié de
-l'écran le temps du réglage. Il va avec l'anneau (`AFF-10`), dont il partage la logique. Détails dans
-[time_control_trials.md](time_control_trials.md).
-
-### HYP-06 Toucher et molette combinés
-
-On touche l'heure à modifier, puis on la règle à la molette. La molette peut aussi déplacer la
-sélection.
-
-**Essai :** le même que `HYP-04`.
-
-**Critère de satisfaction :** le même que `HYP-04`, et l'utilisateur le préfère au meilleur
-contrôle tactile.
-
-**Comportements liés :** comme `HYP-04`.
-
-**Résultat :** solution de repli, plus lente pour les grands écarts. Détails dans
-[time_control_trials.md](time_control_trials.md).
-
 ### HYP-07 Bouton de la prise
 
-L'utilisateur se sert rarement du bouton de la prise. Il suffit de montrer l'état réel, sans
-modifier la programmation.
+L'utilisateur se sert rarement du bouton de la prise. Il suffit d'écrire l'état réel dans la barre d'état,
+comme « Allumée au bouton », sans modifier la programmation.
 
 **Essai :** appuyer sur le bouton pendant une plage, puis regarder le contrôleur après le réveil
 périodique suivant (`EXE-04`).
@@ -441,7 +462,7 @@ périodique suivant (`EXE-04`).
 ### HYP-08 Rallumer à la molette
 
 Rallumer le contrôleur à la molette ne gêne pas, car on ne le règle normalement qu'une fois par
-jour, et moins encore avec un semainier.
+jour, et moins encore avec le semainier.
 
 **Essai :** une semaine d'usage réel, avec 2 minutes avant la veille profonde.
 
@@ -476,33 +497,6 @@ et l'utilisateur préfère cette solution à `HYP-09`.
 **Comportements liés :** l'effet immédiat sur la prise, par exemple si la nouvelle fin est déjà
 passée.
 
-`HYP-11` et `HYP-12` sont aussi concurrentes : la présentation permet-elle d'agir sur aujourd'hui ?
-
-### HYP-11 Aujourd'hui modifiable
-
-La présentation permet de changer les plages d'aujourd'hui, comme celles des jours suivants.
-
-**Essai :** avec l'anneau (`AFF-10`), ajouter à 10:00 une plage pour
-aujourd'hui à 12:00, puis choisir celle du lendemain.
-
-**Critère de satisfaction :** les deux tâches réussissent sans confondre les deux jours.
-
-**Comportements liés :** la prise peut déjà contenir la programmation du lendemain, voir les cas
-limites de [design.md](design.md#envoi-du-lendemain-dès-le-soir).
-
-### HYP-12 À partir de demain seulement
-
-La présentation ne permet d'agir qu'à partir du lendemain. C'est plus simple, et cela suffit à
-l'usage principal.
-
-**Essai :** choisir la plage du lendemain, puis chercher à changer celle d'aujourd'hui.
-
-**Critère de satisfaction :** l'utilisateur comprend qu'aujourd'hui n'est pas modifiable, et
-préfère cette solution à `HYP-11`.
-
-**Comportements liés :** une plage modifiée ne change qu'à partir du lendemain, même si elle est
-active aujourd'hui.
-
 ### HYP-13 Pile d'écrans
 
 La molette permet de passer d'un écran à l'autre, par exemple entre l'écran de programmation
@@ -519,5 +513,3 @@ L'animation n'est pas une option sur un écran eInk.
 **Critère de satisfaction :** l'affichage en "fiches" séparées que l'on parcourt à la molette
 est compatible avec le modèle mental de l'utilisateur. La manipulation spatiale est compréhensible
 sans animation.
-
-**Incompatible :** HYP-06

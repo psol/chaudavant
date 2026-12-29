@@ -38,7 +38,9 @@ montée avec son antenne.
 | Union | union | L'ensemble des moments couverts par au moins une plage active. |
 | Programmation | schedule | Les allumages et extinctions d'une journée, enregistrés dans la prise. |
 | Repère | guideline | Une indication pour concevoir l'écran. Contrairement à un besoin, on peut s'en écarter avec une bonne raison. |
-| Semainier | planner | Une présentation où l'on choisit les plages jour par jour. |
+| Semainier | week | La rangée de sept petits anneaux en bas de l'écran, d'aujourd'hui aux six jours suivants. Toucher un jour l'affiche en grand. |
+| Jour affiché | shown day | Le jour que montrent l'anneau et la liste (`AFF-11`). |
+| Envoi du lendemain | next-day sending | L'envoi que le contrôleur fait seul une fois la programmation du jour exécutée, sans action de l'utilisateur. |
 | Plage choisie | chosen slot | Sur l'écran, une plage active le jour affiché. |
 | Anneau | ring | Le cercle de 12 heures qui montre les plages d'un jour (`AFF-10`). |
 | Couloir | lane | La part d'épaisseur qu'occupe une plage quand plusieurs se chevauchent dans l'anneau. |

@@ -11,6 +11,7 @@
 typedef enum { CONTROL_DIAL, CONTROL_CURVE } control_t;
 typedef enum { CHOICE_CIRCLE, CHOICE_STRIKE } choice_t;
 typedef enum { SYNC_DONE, SYNC_WAITING, SYNC_SENDING, SYNC_FAILED } sync_t;
+typedef enum { CONFIRM_NONE, CONFIRM_UPDATED, CONFIRM_ANSWERS } confirm_t;
 
 // Réglages de l'essai, changés dans la page de la molette.
 typedef struct {
@@ -37,7 +38,8 @@ typedef struct {
     int slot;        // Plage touchée en dernier.
 
     sync_t sync;
-    int gauge;       // Part restante de la temporisation, sur GAUGE_STEPS.
+    bool only_reads;    // Rien à envoyer : on relit la prise, pour confirmer qu'elle répond.
+    confirm_t confirm;  // Confirmation au centre de l'anneau (AFF-12).
 
     char message[96];  // Vide : pas de bandeau en bas (AFF-08).
     bool can_undo;     // Le bandeau propose d'annuler.
@@ -49,8 +51,6 @@ typedef struct {
     bool dial_open;
     rings_t rings;
 } view_t;
-
-#define GAUGE_STEPS 10
 
 typedef enum {
     TARGET_NONE,

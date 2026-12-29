@@ -48,7 +48,9 @@ Pour une autre taille, repartir du SVG.
 
 ## Les variantes d'état
 
-Elles indiquent dans l'interface où en est la programmation, selon l'appareil contrôlé par la prise. Le texte reste toujours à la même place. D'un état à l'autre, seuls les yeux et l'indicateur changent, sauf en cas de problème : le chat s'assied et la prise est débranchée.
+L'interface affiche normalement le logo principal, sans modification. Une variante ne le remplace que pour communiquer une information que l'interface ne montre pas autrement. Le contrôleur n'utilise ainsi que « Problème », voir [screen_design.md](../../specs/screen_design.md#le-centre-de-lanneau).
+
+Les variantes indiquent où en est la programmation, selon l'appareil contrôlé par la prise. Le texte reste toujours à la même place. D'un état à l'autre, seuls les yeux et l'indicateur changent, sauf en cas de problème : le chat s'assied et la prise est débranchée.
 
 | État | Dessin | Signification | Fichier |
 |---|---|---|---|
@@ -60,8 +62,6 @@ Elles indiquent dans l'interface où en est la programmation, selon l'appareil c
 | **Ronron** | Yeux rieurs, des arcs | L'heure prévue est atteinte (générique), les arcs symbolisent le ronronnement | `chaudavant-ready.svg` |
 | **Actif** | Deux yeux ouverts | L'heure prévue est atteinte (générique alternatif) | `chaudavant-go.svg` |
 | **Problème** | Yeux inquiets, chat assis, prise débranchée | Un problème est survenu | `chaudavant-alert.svg` |
-
-Sans programmation, ou en marche manuelle, l'interface affiche le logo principal.
 
 En cas de problème, le logiciel peut inverser l'affichage (blanc sur noir) pour attirer l'attention. Le fichier reste en noir sur blanc.
 
