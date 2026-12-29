@@ -197,6 +197,10 @@ affichés. L'utilisateur relâche sur 10:00 et obtient 11:00.
 
 **Note :** la vitesse de l'écran est une contrainte du matériel, pas un critère.
 
+**À revoir :** sur le M5Paper, l'heure bouge encore de quelques minutes après le lâcher, alors que
+l'utilisateur croyait avoir fini. La cause probable est le dessin en cours au relâchement, que le
+critère 1 accepte. Une piste est de garder la valeur du dessin précédent.
+
 ### SAI-03 Pas de confirmation
 
 Un choix s'applique sans confirmation, tout de suite ou après une courte temporisation.
@@ -334,6 +338,9 @@ l'utilisateur le trouve agréable.
 
 **Comportements liés :** le moyen de modifier une heure et le pas du réglage.
 
+**Résultat :** Curve Dial convient, dans sa version à effet Vernier. Détails dans
+[time_control_trials.md](time_control_trials.md).
+
 ### HYP-05 Contrôles conçus pour l'eInk
 
 Un contrôle dessiné pour un écran lent convient mieux que les contrôles existants.
@@ -344,6 +351,10 @@ Un contrôle dessiné pour un écran lent convient mieux que les contrôles exis
 contrôle existant.
 
 **Comportements liés :** comme `HYP-04`.
+
+**Résultat :** le cadran à trois anneaux convient. C'est le plus rapide, mais il couvre la moitié de
+l'écran le temps du réglage. Le choix avec Curve Dial dépend de la présentation retenue (`HYP-01` à
+`HYP-03`). Détails dans [time_control_trials.md](time_control_trials.md).
 
 ### HYP-06 Toucher et molette combinés
 
@@ -356,6 +367,9 @@ sélection.
 contrôle tactile.
 
 **Comportements liés :** comme `HYP-04`.
+
+**Résultat :** solution de repli, plus lente pour les grands écarts. Détails dans
+[time_control_trials.md](time_control_trials.md).
 
 ### HYP-07 Bouton de la prise
 

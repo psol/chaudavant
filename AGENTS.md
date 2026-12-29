@@ -16,6 +16,7 @@ Each fact is written in one place only. Other files link to it.
 | `specs/testing.md` | What is tested where, accepted compromises |
 | `specs/glossary.md` | Vocabulary, with the English names to use in code |
 | `specs/hardware.md` | What our own tests taught us about the hardware |
+| `specs/time_control_trials.md` | Controls tried to set a time, including the failures, and their sources |
 | `specs/retired.md` | Retired identifiers |
 | `docs/` | GitHub Pages site, not project documentation |
 
