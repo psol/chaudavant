@@ -108,6 +108,8 @@ Le cadre reste à 423 × 351. Les proportions sont conservées : le dessin rempl
 
 Laisser autour du logo un espace libre au moins égal à **X, la hauteur du corps de la prise**. Aucun texte, bord ou autre élément ne doit y entrer. Le logo principal et les états sont cadrés sans marge : l'ajouter à la mise en page. X vaut environ 50 unités, soit 12 % de la largeur du cadre.
 
+**Exception :** au centre de l'anneau du contrôleur, à 200 px de large, une plage peut s'approcher à 15 px du logo au lieu de 24. Le seul endroit concerné est le bas du nom, qui est léger.
+
 Pour l'icône SVG, prévoir au moins un dixième de son côté. Les bitmaps comprennent déjà leur marge.
 
 ### Tailles minimales
@@ -126,7 +128,7 @@ L'écran mesure 4,7 pouces, affiche 960 × 540 pixels et 16 niveaux de gris. Il 
 
 | Version | Largeur conseillée au minimum | Taille réelle approximative |
 |---|---|---|
-| Principale et états | 240 × 199 px | 26 × 22 mm |
+| Principale et états | 200 × 166 px | 22 × 18 mm |
 | Horizontale | 400 px | 43 mm |
 | Icône | 64 px | 7 mm |
 

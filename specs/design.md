@@ -52,6 +52,7 @@ flowchart LR
   suivant. Les effets sur le matériel sont rendus comme des demandes, jamais exécutés sur place.
 - **L'état** garde l'instant d'une échéance, pas un compte à rebours. Ce qui s'affiche s'en
   déduit.
+- **Le dessin de l'écran** suit [screen_design.md](screen_design.md).
 
 Ce découpage reprend celui de [retimer](https://github.com/psol/retimer).
 

@@ -6,7 +6,8 @@ concernées sont `HYP-04` à `HYP-06`, dans [ux.md](ux.md).
 
 ## Ce qu'on retient
 
-Deux solutions fonctionnent. Le choix dépend du dessin complet de l'écran, qui n'est pas encore fait.
+Deux solutions fonctionnent. L'écran est maintenant dessiné autour d'un anneau, et le cadran y est le contrôle
+par défaut, car il a la même logique. Curve Dial reste dans les réglages du firmware d'essai.
 
 | | Curve Dial à effet Vernier | Cadran à trois anneaux |
 |---|---|---|
@@ -32,17 +33,20 @@ Deux solutions fonctionnent. Le choix dépend du dessin complet de l'écran, qui
 - **Glisser :** tourner sur un anneau change l'heure. Tirer droit la fige et mène aux minutes, même si
   le doigt traverse d'autres heures.
 - **Ouverture :** le cadran s'ouvre quand on pose le doigt sur une heure, centré sous le doigt si le
-  bord de l'écran le permet. Il se ferme 2 s après le dernier toucher, ou si l'on touche ailleurs.
+  bord de l'écran le permet. Il se ferme 2 s après la dernière saisie, ou si l'on touche ailleurs. Le temps du
+  dessin ne compte pas dans ces 2 s, sinon on ne peut pas lire le résultat. À 8 s, l'attente est trop longue.
+- **Dessin :** voir [screen_design.md](screen_design.md#le-cadran-de-réglage).
 - **Premier trait, depuis l'heure touchée :** il part du centre et traverse forcément des heures. La
   règle est donc différente : l'heure se choisit en ralentissant dessus. Un trait rapide vers le bord
   ne change que les minutes.
 
-### À régler quand l'écran sera dessiné
+### À régler
 
 - L'heure bouge parfois encore après le lâcher : voir `SAI-02`.
-- Sur le cadran, 15 h touche 15 min : on s'arrête parfois sur l'heure en croyant régler les minutes.
+- Sur le cadran, 15 h touchait 15 min : on s'arrêtait parfois sur l'heure en croyant régler les minutes. Un
+  blanc les sépare maintenant et semble suffire, à confirmer à l'usage.
 - De 14 h vers 00, le trait longe l'anneau : l'essai donnait souvent 13 h.
-- La durée d'affichage du cadran, et son délai d'ouverture : 385 ms mesurées. Une version plus rapide a
+- Le délai d'ouverture du cadran : 385 ms mesurées. Une version plus rapide a
   été essayée, sans relever la mesure.
 
 ## Tous les essais

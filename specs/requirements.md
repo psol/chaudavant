@@ -75,12 +75,17 @@ Une plage a un nom et un seul intervalle d'allumage, compris dans une journée.
 **Critère de satisfaction :**
 
 1. Le début et la fin se règlent à la minute, de 0:00 à 24:00.
-2. Une plage dont la fin ne suit pas le début est refusée.
+2. La fin d'une plage suit toujours son début.
 
 **Vérification :** hôte.
 
-**Note :** en v1, les noms sont fixés dans le firmware. Les modifier depuis le contrôleur
-demande la saisie depuis un navigateur, voir [Après la v1](#après-la-v1).
+**Notes :**
+
+- Ces règles portent sur la plage enregistrée. Pendant la saisie, ce n'est pas une erreur à signaler :
+  l'écran déplace les heures pour les respecter, voir `SAI-07` dans [ux.md](ux.md). La durée minimale est
+  dans `SAI-08`.
+- En v1, les noms sont fixés dans le firmware. Les modifier depuis le contrôleur demande la saisie
+  depuis un navigateur, voir [Après la v1](#après-la-v1).
 
 ### PLG-02 Plusieurs plages le même jour
 

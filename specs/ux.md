@@ -17,6 +17,13 @@ La tâche compte pour son confort, mais ce n'est pas sa priorité du moment.
 
 De temps en temps, il prend le temps de définir, modifier ou renommer ses plages.
 
+### L'écran eInk
+
+Un écran eInk se lit comme du papier, mais il est lent et ne sait pas animer. Un contrôle conçu pour un
+téléphone y fonctionne souvent mal. L'introduction de l'article
+[« A Dedicated E-Paper Design System for Mobile Phones »](https://dl.acm.org/doi/10.1145/3772318.3791459)
+explique très bien ce problème. L'article décrit Mudita Mindful Design (MMD), dont ces besoins s'inspirent.
+
 ## Format
 
 Un besoin suit le format de [requirements.md](requirements.md). Une hypothèse s'écrit ainsi :
@@ -64,23 +71,28 @@ Une piste d'interaction, la molette pourrait servir à basculer entre les écran
 
 ### AFF-02 Zones de l'écran
 
-L'écran se lit de haut en bas, par zones.
+L'écran se lit de haut en bas, par zones. Il montre un jour en grand, demain au départ, et résume les
+autres jours de la semaine.
 
-**Justification :** toute l'information utile se voit d'un coup d'œil.
+**Justification :** toute l'information utile se voit d'un coup d'œil. Demain est ce qu'on vient régler,
+mais l'horaire est parfois connu plusieurs jours à l'avance.
 
 **Critère de satisfaction :**
 
-1. Un bandeau fin donne l'heure, l'état de la connexion à la prise, la charge de la batterie et,
+1. Une barre d'état donne l'heure, l'état de la connexion à la prise, la charge de la batterie et,
    pendant une temporisation, le temps restant sous forme de jauge.
-2. En dessous, la prochaine action de la prise est annoncée par une variante du
-   [logo](../assets/logo/) et un texte court. Les confirmations et les erreurs s'affichent au
-   même endroit.
-3. Le reste de l'écran sert au choix et à la modification des plages.
+2. En dessous, une variante du [logo](../assets/logo/) annonce la prochaine action de la prise.
+3. Le reste de l'écran sert au choix et à la modification des plages. Sans rien toucher, l'utilisateur dit
+   lesquelles sont choisies pour demain.
+4. Aujourd'hui et les six jours suivants sont visibles. Un appui suffit pour en afficher un en grand.
 
 **Vérification :** humain.
 
-**Note :** MMD conseille plutôt le [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar)
-pour les confirmations et erreurs. C'est un point à valider lors des essais.
+**Notes :**
+
+- Un jour sans plage choisie, la prise ne s'allume pas.
+- Les confirmations et les refus ont leur propre place, voir `AFF-08`.
+- La place de chaque zone est dans [screen_design.md](screen_design.md#les-zones).
 
 ### AFF-03 État lu sur la prise
 
@@ -143,30 +155,65 @@ tard 2 minutes après la prise.
 
 **Note :** un appui sur le bouton de la prise n'est vu qu'au réveil périodique suivant (`EXE-04`).
 
-### AFF-07 Barre de 24 heures
+### AFF-08 Message temporaire en bas de l'écran
 
-Chaque plage est représentée par son nom, son heure de début et une barre de 24 heures. La
-position du segment donne le moment, sa longueur donne la durée.
+Un message temporaire, comme une confirmation ou un refus, s'affiche dans un bandeau en bas de
+l'écran.
 
-**Justification :** on compare les plages d'un coup d'œil, même de loin, sans lire le texte.
+**Justification :** à côté du logo, il passe inaperçu : pendant la saisie, on regarde ailleurs. C'est ce
+qu'un essai sur le M5Paper a montré.
 
 **Critère de satisfaction :**
 
-1. Toutes les barres vont de 0:00 à 24:00, à la même échelle.
-2. L'heure de fin n'apparaît que pendant la modification de la plage.
+1. L'utilisateur remarque le message sans qu'on le lui signale.
+2. Le message disparaît seul. L'utilisateur n'a rien à fermer.
+3. Si le message suit une action annulable (`SAI-04`), le bandeau permet de l'annuler.
+4. Il répond toujours à une action de l'utilisateur, jamais à un événement du système.
 
 **Vérification :** humain.
 
-**Note :** le schéma fixe l'information à présenter, pas le graphisme. Un caractère vaut
-30 minutes, `#` indique la prise allumée.
+**Note :** le modèle est le [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD : toute
+la largeur, une seule ligne de texte, une seule action. Son dessin est dans
+[screen_design.md](screen_design.md#le-bandeau-de-message). Un problème qui dure n'est pas un message
+temporaire, voir `AFF-04`.
 
-```
-                       0           6           12          18          24
-[X] Tigre        8:00  ----------------##------------------------------
-[ ] Glacier      9:00  ------------------##----------------------------
-[ ] Long        10:00  --------------------####------------------------
-[ ] Objectif    10:00  --------------------##########------------------
-```
+### AFF-09 Plages dans l'ordre du temps
+
+Partout où elles s'affichent, les plages sont classées dans l'ordre du temps.
+
+**Justification :** l'ordre contribue à la lisibilité. Quand la liste suit la journée, on voit quelle
+plage vient avant l'autre sans lire les heures.
+
+**Critère de satisfaction :**
+
+1. Une plage qui commence plus tôt est toujours placée avant : Tigre 8:00–9:00, Glacier 9:00–10:00,
+   Objectif 10:00–15:00, puis Long 12:00–14:00.
+2. L'ordre ne dépend ni du nom, ni de la date de création, ni du choix de la plage.
+
+**Vérification :** hôte.
+
+**Note :** l'ordre de deux plages qui commencent à la même heure, et le moment où une plage réglée change
+de place, sont dans [screen_design.md](screen_design.md#la-liste-des-plages).
+
+### AFF-10 Anneau de 12 heures
+
+Les plages du jour affiché sont dessinées ensemble sur un cercle de 12 heures. La position donne le
+moment, la longueur donne la durée. Le matin est d'un côté du trait, l'après-midi de l'autre.
+
+**Justification :** on voit d'un coup d'œil le rapport entre les plages et leur durée. Le tour du cercle est
+plus long qu'une barre, donc des plages courtes et proches restent lisibles.
+
+**Critère de satisfaction :**
+
+1. À bout de bras, sans lire la liste, l'utilisateur dit combien de plages sont choisies et si c'est le
+   matin ou l'après-midi.
+2. Deux plages de 45 minutes, séparées de 45 minutes, se distinguent.
+3. Pour une plage seule, une heure occupe la même surface le matin et l'après-midi, à 5 % près.
+4. Une plage qui passe midi se lit comme une seule plage.
+
+**Vérification :** humain.
+
+**Note :** les règles de dessin sont dans [screen_design.md](screen_design.md#lanneau).
 
 ## Saisie
 
@@ -226,8 +273,11 @@ L'utilisateur peut annuler ses dernières actions.
 **Justification :** remplace la confirmation : on corrige après coup, au lieu de valider à
 chaque fois.
 
-**Critère de satisfaction :** après une annulation, les plages, les choix et la programmation de
-la prise sont identiques à ce qu'ils étaient avant l'action.
+**Critère de satisfaction :**
+
+1. Après une annulation, les plages, les choix et la programmation de la prise sont identiques à ce
+   qu'ils étaient avant l'action.
+2. Plusieurs actions s'annulent l'une après l'autre, en commençant par la dernière.
 
 **Vérification :** hôte pour l'état, banc pour la prise.
 
@@ -259,6 +309,41 @@ rallume seul, par exemple pour le journal.
 
 **Vérification :** banc.
 
+### SAI-07 Début et fin liés
+
+Régler une heure de la plage ne provoque jamais d'erreur. Si une règle n'est plus respectée, l'écran
+déplace les heures pour qu'elle le soit. L'autre heure bouge d'abord, et la plage garde sa durée.
+
+**Justification :** l'intention est claire, par exemple commencer plus tard. Un refus obligerait à
+régler les deux heures dans le bon ordre.
+
+**Critère de satisfaction :** avec une plage de 8:00 à 9:00 :
+
+1. un début réglé à 15:00 donne 15:00–16:00 ;
+2. une fin réglée à 6:00 donne 5:00–6:00 ;
+3. un début réglé à 8:30 donne 8:30–9:00 : la règle est respectée, l'autre heure ne bouge pas ;
+4. un début réglé à 8:50 donne 8:50–9:50 : il resterait moins de 15 minutes (`SAI-08`) ;
+5. un début réglé à 23:30 donne 23:30–24:00, et une fin réglée à 0:30 donne 0:00–0:30 : la plage est
+   raccourcie à la limite de la journée (`PLG-01`) ;
+6. un début réglé à 23:50 donne 23:45–24:00 : l'heure réglée recule elle-même, faute de place ;
+7. une fin réglée à 0:00 donne 8:00–24:00 : pour une fin, minuit est la fin de la journée ;
+8. pendant un même réglage, passer par 15:00 puis revenir à 8:30 donne 8:30–9:00 : l'autre heure reprend sa
+   place.
+
+**Vérification :** hôte.
+
+### SAI-08 Durée minimale d'une plage
+
+Une plage dure au moins 15 minutes.
+
+**Justification :** plus courte, elle devient illisible à l'écran.
+
+**Critère de satisfaction :** fin ≥ début + 15 minutes, pour toute plage enregistrée ou affichée.
+
+**Vérification :** hôte.
+
+**Note :** pendant le réglage, ce n'est pas une erreur à signaler, voir `SAI-07`.
+
 ## Repères de conception
 
 Un repère guide la préparation des écrans. Il suit le format d'un besoin, mais on peut s'en
@@ -276,54 +361,20 @@ bonne. Deux, c'est trop peu. Au-delà de cinq ou six, l'écran devient sans dout
 
 **Vérification :** aucune, le nombre exact est fixé avec la présentation retenue.
 
+### REP-02 Un seul langage visuel
+
+Suivre les signes et les principes de [screen_design.md](screen_design.md) : on entoure ce qui est choisi,
+on souligne une heure réglable, une action ou le jour affiché, et le cercle sert partout où l'on montre des
+heures.
+
+**Justification :** un signe appris une fois sert sur tout l'écran.
+
+**Critère de satisfaction :** un nouvel écran ou contrôle n'ajoute un signe que si aucun signe existant ne
+convient.
+
+**Vérification :** aucune, c'est une indication pour concevoir.
+
 ## Hypothèses
-
-`HYP-01`, `HYP-02` et `HYP-03` sont trois présentations concurrentes. Une seule sera retenue.
-
-### HYP-01 Semainier
-
-L'écran montre le jour en cours et les jours suivants, une ligne par jour. Sur chaque ligne, un
-bouton par plage l'active ou la désactive. Une zone en bas de l'écran modifie la plage touchée
-en dernier.
-
-| Lundi | **Tigre** | Glacier | Long | **Objectif** |
-|---|---|---|---|---|
-| Mardi | Tigre | **Glacier** | Long | Objectif |
-| Mercredi | **Tigre** | Glacier | Long | Objectif |
-
-L'horaire est souvent connu quelques jours à l'avance : on peut tout préparer d'un coup.
-
-**Essai :** prototype sur le M5Paper, sans prise. Choisir la plage du lendemain, préparer trois
-jours, modifier une heure.
-
-**Critère de satisfaction :**
-
-1. Les trois tâches réussissent sans erreur ni explication.
-2. Sans aide et sans toucher l'écran, l'utilisateur dit quelles plages sont actives demain.
-3. L'utilisateur la préfère aux deux autres.
-
-**Comportements liés :** un jour sans choix, la prise ne s'allume pas.
-
-### HYP-02 Plages seules
-
-L'écran ne montre que les plages, en grand. On les active et on les modifie directement.
-L'affichage est plus lisible, mais il faut y penser chaque fois que l'horaire change.
-
-**Essai :** le même que `HYP-01`, sans la préparation de trois jours.
-
-**Critère de satisfaction :** le même que `HYP-01`.
-
-**Comportements liés :** une plage active se répète chaque jour jusqu'à sa désactivation.
-
-### HYP-03 Semainier avec modification directe
-
-L'écran est assez grand pour modifier les plages directement dans le semainier.
-
-**Essai :** le même que `HYP-01`.
-
-**Critère de satisfaction :** le même que `HYP-01`.
-
-**Comportements liés :** comme `HYP-01`.
 
 `HYP-04`, `HYP-05` et `HYP-06` portent sur le réglage d'une heure. Pour choisir une plage, le
 toucher est idéal. Pour régler une heure, tout dépend de l'accord entre le toucher et la
@@ -357,8 +408,8 @@ contrôle existant.
 **Comportements liés :** comme `HYP-04`.
 
 **Résultat :** le cadran à trois anneaux convient. C'est le plus rapide, mais il couvre la moitié de
-l'écran le temps du réglage. Le choix avec Curve Dial dépend de la présentation retenue (`HYP-01` à
-`HYP-03`). Détails dans [time_control_trials.md](time_control_trials.md).
+l'écran le temps du réglage. Il va avec l'anneau (`AFF-10`), dont il partage la logique. Détails dans
+[time_control_trials.md](time_control_trials.md).
 
 ### HYP-06 Toucher et molette combinés
 
@@ -431,7 +482,7 @@ passée.
 
 La présentation permet de changer les plages d'aujourd'hui, comme celles des jours suivants.
 
-**Essai :** avec les présentations de `HYP-01` à `HYP-03`, ajouter à 10:00 une plage pour
+**Essai :** avec l'anneau (`AFF-10`), ajouter à 10:00 une plage pour
 aujourd'hui à 12:00, puis choisir celle du lendemain.
 
 **Critère de satisfaction :** les deux tâches réussissent sans confondre les deux jours.

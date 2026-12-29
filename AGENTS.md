@@ -11,6 +11,7 @@ Each fact is written in one place only. Other files link to it.
 |---|---|
 | `specs/requirements.md` | Requirements, except UX |
 | `specs/ux.md` | Purpose of the project, display and interaction requirements, open UX hypotheses |
+| `specs/screen_design.md` | Look and exact behaviour of the screen: signs, ring, rejected layouts |
 | `specs/design.md` | Current solution, decisions, rejected options |
 | `specs/development.md` | Coding and build rules |
 | `specs/testing.md` | What is tested where, accepted compromises |

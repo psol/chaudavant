@@ -1,0 +1,588 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Firmware temporaire du ticket #8 : essayer l'écran en anneau, sans prise. Un appui sur la molette ouvre
+// les réglages. Voir README.md.
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "driver/gpio.h"
+#include "epd.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "gesture.h"
+#include "paint.h"
+#include "plan.h"
+#include "touch.h"
+#include "view.h"
+
+// Réglages.
+#define CLEAN_DELAY_US 600000     // Repos avant d'effacer les traces.
+#define MESSAGE_US 5000000
+#define SENDING_US 1200000        // Durée simulée d'un envoi à la prise.
+#define DIAL_OPEN_US 2000000      // Le cadran reste ouvert après le dernier dessin.
+#define DIAL_PAUSE_MS 100         // Temps passé sur une heure pour la choisir.
+#define DIAL_MARGIN 20            // On peut toucher un peu hors du cadran.
+#define POLL_MS 15
+#define UNDO_COUNT 20
+#define PIN_WHEEL_UP GPIO_NUM_37
+#define PIN_WHEEL_PRESS GPIO_NUM_38
+#define PIN_WHEEL_DOWN GPIO_NUM_39
+
+static const gesture_settings_t curve_settings = {
+    .step_minutes = 5, .segment_px = 16, .neutral_px = 50, .turn_minutes = 60, .speed_counts = true,
+};
+
+static const span_t first_slots[][SLOT_COUNT] = {
+    // Courtes et séparées de 45 minutes, puis longues.
+    {{7 * 60, 7 * 60 + 45}, {8 * 60 + 30, 9 * 60 + 15}, {10 * 60, 15 * 60}, {12 * 60, 14 * 60}},
+    // Deux chevauchements, au même endroit du cadran le matin et le soir.
+    {{8 * 60, 9 * 60 + 30}, {9 * 60, 10 * 60 + 30}, {20 * 60, 21 * 60 + 30}, {21 * 60, 23 * 60}},
+};
+
+static view_t view = {
+    .trial = {.control = CONTROL_DIAL, .choice = CHOICE_CIRCLE, .delay_s = 10, .today = 1,
+              .clock = 20 * 60 + 30, .plug_answers = 1},
+};
+static const struct {
+    int *value;
+    int choices[4], count;
+    bool restarts;  // Changer ce réglage remet les choix de départ.
+} options[OPTION_COUNT] = {
+    {&view.trial.choice, {CHOICE_CIRCLE, CHOICE_STRIKE}, 2, false},
+    {&view.trial.control, {CONTROL_DIAL, CONTROL_CURVE}, 2, false},
+    {&view.trial.slot_set, {0, 1}, 2, true},
+    {&view.trial.delay_s, {0, 5, 10, 20}, 4, false},
+    {&view.trial.today, {0, 1}, 2, true},
+    {&view.trial.clock, {20 * 60 + 30, 10 * 60, 8 * 60 + 30}, 3, true},
+    {&view.trial.plug_answers, {0, 1}, 2, false},
+};
+
+static plan_t undo[UNDO_COUNT];
+static bool failed;          // L'écran ne répond plus.
+static bool needs_clean;
+static int64_t touched_us;   // Dernière action de l'utilisateur.
+static int64_t message_us;
+static int64_t sync_us;      // Début de la temporisation ou de l'envoi.
+
+// Écran ----------------------------------------------------------------------------------
+
+static bool screen_is_idle(void)
+{
+    uint16_t engines = 1;
+    failed = failed || !epd_active(&engines);
+    return !failed && !engines;
+}
+
+static void flush(void)
+{
+    failed = failed || !paint_flush();
+}
+
+static void redraw(void)
+{
+    view_compose(&view);
+    failed = failed || !epd_wait_idle();
+    flush();
+    needs_clean = true;
+}
+
+static void redraw_all(void)
+{
+    view_compose(&view);
+    failed = failed || !epd_wait_idle() || !paint_clean_all();
+    needs_clean = false;
+}
+
+// Plages et prise ------------------------------------------------------------------------
+
+static void restart_trial(void)
+{
+    plan_t plan = {.today_frozen = !view.trial.today};
+    const span_t *slots = first_slots[view.trial.slot_set];
+    memcpy(plan.slots, slots, sizeof(first_slots[0]));
+    memcpy(plan.today, slots, sizeof(first_slots[0]));
+    plan.active[0] = plan.active[3] = 1 << 0;
+    plan.active[1] = 1 << 0 | 1 << 1;
+    plan.active[6] = 1 << 2;
+    view.plan = view.applied = plan;
+    view.undo_count = 0;
+    view.slot = 0;
+    view.day = 1;
+    view.message[0] = 0;
+    view.sync = view.trial.plug_answers ? SYNC_DONE : SYNC_FAILED;
+}
+
+// Vrai si la prise contient déjà ce que les choix demandent.
+static bool plug_is_current(void)
+{
+    int now = view.trial.clock;
+    schedule_t wanted = plan_union(&view.plan, plan_plug_day(&view.plan, now));
+    schedule_t held = plan_union(&view.applied, plan_plug_day(&view.applied, now));
+    return schedule_equal(&wanted, &held);
+}
+
+// Un choix qui ne change pas la journée contenue dans la prise s'applique tout de suite. Les
+// autres attendent la fin de la temporisation (SAI-03).
+static void start_sync(void)
+{
+    if (view.sync == SYNC_FAILED) {
+        return;
+    }
+    sync_us = esp_timer_get_time();
+    if (plug_is_current()) {
+        view.applied = view.plan;
+        view.sync = SYNC_DONE;
+    } else {
+        view.sync = view.trial.delay_s ? SYNC_WAITING : SYNC_SENDING;
+        view.gauge = GAUGE_STEPS;
+    }
+}
+
+static void change_plan(const plan_t *plan)
+{
+    if (view.undo_count == UNDO_COUNT) {
+        memmove(undo, undo + 1, sizeof(undo) - sizeof(undo[0]));
+        view.undo_count--;
+    }
+    undo[view.undo_count++] = view.plan;
+    view.plan = *plan;
+    start_sync();
+}
+
+static void show_message(const char *text, bool can_undo)
+{
+    view.can_undo = can_undo;
+    snprintf(view.message, sizeof(view.message), "%s", text);
+    message_us = esp_timer_get_time();
+}
+
+// Une plage que la prise exécute ne se modifie pas (HYP-09). Si l'on n'agit qu'à partir de demain,
+// la modifier ne touche pas la journée en cours.
+static bool refuse_running(int slot)
+{
+    char text[96], time[16];
+    if (!view.trial.today || !plan_is_running(&view.applied, slot, view.trial.clock)) {
+        return false;
+    }
+    view_format_time(time, sizeof(time), view.applied.slots[slot].end);
+    snprintf(text, sizeof(text), "%s est en cours jusqu'à %s.", slot_names[slot], time);
+    show_message(text, false);
+    printf("REFUSED %s is running\n", slot_names[slot]);
+    return true;
+}
+
+static void toggle(int day, int slot)
+{
+    plan_t plan = view.plan;
+    bool active = !plan_is_active(&plan, day, slot);
+    view.slot = slot;
+    if (day == 0 && !active && refuse_running(slot)) {
+        return;
+    }
+    plan.active[day] ^= 1 << slot;
+    change_plan(&plan);
+    printf("TOGGLE day %d %s %s\n", day, slot_names[slot], active ? "on" : "off");
+}
+
+static void undo_last(void)
+{
+    if (!view.undo_count) {
+        return;
+    }
+    view.plan = undo[--view.undo_count];
+    start_sync();
+    printf("UNDO\n");
+}
+
+// Réglage d'une heure --------------------------------------------------------------------
+
+static bool next_touch(touch_sample_t *sample, int timeout_ms)
+{
+    if (!touch_next(sample, timeout_ms)) {
+        return false;
+    }
+    paint_from_screen(&sample->x, &sample->y);
+    return true;
+}
+
+static int clamp(int value, int low, int high)
+{
+    return value < low ? low : value > high ? high : value;
+}
+
+typedef enum { STROKE_CURVE, STROKE_POPUP, STROKE_RINGS } stroke_kind_t;
+typedef struct {
+    stroke_kind_t kind;
+    dial_t dial;
+    popup_t popup;
+    trace_t trace;
+} stroke_t;
+
+static int stroke_value(const stroke_t *stroke)
+{
+    return stroke->kind == STROKE_CURVE   ? stroke->dial.value
+           : stroke->kind == STROKE_POPUP ? stroke->popup.value
+                                          : stroke->trace.value;
+}
+
+static void stroke_move(stroke_t *stroke, const touch_sample_t *sample)
+{
+    if (stroke->kind == STROKE_CURVE) {
+        dial_move(&stroke->dial, &curve_settings, sample->x, sample->y, sample->at_us);
+    } else if (stroke->kind == STROKE_POPUP) {
+        popup_move(&stroke->popup, sample->x, sample->y, sample->at_us);
+    } else {
+        trace_move(&stroke->trace, sample->x, sample->y);
+    }
+}
+
+// Suit le doigt jusqu'au lever. La valeur retenue est la dernière envoyée à l'écran (SAI-02).
+static int follow_stroke(stroke_t *stroke, int shown, touch_sample_t *sample)
+{
+    int composed = shown;
+    while (!failed) {
+        while (next_touch(sample, 0) && sample->down) {
+            stroke_move(stroke, sample);
+        }
+        if (!sample->down) {
+            break;
+        }
+        // On compose pendant que l'écran finit le dessin précédent.
+        if (stroke_value(stroke) != composed) {
+            composed = view.value = stroke_value(stroke);
+            view_compose(&view);
+        }
+        if (composed != shown && screen_is_idle()) {
+            flush();
+            shown = composed;
+        }
+        vTaskDelay(1);
+    }
+    touched_us = sample->at_us;
+    view.value = shown;
+    return shown;
+}
+
+static void show_value(int value)
+{
+    view.value = value;
+    redraw();
+}
+
+static bool is_on_dial(const touch_sample_t *sample)
+{
+    return hypotf(sample->x - view.rings.center_x, sample->y - view.rings.center_y) <=
+           DIAL_RADIUS + DIAL_MARGIN;
+}
+
+// Le cadran s'ouvre sous le doigt et reste ouvert un moment. Rend vrai si l'on a touché ailleurs :
+// `sample` contient alors ce toucher.
+static bool run_dial(touch_sample_t *sample, int *shown)
+{
+    static stroke_t stroke;
+    epd_rect_t area = view_content();
+    const int reach = DIAL_RADIUS + 8;
+    view.rings = (rings_t){
+        .center_x = clamp(sample->x, area.x + reach, area.x + area.w - reach),
+        .center_y = clamp(sample->y, area.y + reach, area.y + area.h - reach),
+        .center_px = 45, .hours_px = 112, .minutes_px = 170,
+    };
+    view.dial_open = true;
+    int before = *shown;
+    stroke.kind = STROKE_POPUP;
+    popup_begin(&stroke.popup, &view.rings, DIAL_PAUSE_MS, sample->x, sample->y, before);
+    show_value(before);
+    *shown = follow_stroke(&stroke, before, sample);
+    // Un trait vif, lâché sur une heure avant tout dessin, choisit cette heure.
+    popup_end(&stroke.popup);
+    if (*shown == before && stroke.popup.value != before) {
+        *shown = stroke.popup.value;
+        show_value(*shown);
+    }
+    while (!failed) {
+        bool again = false;
+        int64_t from = esp_timer_get_time();
+        while (!again && esp_timer_get_time() - from < DIAL_OPEN_US) {
+            again = next_touch(sample, POLL_MS) && sample->down;
+        }
+        if (!again) {
+            return false;
+        }
+        if (!is_on_dial(sample)) {
+            return true;
+        }
+        stroke.kind = STROKE_RINGS;
+        trace_begin(&stroke.trace, &view.rings, *shown);
+        trace_move(&stroke.trace, sample->x, sample->y);
+        // Un appui plus court qu'un dessin a donc un effet.
+        if (stroke.trace.value != *shown) {
+            *shown = stroke.trace.value;
+            show_value(*shown);
+        }
+        *shown = follow_stroke(&stroke, *shown, sample);
+    }
+    return false;
+}
+
+static void finish_edit(int value)
+{
+    view.value = value;
+    plan_t plan = view_shown_plan(&view);
+    view.editing = view.dial_open = false;
+    span_t span = plan.slots[view.slot], old = view.plan.slots[view.slot];
+    if (span.start == old.start && span.end == old.end) {
+        return;
+    }
+    change_plan(&plan);
+    char text[96], from[16], to[16];
+    view_format_time(from, sizeof(from), span.start);
+    view_format_time(to, sizeof(to), span.end);
+    // Si le réglage a poussé l'autre heure, le message le dit (SAI-07).
+    if (view.editing_end && span.start != old.start) {
+        snprintf(text, sizeof(text), "Début déplacé à %s", from);
+    } else if (!view.editing_end && span.end != old.end) {
+        snprintf(text, sizeof(text), "Fin déplacée à %s", to);
+    } else {
+        snprintf(text, sizeof(text), "%s : %s à %s", slot_names[view.slot], from, to);
+    }
+    show_message(text, true);
+}
+
+// Rend vrai si un autre toucher a mis fin au réglage : `sample` le contient.
+static bool edit_time(const target_t *target, touch_sample_t *sample)
+{
+    static stroke_t stroke;
+    int64_t start = sample->at_us;
+    view.slot = target->slot;
+    if (refuse_running(target->slot)) {
+        redraw();
+        return false;
+    }
+    span_t span = view.plan.slots[target->slot];
+    view.editing = true;
+    view.editing_end = target->kind == TARGET_END;
+    view.before = view.editing_end ? span.end : span.start;
+    int shown = view.before % DAY_END;
+    bool elsewhere = false;
+    if (view.trial.control == CONTROL_DIAL) {
+        elsewhere = run_dial(sample, &shown);
+    } else {
+        stroke.kind = STROKE_CURVE;
+        dial_begin(&stroke.dial, sample->x, sample->y, shown);
+        show_value(shown);
+        shown = follow_stroke(&stroke, shown, sample);
+    }
+    printf("EDIT %s %s %d:%02d to %d:%02d in %.1f s\n", slot_names[target->slot],
+           view.editing_end ? "end" : "start", view.before / 60, view.before % 60, shown / 60,
+           shown % 60, (touched_us - start) / 1e6);
+    finish_edit(shown);
+    redraw();
+    return elsewhere;
+}
+
+// Toucher --------------------------------------------------------------------------------
+
+static void change_option(int index)
+{
+    int choice = 0;
+    while (choice < options[index].count - 1 &&
+           options[index].choices[choice] != *options[index].value) {
+        choice++;
+    }
+    *options[index].value = options[index].choices[(choice + 1) % options[index].count];
+    if (options[index].restarts) {
+        restart_trial();
+    }
+    redraw();
+}
+
+static void log_page(void)
+{
+    const trial_t *trial = &view.trial;
+    printf("PAGE choice %d control %d slots %d delay %d today %d clock %d plug %d\n", trial->choice,
+           trial->control, trial->slot_set, trial->delay_s, trial->today, trial->clock,
+           trial->plug_answers);
+}
+
+static void close_menu(void)
+{
+    view.in_menu = false;
+    if (!view.trial.plug_answers) {
+        view.sync = SYNC_FAILED;
+    } else if (view.sync == SYNC_FAILED) {
+        view.sync = SYNC_DONE;
+        start_sync();
+    }
+    log_page();
+    redraw_all();
+}
+
+static void handle_touch(touch_sample_t *sample)
+{
+    bool had_message = view.message[0];
+    view.message[0] = 0;
+    target_t target = view_find_target(sample->x, sample->y);
+    switch (target.kind) {
+    case TARGET_NONE:
+        if (had_message) {
+            redraw();
+        }
+        break;
+    case TARGET_START:
+    case TARGET_END:
+        // Toucher une autre heure ferme le cadran et l'ouvre à cet endroit. Ailleurs, il se ferme.
+        while ((target.kind == TARGET_START || target.kind == TARGET_END) &&
+               edit_time(&target, sample)) {
+            target = view_find_target(sample->x, sample->y);
+        }
+        break;
+    case TARGET_TOGGLE:
+        toggle(target.day, target.slot);
+        redraw();
+        break;
+    case TARGET_UNDO:
+        undo_last();
+        redraw();
+        break;
+    case TARGET_DAY:
+        view.day = target.day;
+        redraw();
+        break;
+    case TARGET_OPTION:
+        change_option(target.slot);
+        break;
+    case TARGET_RESET:
+        restart_trial();
+        close_menu();
+        break;
+    }
+    // Un appui n'a qu'un effet : on attend le lever, si le réglage d'une heure ne l'a pas déjà lu.
+    while (sample->down && next_touch(sample, 200)) {
+    }
+    touched_us = esp_timer_get_time();
+}
+
+// Molette --------------------------------------------------------------------------------
+
+static bool init_wheel(void)
+{
+    gpio_config_t config = {
+        .pin_bit_mask = BIT64(PIN_WHEEL_UP) | BIT64(PIN_WHEEL_PRESS) | BIT64(PIN_WHEEL_DOWN),
+        .mode = GPIO_MODE_INPUT,
+    };
+    return gpio_config(&config) == ESP_OK;
+}
+
+// Rend la broche qui vient d'être appuyée, ou -1. Deux lectures identiques valident un appui.
+static int read_wheel(void)
+{
+    static const int pins[] = {PIN_WHEEL_UP, PIN_WHEEL_PRESS, PIN_WHEEL_DOWN};
+    static int candidate = -1, held = -1;
+    int pressed = -1;
+    for (int i = 0; i < 3; i++) {
+        pressed = gpio_get_level(pins[i]) ? pressed : pins[i];
+    }
+    bool changed = pressed == candidate && pressed != held;
+    candidate = pressed;
+    if (!changed) {
+        return -1;
+    }
+    held = pressed;
+    return pressed;
+}
+
+static void handle_wheel(int pin)
+{
+    touched_us = esp_timer_get_time();
+    if (pin == PIN_WHEEL_PRESS) {
+        if (view.in_menu) {
+            close_menu();
+        } else {
+            view.in_menu = true;
+            redraw_all();
+        }
+    }
+}
+
+// Boucle ---------------------------------------------------------------------------------
+
+// Fait avancer la temporisation, l'envoi et les messages.
+static void tick(int64_t now)
+{
+    if (view.in_menu) {
+        return;
+    }
+    if (view.sync == SYNC_WAITING) {
+        int64_t length = view.trial.delay_s * INT64_C(1000000), elapsed = now - sync_us;
+        int gauge = elapsed < length ? GAUGE_STEPS - elapsed * GAUGE_STEPS / length : 0;
+        if (gauge != view.gauge && screen_is_idle()) {
+            view.gauge = gauge;
+            if (!gauge) {
+                view.sync = SYNC_SENDING;
+                sync_us = now;
+            }
+            view_compose(&view);
+            flush();
+        }
+    } else if (view.sync == SYNC_SENDING && now - sync_us >= SENDING_US) {
+        view.applied = view.plan;
+        view.sync = SYNC_DONE;
+        printf("SENT\n");
+        redraw();
+    }
+    if (view.message[0] && now - message_us >= MESSAGE_US) {
+        view.message[0] = 0;
+        redraw();
+    }
+}
+
+static void run(void)
+{
+    paint_turn(TURN_PORTRAIT);
+    restart_trial();
+    redraw_all();
+    touch_flush();
+    printf("RING ready\n");
+    while (!failed) {
+        touch_sample_t sample;
+        if (next_touch(&sample, POLL_MS)) {
+            if (sample.down) {
+                handle_touch(&sample);
+            }
+            continue;
+        }
+        int pin = read_wheel();
+        if (pin >= 0) {
+            handle_wheel(pin);
+            continue;
+        }
+        int64_t now = esp_timer_get_time();
+        tick(now);
+        if (needs_clean && now - touched_us > CLEAN_DELAY_US && screen_is_idle()) {
+            failed = failed || !paint_clean();
+            needs_clean = false;
+        }
+    }
+    printf("SCREEN FAILED: the screen controller stopped answering\n");
+}
+
+void app_main(void)
+{
+    printf("screen_layouts\n");
+    if (!paint_init() || !epd_init()) {
+        printf("EPD FAILED: no memory, or no answer from the screen controller\n");
+        return;
+    }
+    if (!touch_init() || !init_wheel()) {
+        printf("TOUCH FAILED: no answer from the touch controller or the wheel\n");
+        return;
+    }
+    printf("CALIBRATION %s\n", touch_load_calibration() ? "loaded" : "missing");
+    do {
+        failed = false;
+        run();
+    } while (epd_init());
+    printf("EPD FAILED: no answer after a restart\n");
+}
