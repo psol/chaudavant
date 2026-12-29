@@ -374,6 +374,9 @@ Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
   pour coller un mot de passe ou nommer une plage.
 - **Télécommande de l'appareil.** Un émetteur infrarouge ou 433 MHz (M5Stack U002, U114) donne
   des ordres à l'appareil une fois la prise allumée.
+- **Multi-prises** Le contrôleur peut contrôler plusieurs prises. Une piste d'interaction,
+  à valider : chaque prise s'affiche sur un écran. La molette permet de passer d'un écran
+  à l'autre (`HYP-13`).
 
 ## Hors périmètre
 

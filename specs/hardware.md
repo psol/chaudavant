@@ -1,7 +1,8 @@
 # Matériel
 
-Ce que nos essais apprennent sur le matériel, en complément des fiches techniques. On ne
-recopie pas une fiche technique : on y renvoie. Une recherche coûteuse à refaire y a aussi sa place,
+Ce que nos essais nous apprennent sur le matériel, en complément des fiches techniques,
+y comprends des recherches réalisées et guidées suites à nos essais. On ne recopie pas
+une fiche technique : on y renvoie. Une recherche coûteuse à refaire y a aussi sa place,
 avec la mention « aucun essai ».
 
 ## Format

@@ -60,6 +60,7 @@ font sans changer d'écran, sans menu et sans page suivante.
 **Vérification :** humain.
 
 **Note :** les modes techniques et rares font exception, comme la mise en service.
+Une piste d'interaction, la molette pourrait servir à basculer entre les écrans (`HYP-13`).
 
 ### AFF-02 Zones de l'écran
 
@@ -77,6 +78,9 @@ L'écran se lit de haut en bas, par zones.
 3. Le reste de l'écran sert au choix et à la modification des plages.
 
 **Vérification :** humain.
+
+**Note :** MMD conseille plutôt le [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar)
+pour les confirmations et erreurs. C'est un point à valider lors des essais.
 
 ### AFF-03 État lu sur la prise
 
@@ -447,3 +451,22 @@ préfère cette solution à `HYP-11`.
 
 **Comportements liés :** une plage modifiée ne change qu'à partir du lendemain, même si elle est
 active aujourd'hui.
+
+### HYP-13 Pile d'écrans
+
+La molette permet de passer d'un écran à l'autre, par exemple entre l'écran de programmation
+et l'écran de réglage : molette bas passe sur l'écran "précédent," jusqu'à revenir
+à l'écran de programmation. Molette haut fait la même chose mais en parcourant les écrans
+en sens inverse.
+On peut étendre le principe à une programmation multi-prises.
+Une limite est de présenter clairement à l'utilisateur l'effet de son geste. Sur un écran
+classique, on animerait le passage d'un écran à l'autre avec un défilement horizontal.
+L'animation n'est pas une option sur un écran eInk.
+
+**Essai :** humain
+
+**Critère de satisfaction :** l'affichage en "fiches" séparées que l'on parcourt à la molette
+est compatible avec le modèle mental de l'utilisateur. La manipulation spatiale est compréhensible
+sans animation.
+
+**Incompatible :** HYP-06
