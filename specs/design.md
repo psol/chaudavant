@@ -139,7 +139,9 @@ l'envoi se fait avant minuit et supprime l'extinction de 24:00 (`PLG-03`).
 **À analyser :** ce principe n'est pas encore un algorithme. Cas limites déjà identifiés :
 
 - **Exécution un jour trop tôt.** Plage de 8:00 à 9:00 aujourd'hui, de 14:00 à 15:00 demain.
-  Envoyée à 9:00, la programmation du lendemain allume la prise dès aujourd'hui à 14:00.
+  Envoyée à 9:00, la programmation du lendemain allume la prise dès aujourd'hui à 14:00. Des tâches
+  [datées](hardware.md#tâches-exécutées-sans-serveur-de-temps) l'évitent, mais elles ne se répètent pas
+  si le contrôleur tombe en panne (`EXE-03`).
 - **Ajout pour aujourd'hui après l'envoi.** La programmation du lendemain est partie à 9:00. À
   10:00, l'utilisateur demande un allumage à 12:00 aujourd'hui. Il faut déprogrammer le
   lendemain, puis le renvoyer plus tard.
@@ -165,8 +167,8 @@ pas la sortie ([constat](hardware.md#tâches-exécutées-sans-serveur-de-temps))
 
 Si la liaison coupe en route, il reste toujours une extinction après un allumage. Avec cinq plages au plus, l'ancienne et la
 nouvelle programmation tiennent ensemble dans les 20 tâches. Dans un modèle de la prise, avec 20 000 changements coupés
-après chaque commande, elle n'est jamais restée sans extinction prévue. Effacer une seule tâche reste à essayer sur la
-prise.
+après chaque commande, elle n'est jamais restée sans extinction prévue. La prise permet bien d'ajouter et d'effacer une
+seule tâche ([constat](hardware.md#tâches-exécutées-sans-serveur-de-temps)).
 
 **Écarté :** tout effacer, puis renvoyer, comme le firmware d'essai. Dans le même modèle, un quart des coupures laisse la
 prise sans extinction prévue, donc peut-être allumée sans fin.
@@ -299,8 +301,9 @@ batterie peut se vider sans prévenir (`PLG-05`).
 
 À chaque réveil périodique (`EXE-04`), le contrôleur relit l'heure et la programmation de la
 prise. En cas d'écart, il affiche une erreur (`AFF-04`). Il ne corrige rien de lui-même : un
-contrôleur bogué pourrait perturber la prise. La dérive normale de l'horloge (`HOR-01`) se corrige
-à l'envoi quotidien de la programmation.
+contrôleur bogué pourrait perturber la prise. La dérive normale de l'horloge (`HOR-01`),
+[environ 3 secondes par jour](hardware.md#dérive-de-lhorloge-de-la-prise), se corrige à l'envoi quotidien
+de la programmation.
 
 **À analyser :** après une coupure de courant, la prise garde ses tâches, mais perd l'heure et reste
 éteinte ([constat](hardware.md#reprise-après-une-coupure-de-courant)). Il reste à définir comment

@@ -10,6 +10,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -21,20 +22,27 @@ static const char *TAG = "network";
 #define NVS_NAMESPACE "network"
 #define HOST_NAME "chaudavant-banc"  // http://chaudavant-banc.local
 #define TIME_SERVER "pool.ntp.org"
-#define RETRY_MS 5000
+#define RETRY_US (15 * 1000 * 1000)  // Plus long qu'une tentative, pour ne pas l'interrompre.
 
-static atomic_bool has_time;
+static atomic_bool has_time, connected;
 static esp_netif_t *station;
 
 static void on_event(void *argument, esp_event_base_t base, int32_t id, void *data)
 {
-    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
-    } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
-        vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
-        esp_wifi_connect();
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        connected = false;
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        connected = true;
         network_print_state();
+    }
+}
+
+// Réessaie sans fin. Relancer la connexion depuis l'événement de déconnexion ne suffit pas : si cet
+// appel échoue, aucun autre événement n'arrive.
+static void reconnect(void *argument)
+{
+    if (!connected) {
+        esp_wifi_connect();
     }
 }
 
@@ -148,6 +156,11 @@ static esp_err_t start(wifi_config_t *config, const page_t *pages)
     if (error == ESP_OK) error = start_server(pages);
     if (error == ESP_OK) error = esp_netif_sntp_init(&time);
     if (error == ESP_OK) error = esp_wifi_start();
+    if (error == ESP_OK) error = esp_wifi_connect();
+    const esp_timer_create_args_t retry = {.callback = reconnect, .name = "wifi"};
+    esp_timer_handle_t timer;
+    if (error == ESP_OK) error = esp_timer_create(&retry, &timer);
+    if (error == ESP_OK) error = esp_timer_start_periodic(timer, RETRY_US);
     return error;
 }
 

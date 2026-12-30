@@ -466,6 +466,123 @@ static void run_repeat(int argument)
     finish(title);
 }
 
+// Tâches datées ---------------------------------------------------------------------------
+
+// Paramètres d'une tâche du jour simulé day. id vaut 0 pour une nouvelle tâche.
+static void dated_params(char *params, size_t size, int id, int day, int minute, bool on)
+{
+    struct tm parts = local(port->now_ms());
+    parts.tm_mday += day;
+    parts.tm_hour = 12;
+    parts.tm_isdst = -1;
+    mktime(&parts);
+    char key[16] = "";
+    if (id != 0) {
+        snprintf(key, sizeof(key), "\"id\":%d,", id);
+    }
+    snprintf(params, size,
+             "{%s\"enable\":true,\"timespec\":\"0 %d %d %d %d *\",\"calls\":[{\"method\":"
+             "\"Switch.Set\",\"params\":{\"id\":0,\"on\":%s}}]}",
+             key, minute % 60, minute / 60, parts.tm_mday, parts.tm_mon + 1,
+             on ? "true" : "false");
+}
+
+// Rend l'identifiant de la tâche dans la prise, ou 0.
+static int create_dated(int day, int minute, bool on)
+{
+    char params[220];
+    dated_params(params, sizeof(params), 0, day, minute, on);
+    if (call("Schedule.Create", params) != ESP_OK) {
+        return 0;
+    }
+    // Le premier « id » de la réponse est celui de la requête.
+    const char *result = strstr(response, "\"result\"");
+    const char *id = result ? strstr(result, "\"id\":") : NULL;
+    return id ? atoi(id + 5) : 0;
+}
+
+static bool update_dated(int id, int day, int minute, bool on)
+{
+    char params[220];
+    dated_params(params, sizeof(params), id, day, minute, on);
+    return call("Schedule.Update", params) == ESP_OK;
+}
+
+static bool delete_job(int id)
+{
+    char params[24];
+    snprintf(params, sizeof(params), "{\"id\":%d}", id);
+    return call("Schedule.Delete", params) == ESP_OK;
+}
+
+// Une étape de l'essai, avec la connexion encore ouverte.
+static bool step(bool done, const char *what)
+{
+    plug_link_disconnect();
+    port->say("%s : %s", what, done ? "OK" : "ÉCHEC");
+    failures += !done;
+    return done;
+}
+
+static void run_dated(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(10, 1), AT(10, 2)}};
+    const char *title = "dated : une tâche datée du lendemain attend le lendemain";
+    begin(title);
+    bool going = prepare(NULL, 0, 0, 10, 0, 0);
+    if (going) {
+        bool created = connect() && create_dated(1, SLOTS[0].on, true) &&
+                       create_dated(1, SLOTS[0].off, false);
+        going = step(created, "Tâches de demain enregistrées") && jump(0, 10, 0, 30);
+    }
+    for (int day = 0; going && day < 3; day++) {
+        going = (day == 0 || jump(day, 10, 0, 30)) &&
+                observe_for(SLOTS, day == 1 ? COUNT(SLOTS) : 0, 120);
+    }
+    finish(title);
+}
+
+// Le lendemain est envoyé puis corrigé pendant une plage d'aujourd'hui, sans tout effacer.
+static void run_partial(int argument)
+{
+    static const slot_t TODAY[] = {{AT(10, 1), AT(10, 5)}};
+    static const slot_t TOMORROW[] = {{AT(10, 1), AT(10, 2)}};
+    const char *title = "partial : changer demain sans toucher à aujourd'hui";
+    int today[2] = {0}, tomorrow[4] = {0};
+    begin(title);
+    bool going = prepare(NULL, 0, 0, 10, 0, 0);
+    if (going) {
+        bool created = connect() && (today[0] = create_dated(0, TODAY[0].on, true)) &&
+                       (today[1] = create_dated(0, TODAY[0].off, false));
+        going = step(created, "Tâches d'aujourd'hui enregistrées") && jump(0, 10, 0, 30) &&
+                observe_for(TODAY, COUNT(TODAY), 50);
+    }
+    if (going) {
+        // Demain, deux plages : 10:03-10:04, puis 10:06-10:07.
+        bool created = connect() && (tomorrow[0] = create_dated(1, AT(10, 3), true)) &&
+                       (tomorrow[1] = create_dated(1, AT(10, 4), false)) &&
+                       (tomorrow[2] = create_dated(1, AT(10, 6), true)) &&
+                       (tomorrow[3] = create_dated(1, AT(10, 7), false));
+        going = step(created, "Demain ajouté, deux plages");
+    }
+    if (going) {
+        // Il n'en reste qu'une, déplacée à 10:01-10:02.
+        bool changed = connect() && update_dated(tomorrow[0], 1, TOMORROW[0].on, true) &&
+                       update_dated(tomorrow[1], 1, TOMORROW[0].off, false) &&
+                       delete_job(tomorrow[2]) && delete_job(tomorrow[3]);
+        going = step(changed, "Demain corrigé, une plage") &&
+                observe(TODAY, COUNT(TODAY), plan_ms() + 300 * 1000LL, GUARD_S, PERIOD_S);
+    }
+    if (going) {
+        bool deleted = connect() && delete_job(today[0]) && delete_job(today[1]);
+        going = step(deleted, "Tâches d'aujourd'hui effacées") && jump(1, 10, 0, 30);
+    }
+    if (going) {
+        observe_for(TOMORROW, COUNT(TOMORROW), 420);
+    }
+    finish(title);
+}
+
 static void clean(void)
 {
     shift_ms = 0;
@@ -726,6 +843,8 @@ const trial_t TRIALS[] = {
     {"replace", "Remplacement d'une programmation", run_replace},
     {"midnight", "Enchaînement de deux plages à minuit", run_midnight},
     {"repeat", "La même journée trois fois, en jours simulés", run_repeat},
+    {"dated", "Tâche datée du lendemain, 6 minutes", run_dated},
+    {"partial", "Lendemain changé tâche par tâche, 13 minutes", run_partial},
     {"outage", "Coupure de courant, avec un geste", run_outage},
     {"button", "Appui sur le bouton, avec un geste", run_button},
     {"long", "long <heures> : dérive, à l'heure réelle", run_long},

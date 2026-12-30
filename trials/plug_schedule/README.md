@@ -21,9 +21,12 @@ alone in between. So a change is known within about 20 seconds, for the 60 secon
    - `repeat`: the same day three times, sent once (criterion 5, simulated days).
 3. **`outage`,** about 6 minutes: cut the power of the plug when asked (criterion 3).
 4. **`button`,** about 3 minutes: press the button of the plug when asked (criterion 3).
-5. **`long 24`** or more, at the real time: drift, with a single time setting (criterion 2). With
+5. **`dated`** and **`partial`,** about 6 and 13 minutes, no gesture, for
+   [issue 22](https://github.com/psol/chaudavant/issues/22): jobs with a date, then tomorrow changed
+   job by job while a slot of today runs. Run `clean` afterwards.
+6. **`long 24`** or more, at the real time: drift, with a single time setting (criterion 2). With
    `long 72`, it also covers three real days (criterion 5).
-6. **`clean`.**
+7. **`clean`.**
 
 `journal` prints the last 400 lines again, `stop` ends the trial.
 

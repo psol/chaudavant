@@ -138,25 +138,41 @@ jamais avoir rejoint un réseau (`EXE-01`). Le fuseau horaire se règle aussi en
   précédente, seule la nouvelle s'exécute (`EXE-03`). Une tâche effacée ne laisse pas de trace.
 - **Minuit :** avec l'envoi du lendemain avant minuit, la sortie reste allumée d'un jour à l'autre
   (`PLG-03`). Une coupure de moins de 7 secondes, entre deux relevés, aurait pu échapper à l'essai.
-- **Répétition :** la même journée s'exécute trois fois avec un seul envoi. Les jours sont simulés, en
-  avançant l'heure de la prise.
+- **Répétition :** la même journée s'exécute trois fois avec un seul envoi, en avançant l'heure de la
+  prise pour simuler les jours. À l'heure réelle, l'essai a duré 24 heures.
 - **Sortie :** effacer ou envoyer des tâches ne change pas l'état de la sortie. Si on efface une
   extinction à venir, la prise reste allumée.
 
-**Choix de l'essai, pas contraintes de la prise :**
+**Avec ou sans date, au choix :**
 
-- Les tâches portent une heure sans date : elles se répètent donc chaque jour. La
-  [documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Schedule) permet
-  aussi de les dater. Non essayé.
-- Pour changer de programmation, le firmware efface toutes les tâches, puis envoie les nouvelles une
-  par une. Il faut environ 15 secondes pour 20 tâches, pendant lesquelles la programmation est
-  incomplète. La documentation permet aussi de modifier ou d'effacer une seule tâche. Non essayé.
+- **Sans date,** une tâche se répète chaque jour.
+- **Avec un jour et un mois,** une tâche du lendemain ne s'exécute ni le jour même, ni le surlendemain.
 
-**Essai :** 2026-12-29, firmware `trials/plug_schedule`, 103 relevés sans échec. Le Metro se connecte
-juste avant et juste après chaque changement prévu, et laisse la prise seule entre-temps. Chaque
-changement est donc constaté à 20 secondes près.
+**Tout remplacer ou non, au choix :**
 
-**Certitude :** mesuré. La dérive de l'horloge et la répétition sur de vrais jours restent à mesurer.
+- **Tout effacer, puis renvoyer** prend environ 15 secondes pour 20 tâches, pendant lesquelles la
+  programmation est incomplète.
+- **Tâche par tâche,** on peut en ajouter, en modifier ou en effacer une sans toucher aux autres. Demain
+  change ainsi pendant une plage d'aujourd'hui, sans effet sur elle.
+
+**Essai :** 2026-12-29 et 2026-12-30, firmware `trials/plug_schedule`, 159 relevés à l'heure simulée et
+63 à l'heure réelle, sans échec. Le Metro se connecte juste avant et juste après chaque changement prévu,
+et laisse la prise seule entre-temps. Chaque changement est donc constaté à 20 secondes près, ou une
+minute à l'heure réelle.
+
+**Certitude :** mesuré. La répétition sur trois jours réels n'est pas essayée.
+
+### Dérive de l'horloge de la prise
+
+L'horloge avance d'environ 2,8 secondes par jour, de façon régulière. Sans remise à l'heure, la minute
+permise par `EXE-02` serait atteinte en trois semaines environ. Remettre la prise à l'heure une fois par
+semaine laisse une marge de 40 secondes.
+
+**Essai :** 2026-12-29 et 2026-12-30, un seul réglage de l'heure, puis une mesure toutes les 30 minutes
+pendant 24 heures, par rapport à un serveur de temps. L'écart passe de -0,2 à +2,5 secondes. L'heure du
+Mac confirme la valeur finale. Température non relevée.
+
+**Certitude :** mesuré sur une prise et une journée. L'effet de la température n'est pas vérifié.
 
 ### Reprise après une coupure de courant
 
