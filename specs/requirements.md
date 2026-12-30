@@ -206,10 +206,7 @@ tâches économise la batterie, et le délai se règle à un seul endroit.
 **Critère de satisfaction :**
 
 1. Sans utilisation, deux réveils sont espacés de 30 minutes au plus.
-2. À chaque réveil, le contrôleur relit l'heure, la programmation et l'état de la prise. L'écran
-   montre l'état lu.
-3. L'écran affiche une erreur si la programmation n'est pas celle attendue, ou si l'écart d'heure
-   dépasse la tolérance de `EXE-02`.
+2. À chaque réveil, le contrôleur relit l'heure, la programmation et l'état de la prise (`EXE-06`), puis met à jour l'écran.
 
 **Vérification :** banc.
 
@@ -242,7 +239,7 @@ Soit les plages 9:00–10:00, 9:30–11:00 et 18:00–19:00, actives aujourd'hui
 
 ### EXE-06 État inexpliqué
 
-Le contrôleur reconnaît que la programmation de la prise, ou son état, diffère de ce qu'il attend.
+Le contrôleur reconnaît que la programmation de la prise, son état ou son heure diffère de ce qu'il attend.
 
 **Justification :** la prise exécute ce qu'elle contient, pas ce que l'utilisateur a choisi. Sans ce diagnostic, l'écart
 passerait inaperçu.
@@ -252,6 +249,7 @@ passerait inaperçu.
 1. Les allumages et les extinctions programmés dans la prise ne sont pas ceux du jour dans le contrôleur.
 2. La prise est allumée alors qu'elle devrait être éteinte, ou l'inverse, sauf si cela vient de son bouton ou d'une commande
    manuelle du contrôleur (`AFF-15`).
+3. L'heure de la prise s'écarte de celle du contrôleur de plus que la tolérance d'`EXE-02`.
 
 **Vérification :** hôte pour la comparaison, banc pour la lecture de la prise.
 
@@ -472,13 +470,14 @@ Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
   précédentes.
 - **Allumage anticipé.** Le contrôleur avance un allumage en réponse à un capteur ou à un autre
   événement extérieur. Le préchauffage en est un exemple.
-- **Saisie depuis un navigateur.** Le contrôleur ouvre un réseau WiFi et affiche un QR code, depuis la feuille (`AFF-16`).
+- **Saisie depuis un navigateur.** Le contrôleur ouvre un réseau WiFi et affiche un QR code, depuis la
+  [feuille](screen_design.md#la-feuille).
   Elle remplace la console USB. Ce qu'elle permet est listé dans
   [design.md](design.md#saisie-des-textes-et-mise-en-service).
 - **Télécommande de l'appareil.** Un émetteur infrarouge ou 433 MHz (M5Stack U002, U114) donne
   des ordres à l'appareil une fois la prise allumée.
 - **Multi-prises.** Le contrôleur peut contrôler plusieurs prises. L'interaction reste à trouver : la molette sert maintenant à
-  la feuille (`AFF-16`).
+  la [feuille](screen_design.md#la-feuille).
 
 ## Hors périmètre
 

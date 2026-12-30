@@ -97,9 +97,11 @@ jours à l'avance.
 - La date n'est pas affichée. On choisit un jour de la semaine, que montrent le jour affiché et le semainier.
 - Le logo s'affiche normalement sans modification. Une variante, ou un autre dessin, ne le remplace que pour une
   information que le reste de l'écran ne montre pas, comme un problème (`AFF-04`).
-- L'anneau et son centre montrent, ils ne se touchent pas. Une action se trouve ailleurs, sur les plages, dans le
-  bandeau (`AFF-14`) ou dans la feuille (`AFF-16`).
+- L'anneau et son centre montrent, ils ne se touchent pas. Une action se trouve ailleurs, sur les plages, dans une
+  alerte (`AFF-14`) ou dans la feuille (`AFF-16`).
 - La place de chaque zone est dans [screen_design.md](screen_design.md#les-zones).
+
+**À faire :** ce besoin contient une solution, comme l'anneau et le semainier. À clarifier quand il sera mieux compris.
 
 ### AFF-03 État lu sur la prise
 
@@ -136,25 +138,24 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
 4. Si le contrôleur n'a pas pu vérifier son heure depuis 24 heures, l'écran l'indique, et depuis quand.
 5. Si le contrôleur n'a jamais lu l'heure depuis son démarrage, l'écran l'indique tout de suite et n'affiche
    pas l'heure.
-6. Contrôleur réveillé, un appui sur « Réessayer » relance la communication. L'écran montre que l'essai est en cours,
+6. Contrôleur réveillé, l'utilisateur peut relancer la communication. L'écran montre que l'essai est en cours,
    puis son résultat.
 7. Prise inaccessible, le message ne peut pas être fermé. On ne peut ni choisir ni régler une plage, ni annuler, ni rétablir, ni
-   allumer ou éteindre la prise. Les actions qui peuvent résoudre le problème restent accessibles : « Réessayer », la molette pour
-   ouvrir la feuille et, après la v1, « QR code » pour remplacer une prise en panne (`SRV-02`). Un choix fait juste avant est
-   gardé, et envoyé quand la prise répond.
+   allumer ou éteindre la prise. Les actions qui peuvent résoudre le problème restent accessibles : relancer la communication, et
+   remplacer la prise par une autre (`SRV-02`). Un choix fait juste avant est gardé, et envoyé quand la prise répond.
 8. Heure non vérifiée, l'utilisateur peut ignorer le message et programmer la prise. Au réveil suivant par
    l'utilisateur, l'écran propose de nouveau de réessayer.
 9. Si la batterie du contrôleur est faible (`NRJ-02`), l'écran l'indique et demande de la recharger. L'utilisateur peut
    ignorer le message et programmer la prise. Le message revient à chaque réveil par l'utilisateur.
 10. En veille, la batterie faible reste affichée, même si la prise est inaccessible en même temps.
-11. Au réveil par l'utilisateur, tout problème passe avant une prise commandée à la main : son message s'affiche, et la feuille ne
-    s'ouvre pas seule (`AFF-15`).
+11. Au réveil par l'utilisateur, tout problème passe avant une prise commandée à la main : son message s'affiche, et
+    l'écran ne propose pas de lui-même de l'éteindre ou de la rallumer (`AFF-15`).
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
 **Notes :**
 
-- **Bloquant :** la prise est inaccessible, donc rien ne peut être programmé. Les actions qui peuvent résoudre le problème
+- **Bloquant :** rien ne peut être programmé. Aujourd'hui, le seul cas est la prise inaccessible. Les actions qui peuvent résoudre le problème
   restent accessibles, comme réessayer ou mettre en service une autre prise. En cas de doute sur l'utilité d'une action pour
   débloquer, il vaut mieux la rendre accessible.
 - **Non bloquant :** l'heure n'est pas vérifiée, ou la batterie est faible. On peut encore programmer la prise, et cela reste la
@@ -182,38 +183,38 @@ fait croire à une panne.
 
 1. En veille profonde, l'heure actuelle n'est plus affichée.
 2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus. L'alerte de batterie faible reste (`AFF-04`).
-3. En veille profonde, aucun signe d'action n'est affiché : ni bouton, ni souligné de points sous les heures. De même,
-   prise inaccessible et feuille fermée, seul « Réessayer » est affiché (`AFF-04`).
-4. Les signes d'état restent, comme le trait et le gras d'une plage choisie ou le trait sous le jour affiché.
+3. En veille profonde, aucun bouton ni autre appel à l'action n'est affiché.
+4. Prise inaccessible, l'écran n'appelle qu'aux actions permises par `AFF-04`.
+5. Les signes d'état restent, comme ceux d'une plage choisie et du jour affiché.
 
 **Vérification :** hôte.
 
-### AFF-14 Bandeau réservé à ce qui compte
+**Note :** le souligné de points sous une heure qui se règle est un exemple d'appel à l'action. Le trait d'une plage choisie est un
+exemple de signe d'état.
 
-Un bandeau en bas de l'écran annonce un effet immédiat sur la prise, ou un problème. Un changement ordinaire n'en affiche
-pas.
+### AFF-14 Alerte réservée à ce qui compte
 
-**Justification :** un bandeau qui confirme chaque réglage répète ce que l'écran montre déjà, et l'essai le trouve très énervant.
-Rare, il attire l'attention quand il le faut. À côté du logo, un message passe inaperçu : pendant la saisie, on regarde
-ailleurs.
+L'écran affiche une alerte pour un effet immédiat sur la prise, ou pour un problème. Un changement ordinaire n'en affiche pas.
+
+**Justification :** une alerte qui confirme chaque réglage répète ce que l'écran montre déjà, et l'essai la trouve très énervante.
+Rare, elle attire l'attention quand il le faut.
 
 **Critère de satisfaction :**
 
-1. Un changement qui n'allume ni n'éteint la prise tout de suite n'affiche pas de bandeau, même s'il déplace l'autre heure de la
+1. Un changement qui n'allume ni n'éteint la prise tout de suite n'affiche pas d'alerte, même s'il déplace l'autre heure de la
    plage (`SAI-07`).
-2. Un changement qui l'allume ou l'éteint tout de suite (`SAI-11`) l'annonce dans le bandeau, qui permet de l'annuler.
-3. Un problème s'affiche dans le bandeau après un geste de l'utilisateur : une action, ou le réveil du contrôleur. Il
-   n'interrompt jamais une saisie.
-4. Ignorer un message ne demande pas de bouton : on touche ailleurs, et ce toucher garde son effet normal. Seul le message de la
-   prise inaccessible ne se ferme pas (`AFF-04`).
-5. L'utilisateur remarque le message sans qu'on le lui signale.
+2. Un changement qui allume ou éteint la prise tout de suite affiche une alerte, avec la possibilité de l'annuler (`SAI-11`).
+3. Un problème bloquant s'affiche sans attendre un geste de l'utilisateur. Il reste affiché contrôleur en veille ou éteint
+   (`AFF-04`).
+4. Contrôleur réveillé, l'alerte d'un problème non bloquant s'affiche après un geste de l'utilisateur : une action, ou le réveil.
+5. Une alerte n'interrompt jamais une saisie.
+6. Ignorer une alerte ne demande pas de bouton : on touche ailleurs, et ce toucher garde son effet normal. Seul un problème
+   bloquant ne peut pas être ignoré.
+7. L'utilisateur remarque l'alerte sans qu'on la lui signale.
 
-**Vérification :** hôte pour la présence du bandeau, humain pour le reste.
+**Vérification :** hôte pour la présence de l'alerte, humain pour le reste.
 
-**Note :** le modèle est le [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD : toute
-la largeur, une seule ligne de texte, une seule action. Son dessin est dans
-[screen_design.md](screen_design.md#le-bandeau-de-message). MMD déconseille d'y mettre une alerte du système. On s'en
-écarte : une seule place pour ces messages vaut mieux qu'un signe de plus.
+**Note :** le dessin est dans [screen_design.md](screen_design.md#le-bandeau-de-message).
 
 ### AFF-09 Plages dans l'ordre du temps
 
@@ -226,7 +227,8 @@ plage vient avant l'autre sans lire les heures.
 
 1. Une plage qui commence plus tôt est toujours placée avant : Tigre 8:00–9:00, Glacier 9:00–10:00,
    Objectif 10:00–15:00, puis Long 12:00–14:00.
-2. L'ordre ne dépend ni du nom, ni de la date de création, ni du choix de la plage.
+2. L'ordre ne dépend ni du nom, ni du choix de la plage. La date de création ne compte que pour deux plages aux mêmes
+   heures.
 
 **Vérification :** hôte.
 
@@ -252,6 +254,8 @@ plus long qu'une barre, donc des plages courtes et proches restent lisibles.
 **Vérification :** humain.
 
 **Note :** les règles de dessin sont dans [screen_design.md](screen_design.md#lanneau).
+
+**À faire :** ce besoin contient une solution, l'anneau. À clarifier quand il sera mieux compris.
 
 ### AFF-11 Jour affiché
 
@@ -297,37 +301,37 @@ temporisation (`SAI-03`), il ne croit pas que tout est déjà fait.
    est enregistré.
 3. Elle disparaît seule.
 4. Si la prise est inaccessible ou ne contient pas la programmation attendue, l'écran affiche un problème
-   (`AFF-04`), avec la variante « Problème » du logo, et pas de confirmation.
+   (`AFF-04`), et pas de confirmation.
 5. L'[envoi du lendemain](design.md#envoi-du-lendemain-dès-le-soir), que le contrôleur fait seul
    (`AFF-11`), n'affiche pas de confirmation. Un échec s'affiche comme au point 4.
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
-**Note :** cette confirmation n'est pas dans le bandeau (`AFF-14`), car elle n'annonce rien d'inattendu. Son
+**Note :** cette confirmation n'est pas une alerte (`AFF-14`), car elle n'annonce rien d'inattendu. Son
 dessin est dans [screen_design.md](screen_design.md#le-centre-de-lanneau).
 
 ### AFF-15 Prise commandée à la main
 
 Si un geste a mis la prise dans un état contraire à la programmation, l'écran le dit au réveil et propose de l'éteindre ou de la
-rallumer. C'est une information, pas un problème : le chat « Problème » n'apparaît pas.
+rallumer. C'est une information, et l'écran ne la présente pas comme un problème.
 
 **Justification :** un chauffage allumé à la main s'oublie. L'écran évite d'aller jusqu'à la prise. Mais le geste était
 volontaire, et souvent de la même personne.
 
 **Critère de satisfaction :**
 
-1. Prise allumée à la main alors qu'aucune plage n'est en cours : l'écran propose « Éteindre ».
-2. Prise éteinte à la main pendant une plage : l'écran propose « Rallumer ».
+1. Prise allumée à la main alors qu'aucune plage n'est en cours : l'écran propose de l'éteindre.
+2. Prise éteinte à la main pendant une plage : l'écran propose de la rallumer.
 3. C'est la même chose si le geste vient du bouton de la prise ou du contrôleur (`EXE-05`). Le texte ne les distingue pas.
 4. Si le geste a mis la prise dans l'état prévu par la programmation, l'écran ne dit rien de particulier.
 5. La comparaison se fait avec le moment présent, même si l'écran montre un autre jour.
-6. Au réveil par l'utilisateur, la feuille (`AFF-16`) s'ouvre d'elle-même. Une fois fermée, elle ne s'ouvre plus seule avant
-   le réveil suivant. S'il y a un problème, il passe d'abord (`AFF-04`) : la feuille ne s'ouvre pas seule, même une fois le
+6. Au réveil par l'utilisateur, l'écran le propose de lui-même. Une fois la proposition fermée, elle ne revient pas seule avant
+   le réveil suivant. S'il y a un problème, il passe d'abord (`AFF-04`) : la proposition ne s'affiche pas seule, même une fois le
    message ignoré.
-7. Le texte et le bouton changent seuls quand l'état n'est plus contraire à la programmation. La feuille reste ouverte.
+7. Le texte et l'action proposée changent seuls quand l'état n'est plus contraire à la programmation.
 8. En veille profonde, l'écran n'en dit rien.
 9. La programmation ne change pas, et le prochain allumage prévu s'exécute normalement (`EXE-05`).
-10. Après un appui sur « Éteindre » ou « Rallumer », l'écran indique que l'action est en cours, puis confirme le nouvel
+10. Quand l'utilisateur éteint ou rallume la prise, l'écran indique que l'action est en cours, puis confirme le nouvel
     état.
 
 **Vérification :** hôte pour l'état affiché, banc pour la prise.
@@ -336,32 +340,30 @@ volontaire, et souvent de la même personne.
 
 - Un état contraire à la programmation qui ne vient ni du bouton ni du contrôleur est un problème (`AFF-04`). La prise
   [donne l'origine](hardware.md#origine-du-dernier-ordre) de son dernier changement.
-- La feuille cache les plages : pour en choisir une, il faut d'abord la fermer. Accepté, car ce sera rare.
+- La proposition s'affiche dans la feuille (`AFF-16`), qui cache les plages : pour en choisir une, il faut d'abord la fermer.
+  Accepté, car ce sera rare.
 
-### AFF-16 Feuille à la molette
+### AFF-16 Fonctions moins courantes à portée
 
-La molette ouvre et ferme une feuille, qui couvre le bas de l'écran. Elle réunit ce qui ne sert pas tous les jours : annuler,
-rétablir, allumer ou éteindre la prise et, après la v1, la saisie depuis un navigateur.
+Ce qui ne sert pas tous les jours reste à portée, sans charger l'écran de tous les jours : annuler, rétablir, allumer ou éteindre la
+prise et, après la v1, la saisie depuis un navigateur.
 
-**Justification :** ces fonctions ont besoin de place, sans charger l'écran de tous les jours. L'anneau et le semainier restent
-visibles, donc on voit ce qu'on annule, même sur plusieurs jours.
+**Justification :** ces fonctions ont besoin de place. Voir les plages et les autres jours en même temps montre ce qu'on annule, même
+sur plusieurs jours.
 
 **Critère de satisfaction :**
 
-1. Vers le haut, la molette ouvre la feuille. Vers le bas, elle la ferme. Répéter le même geste ne fait rien de plus.
-2. Feuille ouverte, le jour affiché, l'anneau entier et le semainier restent visibles.
-3. Ouvrir ou fermer la feuille ne change ni les plages, ni les choix, ni la prise.
-4. La feuille s'ouvre aussi quand la prise est inaccessible (`AFF-04`).
-5. Si la molette sert à réveiller le contrôleur, ce geste n'ouvre pas la feuille en plus.
+1. L'écran de tous les jours ne montre pas ces fonctions.
+2. Un seul geste les affiche, et un seul geste les referme.
+3. Pendant qu'elles sont affichées, le jour affiché, l'ensemble de ses plages et les autres jours de la semaine restent visibles.
+4. Les afficher ou les refermer ne change ni les plages, ni les choix, ni la prise.
+5. On peut les afficher aussi quand la prise est inaccessible (`AFF-04`).
+6. Le geste qui réveille le contrôleur ne les affiche pas en plus. Seule exception : l'écran propose de lui-même d'éteindre ou de
+   rallumer une prise commandée à la main (`AFF-15`).
 
 **Vérification :** hôte pour l'effet des gestes, humain pour la lisibilité.
 
-**Notes :**
-
-- Rien à l'écran n'annonce la feuille, et elle n'a pas de bouton pour la fermer. MMD demande une sortie visible dans une
-  [bottom sheet](https://zeroheight.com/956ff055a/p/62f39e-bottom-sheets). On s'en écarte : le geste s'apprend une fois, comme
-  secouer un iPhone pour annuler.
-- Le contenu et le dessin sont dans [screen_design.md](screen_design.md#la-feuille).
+**Note :** la solution retenue est une feuille ouverte à la molette, voir [screen_design.md](screen_design.md#la-feuille).
 
 ## Saisie
 
@@ -429,11 +431,19 @@ chaque fois.
 1. Après une annulation, les plages, les choix et la programmation de la prise sont identiques à ce
    qu'ils étaient avant l'action.
 2. Plusieurs actions s'annulent l'une après l'autre, en commençant par la dernière.
+3. L'écran nomme l'action, et le jour si elle ne porte que sur un jour : « Jeudi : Tigre retiré ».
+4. Après l'appui, l'écran affiche le jour concerné. Pour une heure, qui change tous les jours, il garde le jour affiché si la
+   plage y est choisie. Sinon, il passe à un jour où elle l'est.
+5. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir. Avant elle, changer ce que montre l'écran ne l'efface pas.
+6. Quand il n'y a rien à annuler ou à rétablir, l'écran le montre, et l'appui n'a pas d'effet.
 
 **Vérification :** hôte pour l'état, banc pour la prise.
 
-**Note :** l'historique peut se perdre à l'extinction. Le nombre d'actions annulables se règle
-avec les essais.
+**Notes :**
+
+- Les critères 3 à 6 sont les mêmes dans `SAI-12`.
+- L'effacement en veille profonde est le plus simple. À revoir si l'usage montre qu'il gêne.
+- Le nombre d'actions se règle dans [#19](https://github.com/psol/chaudavant/issues/19).
 
 ### SAI-05 Pas de mode
 
@@ -578,15 +588,15 @@ saurait pas ce qui va changer.
 3. L'écran nomme l'action, et le jour si elle ne porte que sur un jour : « Jeudi : Tigre retiré ».
 4. Après l'appui, l'écran affiche le jour concerné. Pour une heure, qui change tous les jours, il garde le jour affiché si la
    plage y est choisie. Sinon, il passe à un jour où elle l'est.
-5. Fermer la feuille ne change rien à ce qu'on peut annuler ou rétablir.
-6. Un nouveau changement efface ce qu'on pouvait rétablir.
-7. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir.
-8. Quand il n'y a rien à annuler ou à rétablir, le bouton reste visible, grisé, et ne réagit pas.
+5. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir. Avant elle, changer ce que montre l'écran ne l'efface pas.
+6. Quand il n'y a rien à annuler ou à rétablir, l'écran le montre, et l'appui n'a pas d'effet.
+7. Un nouveau changement efface ce qu'on pouvait rétablir.
 
 **Vérification :** hôte pour l'état, banc pour la prise.
 
 **Notes :**
 
+- Les critères 3 à 6 sont les mêmes dans `SAI-04`.
 - Allumer ou éteindre la prise à la main (`EXE-05`) ne s'annule pas ici : le bouton contraire suffit.
 - Le nombre d'actions se règle dans [#19](https://github.com/psol/chaudavant/issues/19).
 
@@ -610,9 +620,7 @@ maximum.
 
 ### REP-02 Un seul langage visuel
 
-Suivre les signes et les principes de [screen_design.md](screen_design.md) : un trait fin marque
-ce qui est choisi, on souligne une heure réglable, une action ou le jour affiché, et le cercle sert partout où l'on
-montre des heures.
+Les textes, les traits, les anneaux et les autres symboles graphiques suivent une charte cohérente dans tout l'écran.
 
 **Justification :** un signe appris une fois sert sur tout l'écran.
 
@@ -620,6 +628,8 @@ montre des heures.
 convient.
 
 **Vérification :** aucune, c'est une indication pour concevoir.
+
+**Note :** la charte est dans [screen_design.md](screen_design.md#les-signes).
 
 ## Hypothèses
 

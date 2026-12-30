@@ -299,8 +299,9 @@ Les rayons partent du centre de l'anneau et visent le milieu du texte :
 
 ## Le bandeau de message
 
-Il remplit `AFF-14`, sur le modèle du
-[snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD.
+Il montre les alertes d'`AFF-14`, sur le modèle du
+[snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD. MMD déconseille d'y mettre une alerte du système. On s'en
+écarte : une seule place pour ces messages vaut mieux qu'un signe de plus.
 
 - Il est blanc, avec un trait de 6 pixels au-dessus et 96 pixels de haut en tout. Il recouvre les noms des
   jours et coupe les petits anneaux : on voit ainsi qu'il est posé sur l'écran. Aligné sur une ligne,
@@ -318,26 +319,23 @@ Il remplit `AFF-14`, sur le modèle du
 - Il reste jusqu'à la [confirmation](#la-confirmation), ou jusqu'au toucher suivant. Ce toucher garde son effet normal, sauf
   sur le bandeau lui-même.
 - « Annuler » défait le changement, y compris l'heure qui a bougé avec, puis le bandeau disparaît.
-- Feuille ouverte, il n'y a pas de bandeau : la [ligne de la prise](#la-ligne-de-la-prise) porte le même texte.
-- **Tout autre changement n'affiche rien.** L'heure ou le trait de la plage a changé, on le voit. C'est vrai aussi si le réglage a
-  déplacé l'autre heure (`SAI-07`).
+- Feuille ouverte, il n'y a pas de bandeau : la [ligne de la prise](#la-ligne-de-la-prise) porte le même texte. « Annuler » ou
+  « Rétablir », juste au-dessus, revient en arrière.
 
 ### Un problème à signaler
 
-Trois situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur.
+Trois situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur. Quand l'alerte s'affiche, se ferme ou
+revient est dans `AFF-04` et `AFF-14`.
 
-| Situation | Texte et action | S'ouvre | Se ferme |
-|---|---|---|---|
-| Prise inaccessible (`AFF-04`) | « Prise inaccessible depuis 20:30 », « Réessayer » | Au réveil, ou après un envoi raté | Seulement quand la prise répond |
-| Batterie faible (`AFF-04`) | « Batterie faible, à recharger », sans bouton | Au réveil | En touchant ailleurs, ou une fois la batterie rechargée |
-| Heure non vérifiée (`AFF-04`) | « Heure non vérifiée depuis hier », « Réessayer » | Au réveil | En touchant ailleurs, ou une fois l'heure vérifiée |
+| Situation (`AFF-04`) | Texte | Bouton |
+|---|---|---|
+| Prise inaccessible | « Prise inaccessible depuis 20:30 » | « Réessayer », absent en veille |
+| Batterie faible | « Batterie faible, à recharger » | Aucun |
+| Heure non vérifiée | « Heure non vérifiée depuis hier » | « Réessayer » |
 
-- « Au réveil » veut dire par l'utilisateur, à la molette. Un réveil périodique (`EXE-04`) n'ouvre pas de bandeau
-  avec une action. Il peut afficher ou retirer « Prise inaccessible depuis 20:30 », sans bouton.
-- Il n'y a pas de délai : il attend un geste, la fin du problème ou la veille.
-- **Ignorer, c'est toucher ailleurs.** L'utilisateur fait ce qu'il était venu faire, et le bandeau disparaît.
-  Toucher le bandeau à côté du bouton le ferme aussi. Les points sous les heures rappellent discrètement que le reste de l'écran réagit toujours.
-- Ignoré, il ne revient qu'au réveil suivant, si la situation dure. Rien à l'écran ne permet de le rouvrir.
+- Il n'y a pas de délai : le bandeau attend un geste, la fin du problème ou la veille.
+- Toucher le bandeau à côté du bouton le ferme aussi, si le problème peut être ignoré. Les points sous les heures rappellent
+  discrètement que le reste de l'écran réagit toujours.
 - Après « Réessayer », « Essai en cours… » remplace le texte et le bouton. S'il réussit, le bandeau se ferme, et la
   [confirmation](#la-confirmation) s'affiche s'il s'agit de la prise. S'il échoue, le premier message revient.
 - S'il y a plusieurs situations : la prise inaccessible, puis la batterie faible, puis l'heure non vérifiée. « Non vérifiée »
@@ -352,7 +350,11 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 
 ![Après trois changements ; après deux annulations ; prise allumée à la main ; prise inaccessible](images/sheet.png)
 
-- La molette vers le haut l'ouvre, vers le bas la ferme. Ouvrir la feuille ferme un bandeau qu'on peut ignorer.
+- La molette vers le haut l'ouvre, vers le bas la ferme. Répéter le même geste ne fait rien de plus. Ouvrir la feuille ferme un
+  bandeau qu'on peut ignorer.
+- **Rien à l'écran n'annonce la feuille,** et elle n'a pas de bouton pour la fermer. MMD demande une sortie visible. On s'en écarte :
+  le geste s'apprend une fois, comme secouer un iPhone pour annuler.
+- Elle s'ouvre d'elle-même au réveil pour une prise commandée à la main (`AFF-15`), et reste ouverte si cet état change.
 - **L'anneau remonte,** pour deux raisons. La feuille est plus haute, donc toutes ses lignes tiennent. Et le mouvement confirme
   le geste : on pousse la molette vers le haut, et la feuille pousse le contenu de l'écran vers le haut.
 - **Les noms des plages disparaissent,** pour laisser cette place. L'anneau et le jour affiché suffisent à montrer l'effet d'une
@@ -395,7 +397,7 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 
 ### Le QR code
 
-Après la v1. Le bouton remplace les lignes et le semainier par le QR code, avec « Molette vers le bas pour finir ». Il ne
+Après la v1. Le QR code s'affiche dans la feuille, à la place de ses lignes, avec « Molette vers le bas pour finir ». Il ne
 s'affiche pas d'emblée, voir [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 | Mesure | Valeur |
@@ -507,12 +509,6 @@ La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bou
 | Petits anneaux | centre à y = 864, le premier à x = 54, puis tous les 72 |
 | Dans un petit anneau | trait au rayon 20, matin de 9 à 18, après-midi de 20 à 26 |
 
-## Le rafraîchissement
-
-- Un changement s'affiche en mode rapide (A2), seulement là où l'image change.
-- Après 0,6 seconde sans toucher, les zones changées sont redessinées proprement (GC16). Rien n'est nettoyé tant
-  que le cadran est ouvert.
-
 ## Pistes écartées
 
 Dessinées ou essayées les 2026-12-29 et 2026-12-30.
@@ -577,8 +573,6 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 
 ## À régler
 
-- **Traces de l'image précédente.** L'écran ne redessine que ce qui change. Il faudra un dessin complet de
-  temps en temps. C'est un sujet à part, pas une question de dessin.
 - **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
 - **Le début d'un envoi.** « Enregistrement… » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
   [#27](https://github.com/psol/chaudavant/issues/27).

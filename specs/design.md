@@ -88,13 +88,13 @@ Le contrôleur descend par étapes, selon le temps écoulé depuis la dernière 
 Normalement, l'utilisateur ne règle le contrôleur qu'une fois par jour, donc il ne le rallume
 qu'une fois par jour. L'écran eInk reste affiché dans les trois cas.
 
-L'horloge RTC rallume aussi le contrôleur, qui s'éteint dès la tâche finie. Ces réveils sont
-distincts :
+L'horloge RTC rallume aussi le contrôleur, qui s'éteint dès la tâche finie. On limite le nombre de réveils : un seul réveil,
+le réveil périodique (`EXE-04`), fait tout ce qui est prévu à ce moment-là.
 
-- **Réveil périodique** (`EXE-04`) : il relit la prise et tient le journal. Il n'envoie jamais de
-  programmation.
-- **Changement du jour affiché** (`AFF-11`) : il met l'écran à jour et envoie la journée du lendemain, voir
-  [l'algorithme à affiner](#envoi-du-lendemain-dès-le-soir).
+- **À chaque fois,** il relit la prise et tient le journal.
+- **Quand le jour affiché change** (`AFF-11`), il envoie aussi la journée du lendemain, voir
+  [l'algorithme à affiner](#envoi-du-lendemain-dès-le-soir). Si ce moment tombe avant le prochain réveil, on avance ce réveil au lieu
+  d'en ajouter un.
 
 **À améliorer :** il faut appuyer 2 secondes sur la molette pour rallumer le contrôleur
 ([constat](hardware.md#appui-long-pour-allumer-le-contrôleur)). L'appui sera peut-être plus court si
@@ -109,18 +109,13 @@ réveillerait (`SAI-06`).
 profonde, avec un réveil toutes les 10 minutes. Titre lu dans un résultat de recherche, essai
 non refait.
 
-### Verrouillage : extinction ou logiciel
+### Verrouillage de l'écran
 
-Le verrouillage (`SAI-06`) dépend de l'alimentation :
+À la demande, un appui sur la molette met le contrôleur dans un état où le toucher est ignoré (`SAI-06`). Le même geste l'en sort.
 
-À la demande, un appui sur la molette met le contrôleur en veille profonde, où le toucher ne répond pas. Le même geste le
-réveille.
-
-- **Sur batterie,** c'est l'extinction du contrôleur : le toucher est alors sans effet.
-- **Branché en USB,** le contrôleur ne s'éteint pas. Le verrouillage est logiciel : le toucher est
-  ignoré.
-
-Le verrouillage logiciel sert aussi sur batterie, quand l'horloge RTC rallume le contrôleur seul.
+- **Contrôleur en veille profonde ou éteint,** le toucher est sans effet.
+- **Contrôleur en marche,** le firmware ignore le toucher. C'est le cas quand l'horloge RTC le rallume seul, ou quand il est branché
+  en USB, car il ne s'éteint pas.
 
 ### Une seule journée dans la prise
 
@@ -244,10 +239,15 @@ La première connexion au réseau WiFi de la maison se règle au même endroit, 
 
 ### Rafraîchissement de l'écran
 
+**Solution à valider sur le M5Paper.**
+
 - **Partiel** pendant la navigation : rapide, sans clignotement.
 - **Complet** quand un choix est appliqué : plus lent, il clignote, mais efface les traces.
 - **Complet au moins une fois par 24 heures**, comme le conseille le fabricant pour la longévité
   de l'écran.
+
+**Écarté :** ne redessiner que les zones changées, en mode rapide, puis les nettoyer une fois le doigt levé, comme le firmware
+d'essai `screen_layouts`. L'image précédente laisse beaucoup de traces.
 
 ### Calcul des textes en courbe
 
@@ -306,6 +306,10 @@ décalé, tant qu'on peut toucher « QR code ». Sinon, la console doit aussi po
 Contrôleur éteint, la mémoire de l'ESP32 est perdue, y compris sa mémoire RTC. Les plages et les
 choix sont donc enregistrés en flash à chaque changement, pas seulement avant l'extinction : la
 batterie peut se vider sans prévenir (`PLG-05`).
+
+**Écarté pour l'instant :** garder en veille profonde ce qu'on peut annuler ou rétablir (`SAI-04`). La mémoire vive y est perdue. Il
+faudrait passer par la mémoire RTC, qui est conservée
+([documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/sleep_modes.html)).
 
 ### Contrôle de la prise
 
