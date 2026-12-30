@@ -18,7 +18,9 @@ the plug, and how the product behaves in edge cases. Never the reverse.
 1. Discuss the substance in the conversation first. Do not edit a requirement or a decision
    while the maintainer and you still understand it differently.
 2. Edit the file. Do not commit.
-3. Show the changed text in the conversation and wait for the maintainer's approval.
+3. Send the review text described in `AGENTS.md`, "Working method", and wait for the
+   maintainer's approval. After a correction, update it and say what changed since the
+   previous one.
 4. Then follow the commit rules in `AGENTS.md`.
 
 Skip step 1 for a correction of form, or to record a test result. Steps 2 to 4 still apply.
@@ -87,7 +89,7 @@ python3 tools/check_identifiers.py --expect PLG-06=untested PLG-02=retired
 - Choose the state from what you intended, before running the script. Never copy it from the
   output.
 - If the script disagrees, fix the document or the test, not the expected state.
-- Show the result to the maintainer with the changed text.
+- Give the result to the maintainer with the review text.
 
 ## UX hypotheses
 

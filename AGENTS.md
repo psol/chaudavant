@@ -42,6 +42,14 @@ Each fact is written in one place only. Other files link to it.
   reconsidering it would cost much more than reading the note: it took research, a test or
   a real discussion. This applies to every session, including development and testing.
 - Move lasting knowledge from conversations and issues to `specs/`.
+- To have changed documents reviewed, write a review text for the maintainer, not a diff:
+  - It is a Markdown file outside the repository. Never commit it.
+  - Group the changes by subject, in the order that reads best. Give each new or changed
+    requirement or hypothesis in full, and say in one line what changes. Elsewhere, an
+    excerpt is enough. Copy the text from the files, never retype it.
+  - List what was removed, with the reason.
+  - Run `python3 tools/check_review_text.py <file>`. It compares the text with `git diff` and
+    lists what you forgot. Add it, until nothing is missing.
 - A task is a GitHub issue that one agent completes once. Something to do every time is a
   rule or a workflow, not an issue.
 
