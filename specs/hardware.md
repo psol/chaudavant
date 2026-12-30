@@ -107,6 +107,35 @@ toucher.
 **Certitude :** observé une fois pour le suivi, les traces et la calibration, mesuré pour la cadence
 du toucher.
 
+### Pilotage de la prise en Bluetooth
+
+Ce qui marche depuis le Metro marche aussi depuis le M5Paper, avec le même code : commandes directes,
+réglage de l'heure, envoi, relecture, modification et effacement des tâches. La prise exécute les tâches
+reçues : elle s'allume et s'éteint à l'heure, et annonce une tâche comme [origine](#origine-du-dernier-ordre).
+
+- **Reconnexion après la veille profonde :** 31 sur 31, chacune du premier coup, dont une après 30 minutes
+  de veille (`EXE-04`).
+- **Durée éveillé :** environ 2 secondes pour se reconnecter et relire l'état et l'heure, 5 secondes pour
+  modifier une plage, en effacer une autre et tout relire, 17,5 secondes pour envoyer 20 tâches et les relire.
+- **Mémoire libre :** au moins 194 Ko pendant l'essai, sans l'interface du produit.
+
+**Essai :** 2026-12-30, firmware `trials/plug_paper`, alimenté en USB, prise en firmware 1.8.99 avec une
+lampe, signal reçu à -63 dBm. La lampe est vue allumée une fois, puis l'essai se fie à ce que la prise annonce.
+
+**Certitude :** mesuré. La portée, le fonctionnement sur batterie et la consommation ne sont pas essayés.
+
+### Dérive de l'horloge pendant la veille profonde
+
+L'horloge interne de l'ESP32 n'est pas assez juste pour tenir l'heure pendant la veille. Après 30 minutes, elle
+avance de 16 secondes, soit environ 0,9 %, et le M5Paper se réveille trop tôt d'autant. À ce rythme,
+l'erreur atteindrait 4 minutes en 8 heures. Au réveil, il faut reprendre l'heure ailleurs, par exemple dans
+l'horloge RTC du M5Paper, dont la dérive n'est pas mesurée.
+
+**Essai :** même essai, avec l'horloge interne par défaut (`CONFIG_RTC_CLK_SRC_INT_RC`). Écart mesuré avec
+l'heure de la prise, confirmé par celle du Mac. Température non relevée.
+
+**Certitude :** observé une fois.
+
 ## Shelly Plug M Gen3
 
 Sauf mention contraire, essais du 2026-12-29 : une prise neuve en firmware 1.8.99-plugmg3prod0,

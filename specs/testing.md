@@ -103,8 +103,9 @@ Metro, pendant que le M5Paper sert aux essais d'utilisabilité.
   charge l'ESP32 et l'ESP32-S3.
 - **Condition :** le code d'essai se limite au Bluetooth 4.2. Le Metro (ESP32-S3) gère aussi
   le Bluetooth 5, mais pas le M5Paper (ESP32).
-- **À vérifier ensuite sur le M5Paper :** la reconnexion après la veille profonde,
-  la consommation, la mémoire disponible et la portée.
+- **Vérifié ensuite sur le M5Paper :** les mêmes commandes passent, y compris après une veille profonde
+  ([constat](hardware.md#pilotage-de-la-prise-en-bluetooth)).
+- **Reste à vérifier sur le M5Paper :** la consommation, la portée et la mémoire disponible avec l'interface.
 - **Écarté pour l'instant :** un deuxième M5Paper, à cause du coût et du délai. À revoir si
   ces vérifications ou le banc bloquent les essais d'utilisabilité.
 
