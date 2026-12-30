@@ -33,7 +33,7 @@ Press the wheel to open the settings.
 | Time control | Three-ring dial, or Curve Dial |
 | First slots | Apart, or overlapping at the same angle, morning and evening |
 | Delay before sending | None, 5, 10 or 20 s (`SAI-03`) |
-| Act on today | Yes (`SAI-09`) or no. With yes, a running slot is protected (`HYP-09`) |
+| Act on today | Yes (`SAI-09`) or no. With yes, this trial refuses to change a running slot. The product will not (`SAI-11`) |
 | Simulated time | 20:30, 7:30 (a slot is running), 8:00 (it has just ended) or 10:00. The clock does not move |
 | Plug | Answers, unreachable (`AFF-04`), or switched with its button, against the schedule (`AFF-13`) |
 | Controller time | Checked, or not checked for 24 hours (`AFF-04`) |

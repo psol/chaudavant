@@ -194,7 +194,7 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
 | Pendant l'envoi | Trois points | « Enregistrement… » |
 | Après relecture | Coche | « Enregistré » |
 | Changement pour un jour que la prise ne contient pas encore | Aucun pendant la temporisation et la relecture, puis la coche | L'heure, puis « La prise répond » |
-| Après « Éteindre » ou « Rallumer » (`AFF-13`) | Coche | « Prise éteinte » ou « Prise allumée » |
+| Après « Éteindre » ou « Rallumer » (`AFF-13`), ou un changement qui allume ou éteint la prise (`SAI-11`) | Coche | « Prise éteinte » ou « Prise allumée » |
 
 - La coche dans un disque noir est le signe du bandeau : la prise est là et la communication passe. Elle répond au chat
   assis, dont la prise est débranchée.
@@ -319,6 +319,9 @@ Il remplit `AFF-08`, sur le modèle du
 - Il disparaît après 5 secondes, ou au toucher suivant. Ce toucher garde son effet normal, sauf sur le bandeau
   lui-même.
 - Choisir une plage n'affiche pas de message : l'effet se voit, et un deuxième appui l'annule.
+- **Si le changement allume ou éteint la prise tout de suite** (`SAI-11`), le bandeau dit « La prise va s'allumer » ou « La
+  prise va s'éteindre », avec « Annuler ». Ce texte remplace les autres et s'affiche aussi quand on choisit une plage :
+  l'anneau ne montre pas cet effet. Il est le même quel que soit le jour affiché.
 
 ### Quand il propose d'agir
 
@@ -412,14 +415,15 @@ prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issue
 
 ## Une plage en cours
 
-**Suggestion, non validée, à retravailler.** L'analyse est prévue dans
-[#22](https://github.com/psol/chaudavant/issues/22). Ces règles supposent que `HYP-09` est retenue.
+Une plage en cours se choisit et se règle comme les autres. Si le changement allume ou éteint la prise tout de suite
+(`SAI-11`), le [bandeau](#après-une-action) l'annonce, puis le [centre](#la-confirmation) le confirme.
 
-- Une plage est en cours si elle est déjà dans la prise et choisie aujourd'hui, du début compris à la fin non
-  comprise.
-- On ne peut ni l'enlever aujourd'hui, ni changer ses heures, même en affichant un autre jour : elles valent
-  pour tous les jours. On peut l'enlever d'un autre jour.
-- Ses heures gardent leur souligné. Le refus s'explique au toucher : « Tigre est en cours jusqu'à 7:45. »
+**Écarté :**
+
+- **Refuser le changement.** Une plage vaut pour tous les jours : on ne pourrait plus préparer la semaine pendant qu'elle
+  est en cours.
+- **L'appliquer le lendemain.** La même plage aurait deux horaires selon le jour affiché. L'heure réglée reviendrait en
+  arrière sous les yeux, et on ne pourrait ni activer ni couper la plage tout de suite.
 
 ## Les textes
 

@@ -465,7 +465,7 @@ qu'aujourd'hui ou un autre jour soit affiché.
 
 **Vérification :** humain.
 
-**Note :** une plage en cours fait peut-être exception, voir `HYP-09` et `HYP-10`. La prise peut déjà contenir la
+**Note :** l'effet immédiat sur la prise est décrit dans `SAI-11`. La prise peut déjà contenir la
 programmation du lendemain, voir les cas limites de
 [design.md](design.md#envoi-du-lendemain-dès-le-soir).
 
@@ -485,6 +485,33 @@ est lente pour les grands écarts.
 
 **Note :** le contrôle retenu est le [cadran](screen_design.md#le-cadran-de-réglage). Les autres essais sont dans
 [time_control_trials.md](time_control_trials.md).
+
+### SAI-11 Effet immédiat sur la prise
+
+Un changement s'applique aussi à l'heure actuelle. S'il change ce que la prise doit faire maintenant, elle s'allume ou
+s'éteint, et l'écran l'annonce.
+
+**Justification :** l'écran et la prise disent toujours la même chose. Repousser le changement au lendemain donnerait deux
+horaires à la même plage. L'annonce évite la surprise, surtout quand on règle la plage depuis un autre jour.
+
+**Critère de satisfaction :** il est 13:00, et la plage est active aujourd'hui, sauf mention contraire.
+
+1. De 11:00–12:00 à 11:00–14:00, la prise s'allume. De 10:00–15:00 à 14:00–15:00, elle s'éteint, puis se rallume à 14:00.
+2. Activer pour aujourd'hui une plage de 12:00 à 14:00 allume la prise. Désactiver une plage de 10:00 à 16:00 l'éteint.
+3. L'effet est le même quel que soit le jour affiché. Si la plage est inactive aujourd'hui, changer ses heures n'a pas
+   d'effet immédiat.
+4. Si l'état prévu à 13:00 ne change pas, la prise n'est ni allumée ni éteinte. C'est le cas quand une autre plage active
+   couvre 13:00, ou quand 10:00–15:00 devient 10:00–16:00. C'est vrai aussi si le bouton de la prise a été utilisé.
+5. L'écran annonce l'allumage ou l'extinction dès le changement, et permet de l'annuler. Il le confirme après relecture de
+   la prise (`AFF-12`).
+6. Une annulation suit la même règle : elle rallume ou éteint la prise si l'état prévu change.
+7. L'état prévu est celui de l'heure où la prise reçoit le changement, pas celle du geste. Si la prise était inaccessible,
+   c'est l'heure où elle répond de nouveau.
+
+**Vérification :** hôte pour l'état prévu et l'annonce, banc pour la prise.
+
+**Note :** si on prolonge une plage juste avant sa fin, la prise peut s'éteindre à l'ancienne heure, puis se rallumer
+quelques secondes après. C'est accepté.
 
 ## Repères de conception
 
@@ -530,32 +557,6 @@ jour, et moins encore avec le semainier.
 `NRJ-01` est tenue.
 
 **Comportements liés :** les durées avant la veille profonde et avant l'extinction.
-
-`HYP-09` et `HYP-10` sont deux réponses concurrentes à la même question : peut-on modifier une
-plage pendant que la prise l'exécute ? Une seule sera retenue.
-
-### HYP-09 Plage en cours protégée
-
-Interdire la modification d'une plage en cours est simple et ne gêne pas l'utilisateur.
-
-**Essai :** pendant une plage, tenter de changer son heure de fin, puis de la désactiver.
-
-**Critère de satisfaction :** l'utilisateur comprend le refus sans explication, et n'en est pas
-gêné.
-
-**Comportements liés :** la plage en cours va jusqu'à sa fin. Le refus est visible à l'écran.
-
-### HYP-10 Plage en cours modifiable
-
-Une bonne coordination avec la prise permet de modifier une plage en cours.
-
-**Essai :** le même que `HYP-09`, avec la prise.
-
-**Critère de satisfaction :** la prise suit chaque changement sans allumage ni extinction imprévus,
-et l'utilisateur préfère cette solution à `HYP-09`.
-
-**Comportements liés :** l'effet immédiat sur la prise, par exemple si la nouvelle fin est déjà
-passée.
 
 ### HYP-13 Pile d'écrans
 

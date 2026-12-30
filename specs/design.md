@@ -143,7 +143,30 @@ l'envoi se fait avant minuit et supprime l'extinction de 24:00 (`PLG-03`).
 - **Dernière plage qui finit à 24:00.** L'envoi doit se faire avant minuit, donc avant la fin de
   la plage, alors que le principe l'attend.
 - **Jour sans plage.** Aucune fin de plage ne déclenche l'envoi du lendemain.
-- **Changement pendant une plage en cours.** Dépend de `HYP-09` et `HYP-10`.
+- **Changement pendant une plage en cours.** La prise doit suivre tout de suite (`SAI-11`), voir
+  [ci-dessous](#changement-qui-touche-lheure-actuelle).
+
+### Changement qui touche l'heure actuelle
+
+Pour `SAI-11`, on ne raisonne pas plage par plage. Le contrôleur compare l'union des plages actives aujourd'hui, à l'heure
+actuelle, avant et après le changement. Il ne commande la sortie que si l'état prévu diffère. Envoyer des tâches ne change
+pas la sortie ([constat](hardware.md#tâches-exécutées-sans-serveur-de-temps)) : il faut donc une commande.
+
+**Ordre d'envoi proposé,** à confirmer dans [#22](https://github.com/psol/chaudavant/issues/22) :
+
+1. ajouter les nouvelles extinctions ;
+2. effacer les anciens allumages ;
+3. ajouter les nouveaux allumages ;
+4. effacer les anciennes extinctions ;
+5. comparer à l'heure actuelle, commander la sortie si besoin, puis relire.
+
+Si la liaison coupe en route, il reste toujours une extinction après un allumage. Avec cinq plages au plus, l'ancienne et la
+nouvelle programmation tiennent ensemble dans les 20 tâches. Dans un modèle de la prise, avec 20 000 changements coupés
+après chaque commande, elle n'est jamais restée sans extinction prévue. Effacer une seule tâche reste à essayer sur la
+prise.
+
+**Écarté :** tout effacer, puis renvoyer, comme le firmware d'essai. Dans le même modèle, un quart des coupures laisse la
+prise sans extinction prévue, donc peut-être allumée sans fin.
 
 ### Heure fournie par un serveur de temps
 

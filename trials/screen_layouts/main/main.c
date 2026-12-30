@@ -221,8 +221,8 @@ static void show_message(const char *text, bool can_undo)
     message_us = esp_timer_get_time();
 }
 
-// Une plage que la prise exécute ne se modifie pas (HYP-09). Si l'on n'agit qu'à partir de demain,
-// la modifier ne touche pas la journée en cours.
+// Cet essai refuse de modifier une plage que la prise exécute. Le produit l'accepte (SAI-11).
+// Si l'on n'agit qu'à partir de demain, la modifier ne touche pas la journée en cours.
 static bool refuse_running(int slot)
 {
     char text[96], time[16];

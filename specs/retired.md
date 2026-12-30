@@ -16,3 +16,5 @@ Un identifiant de cette liste n'est jamais réutilisé, ni cité dans le code ou
 | `HYP-05` | Contrôles conçus pour l'eInk | 2026-12-29 | Confirmée et retenue : le cadran à trois anneaux. | `SAI-10` |
 | `HYP-06` | Toucher et molette combinés | 2026-12-29 | Écartée : plus lente pour les grands écarts. La molette reste libre pour `HYP-13`. | `SAI-10` |
 | `HYP-07` | Bouton de la prise | 2026-12-30 | Tranchée en discussion et sur dessins, sans essai. Écrire l'état ne suffit pas : l'écran propose aussi d'éteindre ou de rallumer. Le texte n'est plus en haut à droite, mais dans le bandeau. | `AFF-13` |
+| `HYP-09` | Plage en cours protégée | 2026-12-30 | Écartée en discussion, sans essai : avec le semainier, bloquer une plage en cours empêcherait de préparer les autres jours. | `SAI-11` |
+| `HYP-10` | Plage en cours modifiable | 2026-12-30 | Retenue en discussion et sur dessins, sans essai avec la prise. Le changement s'applique tout de suite, et l'écran l'annonce. | `SAI-11` |
