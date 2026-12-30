@@ -36,15 +36,17 @@ static const gesture_settings_t curve_settings = {
     .step_minutes = 5, .segment_px = 16, .neutral_px = 50, .turn_minutes = 60, .speed_counts = true,
 };
 
-static const span_t first_slots[][SLOT_COUNT] = {
+static const span_t first_slots[][MAX_SLOTS] = {
     // Courtes et séparées de 45 minutes, puis longues.
-    {{7 * 60, 7 * 60 + 45}, {8 * 60 + 30, 9 * 60 + 15}, {10 * 60, 15 * 60}, {12 * 60, 14 * 60}},
+    {{7 * 60, 7 * 60 + 45}, {8 * 60 + 30, 9 * 60 + 15}, {10 * 60, 15 * 60}, {12 * 60, 14 * 60},
+     {17 * 60, 18 * 60}, {19 * 60 + 30, 21 * 60}},
     // Deux chevauchements, au même endroit du cadran le matin et le soir.
-    {{8 * 60, 9 * 60 + 30}, {9 * 60, 10 * 60 + 30}, {20 * 60, 21 * 60 + 30}, {21 * 60, 23 * 60}},
+    {{8 * 60, 9 * 60 + 30}, {9 * 60, 10 * 60 + 30}, {20 * 60, 21 * 60 + 30}, {21 * 60, 23 * 60},
+     {13 * 60, 14 * 60}, {16 * 60, 17 * 60 + 30}},
 };
 
 static view_t view = {
-    .trial = {.control = CONTROL_DIAL, .choice = CHOICE_CIRCLE, .delay_s = 10, .today = 1,
+    .trial = {.control = CONTROL_DIAL, .choice = CHOICE_AROUND, .slot_count = 4, .delay_s = 10, .today = 1,
               .clock = 20 * 60 + 30, .plug_answers = 1, .time_checked = 1},
 };
 static const struct {
@@ -52,7 +54,8 @@ static const struct {
     int choices[4], count;
     bool restarts;  // Changer ce réglage remet les choix de départ.
 } options[OPTION_COUNT] = {
-    {&view.trial.choice, {CHOICE_CIRCLE, CHOICE_STRIKE}, 2, false},
+    {&view.trial.choice, {CHOICE_AROUND, CHOICE_BELOW, CHOICE_WORDS}, 3, false},
+    {&view.trial.slot_count, {3, 4, 5, 6}, 4, true},
     {&view.trial.control, {CONTROL_DIAL, CONTROL_CURVE}, 2, false},
     {&view.trial.slot_set, {0, 1}, 2, true},
     {&view.trial.delay_s, {0, 5, 10, 20}, 4, false},
@@ -68,6 +71,12 @@ static bool needs_clean;
 static int64_t touched_us;   // Dernière action de l'utilisateur.
 static int64_t message_us;
 static int64_t confirm_us;
+
+// Mesures, pour savoir si une lenteur vient du tactile ou du dessin.
+static struct {
+    int64_t compose_us, last_us;
+    int composes, samples, longest_gap_ms;
+} stats;
 static int64_t sync_us;      // Début de la temporisation ou de l'envoi.
 
 // Écran ----------------------------------------------------------------------------------
@@ -84,9 +93,23 @@ static void flush(void)
     failed = failed || !paint_flush();
 }
 
+static void compose(void)
+{
+    int64_t start = esp_timer_get_time();
+    view_compose(&view);
+    stats.compose_us += esp_timer_get_time() - start;
+    stats.composes++;
+}
+
+static void log_stats(void)
+{
+    printf("STATS %d samples, longest gap %d ms, %d drawings of %d us\n", stats.samples, stats.longest_gap_ms,
+           stats.composes, stats.composes ? (int)(stats.compose_us / stats.composes) : 0);
+}
+
 static void redraw(void)
 {
-    view_compose(&view);
+    compose();
     failed = failed || !epd_wait_idle();
     flush();
     needs_clean = true;
@@ -94,7 +117,7 @@ static void redraw(void)
 
 static void redraw_all(void)
 {
-    view_compose(&view);
+    compose();
     failed = failed || !epd_wait_idle() || !paint_clean_all();
     needs_clean = false;
 }
@@ -103,7 +126,7 @@ static void redraw_all(void)
 
 static void restart_trial(void)
 {
-    plan_t plan = {.today_frozen = !view.trial.today};
+    plan_t plan = {.count = view.trial.slot_count, .today_frozen = !view.trial.today};
     const span_t *slots = first_slots[view.trial.slot_set];
     memcpy(plan.slots, slots, sizeof(first_slots[0]));
     memcpy(plan.today, slots, sizeof(first_slots[0]));
@@ -208,6 +231,12 @@ static bool next_touch(touch_sample_t *sample, int timeout_ms)
         return false;
     }
     paint_from_screen(&sample->x, &sample->y);
+    // Doigt posé, le GT911 donne un point toutes les 20 ms environ : un trou plus long est une perte.
+    int gap_ms = (sample->at_us - stats.last_us) / 1000;
+    if (sample->down && stats.samples++ && gap_ms > stats.longest_gap_ms) {
+        stats.longest_gap_ms = gap_ms;
+    }
+    stats.last_us = sample->at_us;
     return true;
 }
 
@@ -256,7 +285,7 @@ static int follow_stroke(stroke_t *stroke, int shown, touch_sample_t *sample)
         // On compose pendant que l'écran finit le dessin précédent.
         if (stroke_value(stroke) != composed) {
             composed = view.value = stroke_value(stroke);
-            view_compose(&view);
+            compose();
         }
         if (composed != shown && screen_is_idle()) {
             flush();
@@ -286,7 +315,7 @@ static bool is_on_dial(const touch_sample_t *sample)
 static bool run_dial(touch_sample_t *sample, int *shown)
 {
     static stroke_t stroke;
-    epd_rect_t area = view_content();
+    epd_rect_t area = view_content(&view);
     const int reach = DIAL_RADIUS + 8;
     view.rings = (rings_t){
         .center_x = clamp(sample->x, area.x + reach, area.x + area.w - reach),
@@ -406,8 +435,8 @@ static void change_option(int index)
 static void log_page(void)
 {
     const trial_t *trial = &view.trial;
-    printf("PAGE choice %d control %d slots %d delay %d today %d clock %d plug %d time %d\n", trial->choice,
-           trial->control, trial->slot_set, trial->delay_s, trial->today, trial->clock,
+    printf("PAGE choice %d count %d control %d slots %d delay %d today %d clock %d plug %d time %d\n", trial->choice,
+           trial->slot_count, trial->control, trial->slot_set, trial->delay_s, trial->today, trial->clock,
            trial->plug_answers, trial->time_checked);
 }
 
@@ -434,6 +463,11 @@ static void handle_touch(touch_sample_t *sample)
     view.asleep = false;
     view.message[0] = 0;
     target_t target = view_find_target(sample->x, sample->y);
+    int64_t down_us = sample->at_us;
+    int x = sample->x, y = sample->y, kind = target.kind;
+    memset(&stats, 0, sizeof(stats));
+    stats.last_us = down_us;
+    stats.samples = 1;
     switch (target.kind) {
     case TARGET_NONE:
         if (needs_redraw) {
@@ -468,10 +502,13 @@ static void handle_touch(touch_sample_t *sample)
         close_menu();
         break;
     }
+    int shown_ms = (esp_timer_get_time() - down_us) / 1000;
     // Un appui n'a qu'un effet : on attend le lever, si le réglage d'une heure ne l'a pas déjà lu.
     while (sample->down && next_touch(sample, 200)) {
     }
     touched_us = esp_timer_get_time();
+    printf("TOUCH %d,%d target %d, sent to the screen after %d ms\n", x, y, kind, shown_ms);
+    log_stats();
 }
 
 // Molette --------------------------------------------------------------------------------

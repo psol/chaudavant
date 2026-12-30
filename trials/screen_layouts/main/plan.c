@@ -11,9 +11,9 @@ span_t plan_span(const plan_t *plan, int day, int slot)
     return day == 0 && plan->today_frozen ? plan->today[slot] : plan->slots[slot];
 }
 
-void plan_order(const plan_t *plan, int day, int *slots, int count)
+void plan_order(const plan_t *plan, int day, int *slots)
 {
-    for (int slot = 0; slot < count; slot++) {
+    for (int slot = 0; slot < plan->count; slot++) {
         span_t span = plan_span(plan, day, slot);
         int place = slot;
         for (; place; place--) {
@@ -31,7 +31,7 @@ void plan_order(const plan_t *plan, int day, int *slots, int count)
 schedule_t plan_union(const plan_t *plan, int day)
 {
     schedule_t sorted = {0}, merged = {0};
-    for (int slot = 0; slot < MAX_SLOTS; slot++) {
+    for (int slot = 0; slot < plan->count; slot++) {
         span_t span = plan_span(plan, day, slot);
         if (!plan_is_active(plan, day, slot) || span.end <= span.start) {
             continue;

@@ -17,33 +17,64 @@
 
 // L'anneau : un tour fait 12 heures, le matin à l'intérieur du trait, l'après-midi à l'extérieur.
 #define RING_X 270
-#define RING_Y 318
 #define RING_RADIUS 198
 #define RING_INSIDE 40        // Épaisseur d'une plage du matin. Le soir s'en déduit.
 #define RING_GAP 6            // Blanc entre le trait et les plages.
-#define CAT_SHIFT 12          // Vers le bas : le nom, plus léger, s'approche du bord.
+#define RING_Y_AROUND 440     // Plages au-dessus et au-dessous de l'anneau.
+#define RING_Y_BELOW 318      // Toutes les plages au-dessous.
+// Milieu du dessin dans l'image du logo, qui réserve de la place aux autres états.
+#define CAT_MIDDLE_X 109
+#define CAT_MIDDLE_Y 100
+#define ALERT_HEIGHT 128      // Le chat sans le nom : la cause du problème prend sa place.
+#define ALERT_MIDDLE_X 103    // Entre le milieu du dessin et le chat, plus lourd que la prise.
 #define LANE_GAP 4            // Blanc entre deux plages qui se chevauchent.
 
-#define LIST_Y 580
-#define ROW_HEIGHT 60
-#define WEEK_Y 852            // Centre des petits anneaux.
+#define WORDS_Y 616           // Haut du premier nom, dans la version à mots soulignés.
+#define WORDS_PITCH 104
+#define WEEK_Y 864            // Centre des petits anneaux.
 #define BAND_HEIGHT 96        // Bandeau de message.
 
-const char *const slot_names[SLOT_COUNT] = {"Tigre", "Glacier", "Objectif", "Long"};
+const char *const slot_names[MAX_SLOTS] = {"Tigre", "Glacier", "Objectif",
+                                              "Long", "Musique", "Balai"};
 // Une semaine d'essai : aujourd'hui est toujours le mardi 29 décembre.
 const char *const day_names[DAY_COUNT] = {"Aujourd'hui", "Demain", "Jeudi", "Vendredi",
                                           "Samedi", "Dimanche", "Lundi"};
 static const char *const short_names[DAY_COUNT] = {"mar.", "mer.", "jeu.", "ven.", "sam.", "dim.",
                                                    "lun."};
 
+static int ring_y;  // Centre de l'anneau, choisi à chaque dessin.
 static target_t targets[MAX_TARGETS];
 static int target_count;
 
 static void add_target(target_kind_t kind, epd_rect_t rect, int day, int slot)
 {
     if (target_count < MAX_TARGETS) {
-        targets[target_count++] = (target_t){kind, rect, day, slot};
+        targets[target_count++] = (target_t){.kind = kind, .rect = rect, .day = day, .slot = slot};
     }
+}
+
+static void add_sector_target(target_kind_t kind, sector_t sector, int day, int slot)
+{
+    if (target_count < MAX_TARGETS) {
+        targets[target_count++] = (target_t){.kind = kind, .is_sector = true, .sector = sector,
+                                             .day = day, .slot = slot};
+    }
+}
+
+static int distance_to_rect(epd_rect_t rect, int x, int y)
+{
+    int dx = x < rect.x ? rect.x - x : x >= rect.x + rect.w ? x - rect.x - rect.w + 1 : 0;
+    int dy = y < rect.y ? rect.y - y : y >= rect.y + rect.h ? y - rect.y - rect.h + 1 : 0;
+    return dx > dy ? dx : dy;
+}
+
+static int distance_to_sector(sector_t sector, int x, int y)
+{
+    int down = sector.above ? ring_y - y : y - ring_y;
+    float radius = hypotf(x - RING_X, down), angle = atan2f(x - RING_X, down);
+    float across = fmaxf(sector.inner - radius, radius - sector.outer);
+    float along = fmaxf(sector.from - angle, angle - sector.to) * radius;
+    return ceilf(fmaxf(0, fmaxf(across, along)));
 }
 
 target_t view_find_target(int x, int y)
@@ -51,10 +82,8 @@ target_t view_find_target(int x, int y)
     target_t best = {0};
     int best_distance = TOUCH_MARGIN + 1;
     for (int i = 0; i < target_count; i++) {
-        epd_rect_t rect = targets[i].rect;
-        int dx = x < rect.x ? rect.x - x : x >= rect.x + rect.w ? x - rect.x - rect.w + 1 : 0;
-        int dy = y < rect.y ? rect.y - y : y >= rect.y + rect.h ? y - rect.y - rect.h + 1 : 0;
-        int distance = dx > dy ? dx : dy;
+        int distance = targets[i].is_sector ? distance_to_sector(targets[i].sector, x, y)
+                                            : distance_to_rect(targets[i].rect, x, y);
         if (distance < best_distance) {
             best = targets[i];
             best_distance = distance;
@@ -63,9 +92,28 @@ target_t view_find_target(int x, int y)
     return best;
 }
 
-epd_rect_t view_content(void)
+// Nombre de plages placées au-dessus de l'anneau.
+static int count_above(const view_t *view)
 {
-    const int top = 362;
+    return view->trial.choice == CHOICE_AROUND ? (view->plan.count + 1) / 2 : 0;
+}
+
+static bool is_above(const view_t *view, int slot)
+{
+    int order[MAX_SLOTS], place = 0;
+    plan_order(&view->plan, view->day, order);
+    while (order[place] != slot) {
+        place++;
+    }
+    return place < count_above(view);
+}
+
+epd_rect_t view_content(const view_t *view)
+{
+    if (is_above(view, view->slot)) {
+        return (epd_rect_t){0, 0, paint_width(), ring_y + 40};
+    }
+    int top = ring_y + (view->trial.choice == CHOICE_AROUND ? 24 : 44);
     return (epd_rect_t){0, top, paint_width(), paint_height() - top};
 }
 
@@ -116,20 +164,6 @@ static void draw_battery(int percent)
     paint_fill((epd_rect_t){x + 4, TITLE_Y + 4, (width - 8) * percent / 100, height - 8}, true);
 }
 
-// La cause du problème et son début (AFF-04). Sans problème, il n'y a rien à écrire.
-static void draw_problem(const view_t *view)
-{
-    char text[TEXT_SIZE], time[16];
-    bool plug = view->sync == SYNC_FAILED;
-    int right = paint_width() - MARGIN - 46;
-    view_format_time(time, sizeof(time), view->trial.clock);
-    // Avec l'heure en plus, « depuis hier » toucherait le 12 quand une plage passe midi.
-    snprintf(text, sizeof(text), "depuis %s", plug ? time : "hier");
-    paint_text(&font_small, plug ? "Prise injoignable" : "Heure non vérifiée", right, TITLE_Y,
-               ALIGN_RIGHT, true);
-    paint_text(&font_small, text, right, TITLE_Y + 26, ALIGN_RIGHT, true);
-}
-
 // Anneau ---------------------------------------------------------------------------------
 
 typedef struct {
@@ -146,10 +180,10 @@ static bool overlaps(span_t a, span_t b)
 }
 
 // Une plage qui passe midi se place contre le trait, des deux côtés : elle peut alors le traverser.
-static void choose_lanes(place_t *places, const int *order)
+static void choose_lanes(place_t *places, const int *order, int count)
 {
     for (int pass = 0; pass < 2; pass++) {
-        for (int i = 0; i < SLOT_COUNT; i++) {
+        for (int i = 0; i < count; i++) {
             place_t *place = &places[order[i]];
             if (place->crosses == pass) {
                 continue;
@@ -157,7 +191,7 @@ static void choose_lanes(place_t *places, const int *order)
             place->lane = 0;
             for (bool taken = true; taken;) {
                 taken = false;
-                for (int j = 0; j < SLOT_COUNT; j++) {
+                for (int j = 0; j < count; j++) {
                     const place_t *other = &places[order[j]];
                     bool placed = other->crosses > place->crosses ||
                                   (other->crosses == place->crosses && j < i);
@@ -174,9 +208,10 @@ static void choose_lanes(place_t *places, const int *order)
 // pas la partie du matin. Une plage absente a une durée nulle.
 static void find_places(const plan_t *plan, int day, bool evening, place_t *places)
 {
-    int order[SLOT_COUNT], low = evening ? half_day : 0, high = low + half_day;
-    plan_order(plan, day, order, SLOT_COUNT);
-    for (int slot = 0; slot < SLOT_COUNT; slot++) {
+    int order[MAX_SLOTS], low = evening ? half_day : 0, high = low + half_day;
+    plan_order(plan, day, order);
+    memset(places, 0, MAX_SLOTS * sizeof(places[0]));
+    for (int slot = 0; slot < plan->count; slot++) {
         span_t span = plan_span(plan, day, slot);
         places[slot] = (place_t){.crosses = span.start < half_day && span.end > half_day};
         span.start = span.start < low ? low : span.start;
@@ -185,11 +220,11 @@ static void find_places(const plan_t *plan, int day, bool evening, place_t *plac
             places[slot].span = span;
         }
     }
-    choose_lanes(places, order);
+    choose_lanes(places, order, plan->count);
     // Les plages liées par des chevauchements ont la même épaisseur.
-    for (int i = 0; i < SLOT_COUNT;) {
+    for (int i = 0; i < plan->count;) {
         int end = places[order[i]].span.end, lanes = places[order[i]].lane + 1, next = i + 1;
-        for (; next < SLOT_COUNT && places[order[next]].span.start < end; next++) {
+        for (; next < plan->count && places[order[next]].span.start < end; next++) {
             const place_t *place = &places[order[next]];
             end = place->span.end > end ? place->span.end : end;
             lanes = place->lane + 1 > lanes ? place->lane + 1 : lanes;
@@ -231,7 +266,7 @@ static piece_t find_piece(const place_t *place, bool evening)
 static void draw_pieces(const piece_t *pieces, int count, bool active)
 {
     for (int i = 0; i < count; i++) {
-        paint_arc(RING_X, RING_Y, pieces[i].inner, pieces[i].outer, pieces[i].from, pieces[i].to,
+        paint_arc(RING_X, ring_y, pieces[i].inner, pieces[i].outer, pieces[i].from, pieces[i].to,
                   true);
     }
     for (int i = 0; i < count && !active; i++) {
@@ -242,7 +277,7 @@ static void draw_pieces(const piece_t *pieces, int count, bool active)
         float from = piece.from + (piece.open_start ? 0 : minutes);
         float to = piece.to - (piece.open_end ? 0 : minutes);
         if (to > from) {
-            paint_arc(RING_X, RING_Y, piece.inner + edge, piece.outer - edge, from, to, false);
+            paint_arc(RING_X, ring_y, piece.inner + edge, piece.outer - edge, from, to, false);
         }
     }
 }
@@ -267,41 +302,45 @@ static void draw_slot(const place_t *morning, const place_t *evening, bool activ
     draw_pieces(pieces, count, active);
 }
 
-// Vrai si une plage de cette demi-journée passe tout près de cette heure.
-static bool is_covered(const place_t *places, int hour)
+// La place que prennent les plages près de cette heure, à partir du trait. 0 s'il n'y en a pas : une plage voisine,
+// plus loin sur le cercle, ne compte pas.
+static int covered_depth(const place_t *places, bool evening, int hour)
 {
     const int near = 25;
-    for (int slot = 0; slot < SLOT_COUNT; slot++) {
+    int depth = 0;
+    for (int slot = 0; slot < MAX_SLOTS; slot++) {
         span_t span = places[slot].span;
         for (int turn = -half_day; span.start < span.end && turn <= half_day; turn += half_day) {
             if (hour * 60 + turn > span.start - near && hour * 60 + turn < span.end + near) {
-                return true;
+                piece_t piece = find_piece(&places[slot], evening);
+                int reach = evening ? piece.outer - RING_RADIUS : RING_RADIUS - piece.inner;
+                depth = reach > depth ? reach : depth;
             }
         }
     }
-    return false;
+    return depth;
 }
 
 static void draw_hours(const place_t *places, bool evening)
 {
     int side = evening ? 1 : -1;
     for (int hour = evening ? 12 : 0, last = hour + 12; hour < last; hour++) {
-        bool covered = is_covered(places, hour);
+        int depth = covered_depth(places, evening, hour);
         float angle = hour % 12 * (float)M_PI / 6, dx = sinf(angle), dy = -cosf(angle);
-        if (hour % 3 == 0) {
+        // Le matin s'écrit en haut et en bas, l'après-midi à gauche et à droite. En face d'un chiffre, il n'y a pas
+        // de petit trait : « 15 » paraîtrait négatif.
+        if (hour % 6 == (evening ? 3 : 0)) {
             char text[16];
-            int depth = !covered ? 0 : evening ? outer_radius() - RING_RADIUS
-                                               : RING_GAP + RING_INSIDE;
             int radius = RING_RADIUS + side * (depth + 18);
             snprintf(text, sizeof(text), "%d", hour);
             paint_text(&font_small, text, lroundf(RING_X + dx * radius),
-                       lroundf(RING_Y + dy * radius) - font_small.cap_height / 2, ALIGN_CENTER,
+                       lroundf(ring_y + dy * radius) - font_small.cap_height / 2, ALIGN_CENTER,
                        true);
-        } else if (!covered) {
+        } else if (hour % 3 && !depth) {
             for (int i = 0; i < 10; i++) {
                 int radius = RING_RADIUS + side * i;
                 paint_fill((epd_rect_t){lroundf(RING_X + dx * radius) - 1,
-                                        lroundf(RING_Y + dy * radius) - 1, 3, 3}, true);
+                                        lroundf(ring_y + dy * radius) - 1, 3, 3}, true);
             }
         }
     }
@@ -320,7 +359,7 @@ static void draw_done(int x, int y, int radius)
 // Prise de courant cochée. Les mesures viennent de specs/images/plug-ok.svg.
 static void draw_confirm(confirm_t confirm)
 {
-    int x = RING_X, y = RING_Y - 10;
+    int x = RING_X, y = ring_y - 32;
     paint_box((epd_rect_t){x - 61, y - 53, 107, 107}, 21, 7);
     paint_ring(x - 8, y, 35, 7);
     paint_disc(x - 20, y + 2, 6, true);
@@ -328,7 +367,7 @@ static void draw_confirm(confirm_t confirm)
     paint_disc(x + 42, y + 44, 29, false);
     draw_done(x + 42, y + 44, 23);
     paint_text(&font_medium, confirm == CONFIRM_UPDATED ? "Prise à jour" : "La prise répond", RING_X,
-               392, ALIGN_CENTER, true);
+               ring_y + 52, ALIGN_CENTER, true);
 }
 
 // L'heure, dans le style du nom du logo : chaque caractère est plus gras que le précédent. Le zéro devant,
@@ -342,7 +381,7 @@ static void draw_clock(int minutes)
             const font_t *font = &font_clock[i];
             char text[2] = {time[i]};
             if (pass) {
-                paint_text(font, text, x, RING_Y - font->cap_height / 2, ALIGN_LEFT, true);
+                paint_text(font, text, x, ring_y - font->cap_height / 2, ALIGN_LEFT, true);
                 x += paint_text_width(font, text);
             } else {
                 width += paint_text_width(font, text);
@@ -352,124 +391,252 @@ static void draw_clock(int minutes)
     }
 }
 
+// Le chat, puis la cause du problème et son début (AFF-04).
+static void draw_problem(const view_t *view)
+{
+    char text[TEXT_SIZE], time[16];
+    bool plug = view->sync == SYNC_FAILED;
+    view_format_time(time, sizeof(time), view->trial.clock);
+    snprintf(text, sizeof(text), "depuis %s", plug ? time : "hier");
+    paint_bits(cat_bits[CAT_ALERT], CAT_WIDTH, ALERT_HEIGHT, RING_X - ALERT_MIDDLE_X, ring_y - 98);
+    paint_text(&font_small, plug ? "Prise injoignable" : "Heure non vérifiée", RING_X, ring_y + 52,
+               ALIGN_CENTER, true);
+    paint_text(&font_small, text, RING_X, ring_y + 80, ALIGN_CENTER, true);
+}
+
 static void draw_center(const view_t *view, const plan_t *plan)
 {
-    bool problem = has_problem(view);
-    if (!view->editing && !problem && view->confirm) {
-        draw_confirm(view->confirm);
-        return;
-    }
-    if (!view->editing && !problem && !view->asleep) {
-        draw_clock(view->trial.clock);
-        return;
-    }
     if (!view->editing) {
-        cat_t cat = problem ? CAT_ALERT : CAT_MAIN;
-        paint_bits(cat_bits[cat], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_WIDTH / 2,
-                   RING_Y + CAT_SHIFT - CAT_HEIGHT / 2);
+        if (has_problem(view)) {
+            draw_problem(view);
+        } else if (view->confirm) {
+            draw_confirm(view->confirm);
+        } else if (view->asleep) {
+            paint_bits(cat_bits[CAT_MAIN], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_MIDDLE_X,
+                       ring_y - CAT_MIDDLE_Y);
+        } else {
+            draw_clock(view->trial.clock);
+        }
         return;
     }
-    // Le cadran cache le bas de l'anneau : l'heure réglée s'écrit dans sa moitié haute.
+    if (view->dial_open) {
+        return;  // Le cadran dit déjà l'heure, et si l'on règle le début ou la fin.
+    }
     char time[16];
     span_t span = plan->slots[view->slot];
     view_format_time(time, sizeof(time), view->editing_end ? span.end : span.start);
-    paint_text(&font_medium, slot_names[view->slot], RING_X, 212, ALIGN_CENTER, true);
-    paint_text(&font_small, view->editing_end ? "finit à" : "commence à", RING_X, 246,
-               ALIGN_CENTER, true);
-    paint_text(&font_huge, time, RING_X, 280, ALIGN_CENTER, true);
+    const char *action = view->editing_end ? "finit à" : "commence à";
+    paint_text(&font_medium, slot_names[view->slot], RING_X, ring_y - 106, ALIGN_CENTER, true);
+    paint_text(&font_small, action, RING_X, ring_y - 72, ALIGN_CENTER, true);
+    paint_text(&font_huge, time, RING_X, ring_y - 38, ALIGN_CENTER, true);
 }
 
 static void draw_ring(const view_t *view, const plan_t *plan)
 {
-    place_t places[2][SLOT_COUNT];  // Le matin, puis l'après-midi.
+    place_t places[2][MAX_SLOTS];  // Le matin, puis l'après-midi.
     find_places(plan, view->day, false, places[0]);
     find_places(plan, view->day, true, places[1]);
-    paint_ring(RING_X, RING_Y, RING_RADIUS + 2, 5);
+    paint_ring(RING_X, ring_y, RING_RADIUS + 2, 5);
     draw_hours(places[0], false);
     draw_hours(places[1], true);
-    for (int slot = 0; slot < SLOT_COUNT; slot++) {
+    for (int slot = 0; slot < plan->count; slot++) {
         draw_slot(&places[0][slot], &places[1][slot], plan_is_active(plan, view->day, slot));
     }
     draw_center(view, plan);
 }
 
-// Liste des plages -----------------------------------------------------------------------
+// Choix des plages -----------------------------------------------------------------------
 
-static void draw_circled(int x, int y, int width)
+static bool is_edited(const view_t *view, int slot, bool is_end)
 {
-    int left = x - 14, right = x + width + 14, middle = y + font_plain.cap_height / 2;
-    int top = middle - 25, bottom = middle + 25;
-    paint_stroke((point_t){left + 30, top + 3}, (point_t){left - 6, top + 8},
-                 (point_t){left - 6, bottom}, (point_t){left + 34, bottom}, 2);
-    paint_stroke((point_t){left + 34, bottom}, (point_t){left + 60, bottom + 1},
-                 (point_t){right - 60, bottom - 2}, (point_t){right - 30, bottom - 1}, 2);
-    paint_stroke((point_t){right - 30, bottom - 1}, (point_t){right + 8, bottom - 4},
-                 (point_t){right + 6, top - 1}, (point_t){right - 34, top}, 2);
-    paint_stroke((point_t){right - 34, top}, (point_t){right - 60, top + 1},
-                 (point_t){left + 40, top + 4}, (point_t){left + 14, top + 11}, 2);
+    return view->editing && view->slot == slot && view->editing_end == is_end;
 }
 
-static void draw_struck(int x, int y, int width)
-{
-    int middle = y + font_plain.cap_height / 2;
-    paint_stroke((point_t){x - 10, middle + 4}, (point_t){x + width / 3, middle - 5},
-                 (point_t){x + width * 2 / 3, middle + 6}, (point_t){x + width + 10, middle - 2},
-                 2);
-}
+// Mots soulignés : une grille de trois colonnes, ou de deux pour quatre plages. ---------------
 
 // Une heure réglable est soulignée de points. Pendant son réglage, elle passe en noir.
-static void draw_time(const view_t *view, int right, int y, int slot, bool is_end, int minutes,
-                      const font_t *font, bool locked)
+static void draw_word_time(const char *text, int x, int y, bool edited, bool locked)
 {
-    char text[16];
-    const int width = 104;
-    bool edited = view->editing && view->slot == slot && view->editing_end == is_end;
-    view_format_time(text, sizeof(text), minutes);
+    const font_t *font = &font_small;
+    int width = paint_text_width(font, text);
     if (edited) {
-        paint_solid((epd_rect_t){right - width + 6, y - 14, width + 2, ROW_HEIGHT - 8}, RADIUS);
+        paint_solid((epd_rect_t){x - 6, y - 9, width + 12, font->cap_height + 18}, 6);
     }
-    paint_text(font, text, right, y, ALIGN_RIGHT, !edited);
-    if (locked) {
+    paint_text(font, text, x, y, ALIGN_LEFT, !edited);
+    for (int dot = x; !edited && !locked && dot < x + width - 2; dot += 7) {
+        paint_fill((epd_rect_t){dot, y + font->cap_height + 7, 3, 3}, true);
+    }
+}
+
+static void draw_words(const view_t *view, const plan_t *plan, const int *order, bool locked)
+{
+    int columns = plan->count == 4 ? 2 : 3, step = columns == 2 ? 262 : 169;
+    for (int i = 0; i < plan->count; i++) {
+        int slot = order[i], x = MARGIN + i % columns * step, y = WORDS_Y + i / columns * WORDS_PITCH;
+        const font_t *font = &font_medium;
+        paint_text(font, slot_names[slot], x, y, ALIGN_LEFT, true);
+        if (!locked) {
+            add_target(TARGET_TOGGLE, (epd_rect_t){x - 8, y - 18, step - 8, 60}, view->day, slot);
+        }
+        if (!plan_is_active(plan, view->day, slot)) {
+            continue;
+        }
+        paint_solid((epd_rect_t){x, y + font->cap_height + 10, paint_text_width(font, slot_names[slot]),
+                                 5}, 2);
+        span_t span = plan_span(plan, view->day, slot);
+        char start[16], end[16];
+        view_format_time(start, sizeof(start), span.start);
+        view_format_time(end, sizeof(end), span.end);
+        int time_y = y + font->cap_height + 31, middle = x + paint_text_width(&font_small, start) + 10;
+        int end_x = middle + paint_text_width(&font_small, "à") + 10;
+        draw_word_time(start, x, time_y, is_edited(view, slot, false), locked);
+        paint_text(&font_small, "à", middle, time_y, ALIGN_LEFT, true);
+        draw_word_time(end, end_x, time_y, is_edited(view, slot, true), locked);
+        if (!locked) {
+            int split = middle + 6, top = y + 42, height = 46;
+            add_target(TARGET_START, (epd_rect_t){x - 8, top, split - x + 8, height}, 0, slot);
+            add_target(TARGET_END, (epd_rect_t){split, top, x + step - 16 - split, height}, 0, slot);
+        }
+    }
+}
+
+// Arcs : les noms suivent des cercles de même centre que l'anneau. ----------------------------
+
+#define DEGREE ((float)M_PI / 180)
+
+// Les angles partent du haut ou du bas de l'anneau, positifs vers la droite. paint_arc compte en minutes,
+// depuis le haut et dans le sens horaire.
+static void draw_sector(sector_t sector, bool black)
+{
+    const float minutes = half_day / (2 * (float)M_PI);
+    float from = sector.from * minutes, to = sector.to * minutes;
+    if (!sector.above) {
+        float left = from;
+        from = half_day / 2 - to;
+        to = half_day / 2 - left;
+    }
+    paint_arc(RING_X, ring_y, sector.inner, sector.outer, from, to, black);
+}
+
+// paint_text_arc écrit en bas d'un cercle. Avec un rayon et un angle négatifs, il écrit en haut.
+static void draw_arc_text(const font_t *font, const char *text, bool above, float radius, float angle,
+                          float scale, align_t align, bool black)
+{
+    int side = above ? -1 : 1;
+    paint_text_arc(font, text, RING_X, ring_y, side * radius, side * angle, scale, align, black);
+}
+
+static void draw_arc_time(int minutes, bool above, float radius, float angle, bool is_end, bool edited,
+                          bool locked)
+{
+    const float scale = 22.0f / ARC_TIME_SIZE;
+    char text[16];
+    view_format_time(text, sizeof(text), minutes);
+    float width = paint_text_width(&font_arc_time, text) * scale / radius;
+    float from = is_end ? angle : angle - width;
+    if (edited) {
+        draw_sector((sector_t){radius - 16, radius + 16, from - 5 / radius, from + width + 5 / radius, above},
+                    true);
+    }
+    draw_arc_text(&font_arc_time, text, above, radius, angle, scale, is_end ? ALIGN_LEFT : ALIGN_RIGHT,
+                  !edited);
+    // Les points sont toujours sous l'heure : du côté de l'anneau si elle est au-dessus.
+    int side = above ? -1 : 1;
+    float line = radius + side * 17;
+    for (float dot = from + 1 / radius; !edited && !locked && dot < from + width - 2 / radius;
+         dot += 7 / radius) {
+        paint_fill((epd_rect_t){lroundf(RING_X + line * sinf(dot)) - 1,
+                                lroundf(ring_y + side * line * cosf(dot)) - 1, 3, 3}, true);
+    }
+}
+
+typedef struct {
+    bool above;
+    float angle, step;       // Milieu et largeur de la place.
+    float line, name, time;  // Rayons du trait, du milieu du nom et du milieu des heures.
+    float half;              // Demi-longueur du trait, en radians.
+} block_t;
+
+static void draw_arc_slot(const view_t *view, const plan_t *plan, int slot, const block_t *block, bool locked)
+{
+    bool active = plan_is_active(plan, view->day, slot), above = block->above;
+    float angle = block->angle, from = angle - block->step / 2, to = angle + block->step / 2;
+    float name_size = plan->count > 4 ? 24 : 26;
+    // Le trait a l'épaisseur de l'anneau. Seule une plage choisie en a un.
+    if (active) {
+        draw_sector((sector_t){block->line - 2.5f, block->line + 2.5f, angle - block->half,
+                               angle + block->half, above}, true);
+    }
+    draw_arc_text(active ? &font_arc_chosen : &font_arc_name, slot_names[slot], above, block->name, angle,
+                  name_size / ARC_NAME_SIZE, ALIGN_CENTER, true);
+    float split = (block->name + block->time) / 2 + 1, inner = block->name - 34;
+    if (!locked) {
+        add_sector_target(TARGET_TOGGLE, (sector_t){inner, split, from, to, above}, view->day, slot);
+    }
+    if (!active) {
         return;
     }
-    for (int x = right - paint_text_width(font, text); !edited && x < right - 2; x += 7) {
-        paint_fill((epd_rect_t){x, y + font->cap_height + 9, 3, 3}, true);
+    // Le tiret est au centre : chaque heure a sa moitié de la zone.
+    span_t span = plan_span(plan, view->day, slot);
+    float radius = block->time, gap = 11 / radius, dash = 4.5f / radius;
+    draw_arc_time(span.start, above, radius, angle - gap, false, is_edited(view, slot, false), locked);
+    draw_arc_time(span.end, above, radius, angle + gap, true, is_edited(view, slot, true), locked);
+    draw_sector((sector_t){radius - 1, radius + 1, angle - dash, angle + dash, above}, true);
+    if (!locked) {
+        add_sector_target(TARGET_START, (sector_t){split, split + 48, from, angle, above}, 0, slot);
+        add_sector_target(TARGET_END, (sector_t){split, split + 48, angle, to, above}, 0, slot);
     }
-    add_target(is_end ? TARGET_END : TARGET_START,
-               (epd_rect_t){right - width, y - 18, width + 8, ROW_HEIGHT}, 0, slot);
 }
 
-static void draw_list(const view_t *view, const plan_t *plan)
+// Les premières plages au-dessus de l'anneau, les suivantes au-dessous. L'anneau sépare les deux rangées :
+// on sait à quel nom va chaque trait. Le trait est toujours du côté de l'anneau, les heures à l'extérieur.
+static void draw_around(const view_t *view, const plan_t *plan, const int *order, bool locked)
 {
-    int order[SLOT_COUNT], x = MARGIN + 6, right = paint_width() - MARGIN;
-    bool locked = view->day == 0 && !view->trial.today;
-    // Pendant un réglage, l'ordre d'avant reste : la ligne ne bouge pas sous le doigt.
-    plan_order(&view->plan, view->day, order, SLOT_COUNT);
-    for (int i = 0; i < SLOT_COUNT; i++) {
-        int slot = order[i], y = LIST_Y + i * ROW_HEIGHT + 18;
-        bool active = plan_is_active(plan, view->day, slot);
-        const font_t *font = &font_plain;
-        span_t span = plan_span(plan, view->day, slot);
-        int width = paint_text_width(font, slot_names[slot]);
-        paint_text(font, slot_names[slot], x, y, ALIGN_LEFT, true);
-        if (active && view->trial.choice == CHOICE_CIRCLE) {
-            draw_circled(x, y, width);
-        } else if (!active && view->trial.choice == CHOICE_STRIKE) {
-            draw_struck(x, y, width);
-        }
-        if (!locked) {
-            add_target(TARGET_TOGGLE, (epd_rect_t){0, y - 18, 280, ROW_HEIGHT}, view->day, slot);
-        }
-        // Le nom est déjà entouré : seules les heures passent en gras.
-        const font_t *time_font = active ? &font_strong : &font_plain;
-        draw_time(view, 390, y, slot, false, span.start, time_font, locked);
-        paint_text(&font_small, "à", 408, y + font->cap_height - font_small.cap_height, ALIGN_CENTER,
-                   true);
-        draw_time(view, right, y, slot, true, span.end, time_font, locked);
+    // Trois plages dans une rangée : celle du milieu laisse la place au 12 ou au 18.
+    int count = plan->count, first = count_above(view);
+    float line = count > 4 ? 280 : 266, step = (count > 4 ? 29 : 38) * DEGREE;
+    for (int i = 0; i < count; i++) {
+        bool above = i < first;
+        int place = above ? i : i - first, in_row = above ? first : count - first;
+        // Au-dessus, le nom s'écarte un peu : le bas du « g » va vers le trait, et les points vers le nom.
+        block_t block = {.above = above, .angle = (place - (in_row - 1) / 2.0f) * step, .step = step,
+                         .line = line, .name = line + (above ? 27 : 25), .time = line + (above ? 67 : 57),
+                         .half = (count > 4 ? 47 : 56) / line};
+        draw_arc_slot(view, plan, order[i], &block, locked);
     }
 }
 
-// Semaine --------------------------------------------------------------------------------
+// Toutes les plages au-dessous de l'anneau. Le trait souligne le nom : au-dessus, il semblerait souligner
+// la plage de la rangée précédente.
+static void draw_below(const view_t *view, const plan_t *plan, const int *order, bool locked)
+{
+    // Trois plages tiennent sur un arc. Au-delà, il en faut deux.
+    int count = plan->count, first = count == 3 ? 3 : (count + 1) / 2;
+    float step = (count == 3 ? 25 : count == 4 ? 30 : 22) * DEGREE;
+    float scale = (count > 4 ? 24.0f : 26.0f) / ARC_NAME_SIZE;
+    for (int i = 0; i < count; i++) {
+        bool below = i >= first;
+        int place = below ? i - first : i, in_row = below ? count - first : first;
+        float radius = count == 3 ? 374 : below ? 420 : 322;
+        int width = paint_text_width(&font_arc_chosen, slot_names[order[i]]);
+        block_t block = {.angle = (place - (in_row - 1) / 2.0f) * step, .step = step, .line = radius + 34,
+                         .name = radius + 12, .time = radius + 58, .half = width * scale / 2 / (radius + 34)};
+        draw_arc_slot(view, plan, order[i], &block, locked);
+    }
+}
+
+static void draw_choice(const view_t *view, const plan_t *plan)
+{
+    int order[MAX_SLOTS];
+    bool locked = view->day == 0 && !view->trial.today;
+    // Pendant un réglage, l'ordre d'avant reste : le nom ne bouge pas sous le doigt.
+    plan_order(&view->plan, view->day, order);
+    if (view->trial.choice == CHOICE_WORDS) {
+        draw_words(view, plan, order, locked);
+    } else {
+        (view->trial.choice == CHOICE_AROUND ? draw_around : draw_below)(view, plan, order, locked);
+    }
+}
 
 static void draw_week(const view_t *view, const plan_t *plan)
 {
@@ -492,8 +659,8 @@ static void draw_week(const view_t *view, const plan_t *plan)
         paint_ring(x, WEEK_Y, radius + 1, 3);
         paint_text(&font_small, short_names[day], x, WEEK_Y + 42, ALIGN_CENTER, true);
         if (day == view->day) {
-            paint_stroke((point_t){x - 24, WEEK_Y + 70}, (point_t){x - 8, WEEK_Y + 68},
-                         (point_t){x + 8, WEEK_Y + 70}, (point_t){x + 24, WEEK_Y + 68}, 2);
+            int width = paint_text_width(&font_small, short_names[day]);
+            paint_solid((epd_rect_t){x - width / 2, WEEK_Y + 42 + font_small.cap_height + 10, width, 5}, 2);
         }
         int top = WEEK_Y - 30;
         add_target(TARGET_DAY, (epd_rect_t){x - step / 2, top, step, bottom - top}, day, 0);
@@ -560,6 +727,8 @@ static void draw_dial(const view_t *view)
                  hour - 12);
     draw_choices(rings, "%02d", 0, 5, DIAL_RADIUS - line - gap - 36, DIAL_RADIUS - line - gap,
                  value % 60 / 5);
+    paint_text(&font_medium, view->editing_end ? "Fin" : "Début", x, y - 22, ALIGN_CENTER, true);
+    paint_text(&font_small, slot_names[view->slot], x, y + 12, ALIGN_CENTER, true);
 }
 
 // Page de l'essai ------------------------------------------------------------------------
@@ -567,7 +736,7 @@ static void draw_dial(const view_t *view)
 static void describe_option(const trial_t *trial, int option, const char **name, char *value)
 {
     static const char *const names[OPTION_COUNT] = {
-        "Choix d'une plage", "Réglage de l'heure", "Plages de départ", "Attente avant l'envoi",
+        "Choix des plages", "Nombre de plages", "Réglage de l'heure", "Plages de départ", "Attente avant l'envoi",
         "Agir sur aujourd'hui", "Heure simulée", "Prise", "Heure du contrôleur",
     };
     char time[16];
@@ -575,15 +744,18 @@ static void describe_option(const trial_t *trial, int option, const char **name,
     *name = names[option];
     view_format_time(time, sizeof(time), trial->clock);
     switch (option) {
-    case 0: text = trial->choice == CHOICE_CIRCLE ? "entourer" : "rayer"; break;
-    case 1: text = trial->control == CONTROL_DIAL ? "cadran" : "Curve Dial"; break;
-    case 2: text = trial->slot_set ? "qui se chevauchent" : "séparées"; break;
-    case 3:
+    case 0: text = trial->choice == CHOICE_WORDS    ? "mots soulignés"
+                   : trial->choice == CHOICE_AROUND ? "autour de l'anneau"
+                                                    : "sous l'anneau"; break;
+    case 1: snprintf(time, sizeof(time), "%d", trial->slot_count); break;
+    case 2: text = trial->control == CONTROL_DIAL ? "cadran" : "Curve Dial"; break;
+    case 3: text = trial->slot_set ? "qui se chevauchent" : "séparées"; break;
+    case 4:
         snprintf(time, sizeof(time), trial->delay_s ? "%d s" : "aucune", trial->delay_s);
         break;
-    case 4: text = trial->today ? "oui" : "non"; break;
-    case 5: break;
-    case 6: text = trial->plug_answers ? "répond" : "ne répond pas"; break;
+    case 5: text = trial->today ? "oui" : "non"; break;
+    case 6: break;
+    case 7: text = trial->plug_answers ? "répond" : "ne répond pas"; break;
     default: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
     }
     snprintf(value, TEXT_SIZE, "%s", text);
@@ -591,7 +763,7 @@ static void describe_option(const trial_t *trial, int option, const char **name,
 
 static void draw_menu(const view_t *view)
 {
-    const int top = 80, height = 80;
+    const int top = 80, height = 76;
     paint_text(&font_large, "Réglages de l'essai", MARGIN, 28, ALIGN_LEFT, true);
     for (int i = 0; i <= OPTION_COUNT; i++) {
         epd_rect_t rect = {MARGIN, top + i * height, paint_width() - 2 * MARGIN, height - 12};
@@ -609,7 +781,7 @@ static void draw_menu(const view_t *view)
         paint_text(&font_medium, value, rect.x + rect.w - 16, y, ALIGN_RIGHT, true);
         add_target(TARGET_OPTION, rect, 0, i);
     }
-    paint_text(&font_small, "Appuyer sur la molette pour revenir.", MARGIN, 810, ALIGN_LEFT, true);
+    paint_text(&font_small, "Appuyer sur la molette pour revenir.", MARGIN, 860, ALIGN_LEFT, true);
 }
 
 void view_compose(const view_t *view)
@@ -620,15 +792,13 @@ void view_compose(const view_t *view)
         draw_menu(view);
         return;
     }
+    ring_y = view->trial.choice == CHOICE_AROUND ? RING_Y_AROUND : RING_Y_BELOW;
     plan_t plan = view_shown_plan(view);
     const font_t *title = view->day ? &font_large : &font_medium;
     paint_text(title, day_names[view->day], MARGIN, TITLE_Y, ALIGN_LEFT, true);
     draw_battery(82);
-    if (has_problem(view)) {
-        draw_problem(view);
-    }
     draw_ring(view, &plan);
-    draw_list(view, &plan);
+    draw_choice(view, &plan);
     draw_week(view, &plan);
     if (view->message[0]) {
         draw_message(view);

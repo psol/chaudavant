@@ -6,5 +6,5 @@ set(COMPONENTS main)
 set(EXTRA_COMPONENT_DIRS "../time_controls/components")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # Changer ce numéro à chaque livraison : sans commit, la version tirée de Git ne change pas.
-set(PROJECT_VER "ring-9")
+set(PROJECT_VER "ring-15")
 project(screen_layouts)

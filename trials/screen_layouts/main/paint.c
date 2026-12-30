@@ -138,36 +138,25 @@ void paint_ring(int center_x, int center_y, int radius, int thickness)
 
 void paint_arc(int center_x, int center_y, int inner, int outer, float from, float to, bool black)
 {
-    const float turn_minutes = 720;
-    for (int y = -outer; y <= outer; y++) {
+    // Un produit vectoriel par bord dit de quel côté est un point : bien plus rapide qu'un angle par pixel.
+    const float radians = 2 * (float)M_PI / 720;
+    float from_x = sinf(from * radians), from_y = -cosf(from * radians);
+    float to_x = sinf(to * radians), to_y = -cosf(to * radians);
+    bool wide = to - from > 360, whole = to - from >= 720;
+    // Un grand cercle sort de la page : on ne calcule que ce qui se voit.
+    int top = -outer > -center_y ? -outer : -center_y;
+    int bottom = outer < paint_height() - 1 - center_y ? outer : paint_height() - 1 - center_y;
+    for (int y = top; y <= bottom; y++) {
         int half = sqrtf(outer * outer - y * y);
         int hole = abs(y) < inner ? (int)sqrtf(inner * inner - y * y) : 0;
-        for (int x = -half; x <= half; x++) {
+        int right = half < paint_width() - 1 - center_x ? half : paint_width() - 1 - center_x;
+        for (int x = -half > -center_x ? -half : -center_x; x <= right; x++) {
             if (hole && x > -hole && x < hole) {
                 x = hole;
             }
-            float minutes = atan2f(x, -y) * turn_minutes / (2 * (float)M_PI) - from;
-            minutes -= floorf(minutes / turn_minutes) * turn_minutes;
-            if (minutes <= to - from) {
+            bool after = from_x * y - from_y * x >= 0, before = to_x * y - to_y * x <= 0;
+            if (whole || (wide ? after || before : after && before)) {
                 set(center_x + x, center_y + y, black);
-            }
-        }
-    }
-}
-
-void paint_stroke(point_t a, point_t b, point_t c, point_t d, int radius)
-{
-    int steps = (abs(d.x - a.x) + abs(d.y - a.y) + abs(b.x - a.x) + abs(c.x - d.x) +
-                 abs(b.y - a.y) + abs(c.y - d.y)) / 2 + 1;
-    for (int i = 0; i <= steps; i++) {
-        float t = (float)i / steps, u = 1 - t;
-        float x = u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x;
-        float y = u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y;
-        for (int row = floorf(y - radius); row <= y + radius; row++) {
-            for (int column = floorf(x - radius); column <= x + radius; column++) {
-                if (hypotf(column - x, row - y) <= radius) {
-                    set(column, row, true);
-                }
             }
         }
     }
@@ -252,6 +241,76 @@ void paint_text(const font_t *font, const char *text, int x, int y, align_t alig
             }
         }
         x += glyph->advance;
+    }
+}
+
+// Un point noir du caractère, en pixels du dessin d'origine.
+static inline bool glyph_is_black(const font_t *font, const glyph_t *glyph, int x, int y)
+{
+    if (x < 0 || y < 0 || x >= glyph->width || y >= glyph->height) {
+        return false;
+    }
+    int row_bytes = (glyph->width + 7) / 8;
+    return font->bits[glyph->offset + y * row_bytes + x / 8] & (0x80 >> (x % 8));
+}
+
+// Dessine un caractère réduit et tourné. Le point (origin_x, origin_y) de la page correspond au point (0, 0) du
+// caractère. (right_x, right_y) est la direction de l'écriture. Chaque pixel compte neuf points du dessin.
+static void paint_turned(const font_t *font, const glyph_t *glyph, float origin_x, float origin_y,
+                         float right_x, float right_y, float scale, bool black)
+{
+    float left = 1e6f, top = 1e6f, right = -1e6f, bottom = -1e6f;
+    for (int corner = 0; corner < 4; corner++) {
+        float x = (corner & 1 ? glyph->width : 0) * scale, y = (corner & 2 ? glyph->height : 0) * scale;
+        float page_x = origin_x + x * right_x - y * right_y;
+        float page_y = origin_y + x * right_y + y * right_x;
+        left = fminf(left, page_x);
+        right = fmaxf(right, page_x);
+        top = fminf(top, page_y);
+        bottom = fmaxf(bottom, page_y);
+    }
+    // Virgule fixe, 16 bits après la virgule : passer d'un point au suivant ne coûte que deux additions.
+    int step_x = lroundf(right_x / scale * 65536 / 3), step_y = lroundf(right_y / scale * 65536 / 3);
+    int first_x = floorf(left), first_y = floorf(top), last_x = ceilf(right), last_y = ceilf(bottom);
+    float dx = first_x + 1 / 6.0f - origin_x, dy = first_y + 1 / 6.0f - origin_y;
+    int row_x = lroundf((dx * right_x + dy * right_y) / scale * 65536);
+    int row_y = lroundf((dy * right_x - dx * right_y) / scale * 65536);
+    for (int y = first_y; y <= last_y; y++, row_x += 3 * step_y, row_y += 3 * step_x) {
+        int glyph_x = row_x, glyph_y = row_y;
+        for (int x = first_x; x <= last_x; x++, glyph_x += 3 * step_x, glyph_y -= 3 * step_y) {
+            int count = 0;
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 3; j++) {
+                    count += glyph_is_black(font, glyph, (glyph_x + j * step_x + i * step_y) >> 16,
+                                            (glyph_y - j * step_y + i * step_x) >> 16);
+                }
+            }
+            if (count >= 5) {
+                set(x, y, black);
+            }
+        }
+    }
+}
+
+void paint_text_arc(const font_t *font, const char *text, float center_x, float center_y, float radius,
+                    float angle, float scale, align_t align, bool black)
+{
+    float along = align == ALIGN_LEFT ? 0 : -paint_text_width(font, text) * scale;
+    along /= align == ALIGN_CENTER ? 2 : 1;
+    while (*text) {
+        const glyph_t *glyph = find_glyph(font, next_code(&text));
+        if (!glyph) {
+            continue;
+        }
+        // Chaque caractère est droit, et tangent au cercle en son milieu.
+        float turned = angle + (along + glyph->advance * scale / 2) / radius;
+        float right_x = cosf(turned), right_y = -sinf(turned);
+        float x = (glyph->left - glyph->advance / 2.0f) * scale;
+        float y = (glyph->top - font->cap_top - font->cap_height / 2.0f) * scale;
+        paint_turned(font, glyph, center_x + radius * sinf(turned) + x * right_x - y * right_y,
+                     center_y + radius * cosf(turned) + x * right_y + y * right_x, right_x, right_y,
+                     scale, black);
+        along += glyph->advance * scale;
     }
 }
 

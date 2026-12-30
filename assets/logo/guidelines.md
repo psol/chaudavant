@@ -48,7 +48,7 @@ Pour une autre taille, repartir du SVG.
 
 ## Les variantes d'état
 
-L'interface affiche normalement le logo principal, sans modification. Une variante ne le remplace que pour communiquer une information que l'interface ne montre pas autrement. Le contrôleur n'utilise ainsi que « Problème », voir [screen_design.md](../../specs/screen_design.md#le-centre-de-lanneau).
+L'interface affiche normalement le logo principal, sans modification. Une variante ne le remplace que pour communiquer une information que l'interface ne montre pas autrement. Le contrôleur n'utilise ainsi que « Problème », et y remplace le nom par la cause du problème, voir [screen_design.md](../../specs/screen_design.md#le-centre-de-lanneau).
 
 Les variantes indiquent où en est la programmation, selon l'appareil contrôlé par la prise. Le texte reste toujours à la même place. D'un état à l'autre, seuls les yeux et l'indicateur changent, sauf en cas de problème : le chat s'assied et la prise est débranchée.
 
@@ -107,8 +107,6 @@ Le cadre reste à 423 × 351. Les proportions sont conservées : le dessin rempl
 ### Zone de protection
 
 Laisser autour du logo un espace libre au moins égal à **X, la hauteur du corps de la prise**. Aucun texte, bord ou autre élément ne doit y entrer. Le logo principal et les états sont cadrés sans marge : l'ajouter à la mise en page. X vaut environ 50 unités, soit 12 % de la largeur du cadre.
-
-**Exception :** au centre de l'anneau du contrôleur, à 200 px de large, une plage peut s'approcher à 15 px du logo au lieu de 24. Le seul endroit concerné est le bas du nom, qui est léger.
 
 Pour l'icône SVG, prévoir au moins un dixième de son côté. Les bitmaps comprennent déjà leur marge.
 

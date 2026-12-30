@@ -9,14 +9,15 @@
 #include "plan.h"
 
 typedef enum { CONTROL_DIAL, CONTROL_CURVE } control_t;
-typedef enum { CHOICE_CIRCLE, CHOICE_STRIKE } choice_t;
+typedef enum { CHOICE_AROUND, CHOICE_BELOW, CHOICE_WORDS } choice_t;
 typedef enum { SYNC_DONE, SYNC_WAITING, SYNC_SENDING, SYNC_FAILED } sync_t;
 typedef enum { CONFIRM_NONE, CONFIRM_UPDATED, CONFIRM_ANSWERS } confirm_t;
 
 // Réglages de l'essai, changés dans la page de la molette.
 typedef struct {
     int control;       // control_t
-    int choice;        // choice_t : entourer les plages choisies, ou rayer les autres.
+    int choice;        // choice_t : noms de part et d'autre de l'anneau, dessous, ou mots soulignés.
+    int slot_count;    // Nombre de plages, de 3 à MAX_SLOTS.
     int slot_set;      // Plages de départ : séparées, ou qui se chevauchent.
     int delay_s;       // Temporisation avant l'envoi à la prise.
     int today;         // 1 : on peut agir sur aujourd'hui.
@@ -25,8 +26,7 @@ typedef struct {
     int time_checked;  // 0 : heure non vérifiée depuis 24 heures (AFF-04).
 } trial_t;
 
-#define OPTION_COUNT 8
-#define SLOT_COUNT 4
+#define OPTION_COUNT 9
 
 typedef struct {
     trial_t trial;
@@ -65,22 +65,31 @@ typedef enum {
     TARGET_RESET,
 } target_kind_t;
 
+// Morceau d'anneau, autour du centre de l'anneau. Les angles partent du bas, en radians, positifs vers la
+// droite. Avec `above`, ils partent du haut.
+typedef struct {
+    float inner, outer, from, to;
+    bool above;
+} sector_t;
+
 typedef struct {
     target_kind_t kind;
     epd_rect_t rect;
+    bool is_sector;  // La zone est `sector`, et non `rect`.
+    sector_t sector;
     int day, slot;
 } target_t;
 
 #define DIAL_RADIUS 228
 
-extern const char *const slot_names[SLOT_COUNT];
+extern const char *const slot_names[MAX_SLOTS];
 extern const char *const day_names[DAY_COUNT];
 
 // Compose toute la page en mémoire.
 void view_compose(const view_t *view);
 target_t view_find_target(int x, int y);
 // Zone où le cadran peut s'ouvrir sans cacher l'heure réglée, écrite au centre de l'anneau.
-epd_rect_t view_content(void);
+epd_rect_t view_content(const view_t *view);
 
 // Le plan tel qu'il est affiché, avec l'heure en cours de réglage.
 plan_t view_shown_plan(const view_t *view);

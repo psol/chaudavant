@@ -198,6 +198,21 @@ un point d'accès sans mot de passe. Les trois étapes sont essayées
 - **Complet au moins une fois par 24 heures**, comme le conseille le fabricant pour la longévité
   de l'écran.
 
+### Calcul des textes en courbe
+
+Les noms et les heures des plages [suivent l'anneau](screen_design.md#les-plages-autour-de-lanneau). Incliner un
+caractère demande un calcul par pixel, et toute l'image est redessinée à chaque pas du cadran. Ce calcul doit donc être
+optimisé : soit par des opérations entières, soit par un cache des textes déjà inclinés. Le même soin vaut pour les
+arcs.
+
+Le firmware d'essai utilise des opérations entières pour les textes. Sur le M5Paper, une image complète prend alors
+de 110 à 175 ms. Le cache reste possible si c'est trop long : les noms changent rarement.
+
+**Écarté :** le calcul en virgule flottante pour chaque pixel. L'ESP32 a une unité dédiée, en simple précision
+seulement, mais elle reste plus lente que les entiers
+([documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/performance/speed.html)), et une
+fonction comme `atan2f` passe par une bibliothèque. À l'essai, le toucher paraissait en panne.
+
 ### Saisie du réseau et des noms
 
 En v1, le réseau WiFi se saisit par la console USB. Les noms des plages suivent `PLG-01`. La

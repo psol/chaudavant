@@ -11,15 +11,16 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 
 ## Principes
 
-- **Du papier et de l'encre.** On entoure, on souligne, on remplit. Ni gris, ni ombre, ni couleur, ni
+- **Du papier et de l'encre.** On souligne, on remplit. Ni gris, ni ombre, ni couleur, ni
   animation : l'écran eInk les rend mal, et ces signes s'en passent.
-- **Un seul thème, le cercle.** L'anneau, les petits anneaux du semainier et le cadran de réglage
-  suivent la même logique : le matin à l'intérieur, l'après-midi à l'extérieur. On ne l'apprend qu'une fois.
-- **Le cercle montre, la liste choisit.** Toucher l'anneau n'a aucun effet.
-- **La vue d'ensemble et le détail.** L'anneau montre le rapport entre les plages, la liste donne leur nom
-  et leurs heures.
-- **Un signe suffit.** Le nom entouré et en gras, c'était trop. Les heures d'une plage choisie restent en
-  gras : c'est elles qu'on cherche.
+- **Un seul thème, le cercle.** Les noms des plages suivent l'anneau. L'anneau, les petits anneaux du semainier et
+  le cadran de réglage suivent la même logique : le matin à l'intérieur, l'après-midi à l'extérieur. On ne
+  l'apprend qu'une fois.
+- **L'anneau montre, les noms choisissent.** Toucher l'anneau n'a aucun effet.
+- **La vue d'ensemble et le détail.** L'anneau montre le rapport entre les plages, le texte autour donne
+  leur nom et leurs heures.
+- **Des signes légers.** Un trait a l'épaisseur de celui de l'anneau. Plus épais, il alourdit tout l'écran.
+- **Rien que l'utile.** Les heures d'une plage ne s'affichent que si elle est choisie.
 - **En portrait seulement.** L'écran ne tourne pas. Ce sens va bien avec la forme du boîtier.
 - **Beaucoup de blanc,** surtout autour du logo.
 
@@ -27,52 +28,39 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 
 | Signe | Où | Sens |
 |---|---|---|
-| Nom entouré, d'un trait qui semble fait à la main | Liste | Plage choisie pour le jour affiché |
-| Heures en gras | Liste | Les heures d'une plage choisie. Le nom, déjà entouré, reste maigre |
-| Souligné de points | Liste | Une heure qui se règle au toucher |
+| Trait fin du côté de l'anneau, nom en gras | Nom d'une plage | Plage choisie pour le jour affiché |
+| Souligné de points | Heures d'une plage | Une heure qui se règle au toucher |
 | Souligné d'un trait | Semainier | Le jour affiché |
 | Souligné d'un trait | Bandeau | Une action, comme « Annuler » |
 | Forme pleine | Anneau | Plage choisie |
 | Forme vide, au bord noir | Anneau | Plage non choisie |
-| Case noire, chiffres blancs | Cadran, liste | La valeur en cours de réglage |
+| Case noire, chiffres blancs | Cadran, heures d'une plage | La valeur en cours de réglage |
 | Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message |
 
 ## Les zones
 
 De haut en bas (`AFF-02`) :
 
-1. **Le jour affiché :** « Demain » ou « Jeudi », en grand, à gauche. « Aujourd'hui » s'écrit plus petit, sinon il
-   frôlerait le 12 de l'anneau quand une plage passe midi. Le jour affiché au départ suit `AFF-11`.
-   Une petite batterie, plus ou moins pleine, est à droite.
-2. **L'anneau,** avec l'heure ou le logo au centre.
-3. **La liste des plages.**
-4. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
+1. **Le jour affiché :** « Demain » ou « Jeudi », en grand, à gauche. « Aujourd'hui » s'écrit plus petit. Le jour
+   affiché au départ suit `AFF-11`. Une petite batterie, plus ou moins pleine, est à droite.
+2. **Les premières plages,** au-dessus de l'anneau.
+3. **L'anneau,** avec l'heure ou le logo au centre.
+4. **Les plages suivantes,** au-dessous de l'anneau.
+5. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
 
 Un message temporaire recouvre le bas du semainier.
 
 ### En haut à droite
 
-À côté de la batterie, il n'y a rien quand tout va bien. Seul l'inhabituel s'écrit, sur deux lignes :
-
-| Situation | Texte | Logo |
-|---|---|---|
-| La prise ne répond pas (`AFF-04`) | « Prise injoignable », « depuis 20:30 » | Variante « Problème » |
-| L'heure n'est pas vérifiée depuis 24 heures (`AFF-04`) | « Heure non vérifiée », « depuis hier » | Variante « Problème » |
-| Le bouton de la prise contredit la programmation (`HYP-07`) | « Allumée au bouton » ou « Éteinte au bouton » | Inchangé |
-
-- La place des textes du bouton est provisoire : le bandeau de message conviendrait peut-être mieux. À étudier
-  dans [#27](https://github.com/psol/chaudavant/issues/27).
-- S'il y a deux problèmes, celui de la prise passe d'abord.
-- La deuxième ligne reste courte. « Depuis hier, 20:30 » toucherait le 12 quand une plage passe midi.
+À côté de la batterie, il n'y a rien, sauf si le bouton de la prise contredit la programmation (`HYP-07`) :
+« Allumée au bouton » ou « Éteinte au bouton », sans changer le logo. Cette place est provisoire : le bandeau de message
+conviendrait peut-être mieux. À étudier dans [#27](https://github.com/psol/chaudavant/issues/27).
 
 ### Le blanc autour de l'anneau
 
-Au moins 40 pixels, soit environ 4 mm, entre une plage et un texte voisin. C'est à peu près le double du plus grand
-blanc à l'intérieur de l'anneau : il se lit ainsi comme un seul objet. C'est une règle de composition, pas une
-mesure de lisibilité. Deux exceptions :
-
-- le texte d'un problème, qui est rare et doit se remarquer ;
-- les côtés : quand une plage écarte le 15 ou le 21, il ne reste que 5 pixels jusqu'au bord de l'écran.
+- Il reste environ 28 pixels, soit 3 mm, entre une plage de l'après-midi et le trait d'un nom. Un texte droit en
+  demanderait 40 : les courbes parallèles se séparent mieux.
+- Sur les côtés, quand une plage écarte le 15 ou le 21, il ne reste que 5 pixels jusqu'au bord de l'écran.
 
 ## L'anneau
 
@@ -82,12 +70,19 @@ mesure de lisibilité. Deux exceptions :
 - Un seul cercle est dessiné. De 0 à 12 h, les plages sont à l'intérieur ; de 12 à 24 h, à l'extérieur.
   8:00 et 20:00 sont donc au même angle, de part et d'autre du trait. L'essai montre qu'on ne les confond pas.
 - En bas du cercle, le temps va de droite à gauche, comme sur une horloge.
-- Les chiffres vont de 3 en 3, des deux côtés du trait. Un petit trait marque les autres heures.
-- Quand une plage, choisie ou non, passe à moins de 25 minutes d'une heure, le chiffre s'écarte au-delà de
-  l'épaisseur des plages et le petit trait disparaît. Chaque côté du trait se règle seul. Une plage qui finit à
-  24:00 écarte le 12, qui est au même endroit.
+- **Quatre chiffres suffisent :** 0 en haut et 6 en bas, à l'intérieur ; 15 à droite et 21 à gauche, à l'extérieur. Chacun
+  rappelle, sans insister, de quel côté du trait se lit sa demi-journée. Un nouvel utilisateur en a besoin ; au
+  quotidien, on le retient. En haut et en bas, l'extérieur reste libre pour les noms.
+- Un petit trait marque les heures qui ne sont pas des multiples de 3. En face d'un chiffre, il n'y en a pas : « 15 »
+  paraîtrait négatif.
+- Quand une plage, choisie ou non, passe à moins de 25 minutes d'une heure, le chiffre s'écarte et le petit trait
+  disparaît. Chaque côté du trait se règle seul.
+- **Le chiffre ne s'écarte que du nécessaire :** juste au-delà des plages présentes à cette heure-là. Une plage fine
+  contre le trait le déplace donc peu, même si d'autres plages prennent plus de place ailleurs. Écarter tous les
+  chiffres de la même distance les laissait loin du trait, sans raison visible.
 - L'anneau ne marque ni l'heure actuelle, écrite au centre, ni la plage en cours.
-- L'anneau ne porte pas le nom des plages. Un nom long n'y tiendrait pas, et sa place dépendrait des heures.
+- L'anneau ne porte pas le nom des plages. Un nom long n'y tiendrait pas, et sa place dépendrait des heures. Les noms
+  se trouvent [autour](#les-plages-autour-de-lanneau), à des places fixes.
 
 ### Même surface dedans et dehors
 
@@ -101,14 +96,14 @@ plages du matin, le rayon extérieur des plages de l'après-midi est :
 
 | Mesure | Valeur |
 |---|---|
-| Centre | x = 270, y = 318 |
+| Centre | x = 270, y = 440 |
 | Rayon du trait `R` | 198 |
 | Épaisseur du trait | 5 |
 | Du milieu du trait à une plage `g` | 6, soit 3 à 4 de blanc visible |
 | Plages du matin | du rayon 152 au rayon 192, soit 40 d'épaisseur |
 | Plages de l'après-midi | du rayon 204 au rayon 235, soit 31 d'épaisseur |
 | Bord d'une plage non choisie | 3, ou 2 si la plage a moins de 10 d'épaisseur |
-| Chiffres | à 18 du trait, ou à 18 au-delà des plages |
+| Chiffres | à 18 du trait, ou à 18 au-delà des plages présentes à cette heure |
 | Petits traits des heures | 10 de long, 3 de large |
 
 Une plage de 45 minutes fait ainsi environ 67 pixels de long le matin et 86 l'après-midi, contre 17 sur
@@ -119,7 +114,7 @@ une barre de 24 heures qui prend toute la largeur.
 - **Elles se partagent l'épaisseur,** avec 4 pixels de blanc entre elles. L'ensemble ne dépasse jamais
   la place d'une seule plage : ni le chat ni le bord de l'écran ne sont touchés.
 - **L'ordre :** par heure de début, puis par heure de fin, donc la plus courte d'abord. Aux mêmes heures, la
-  plage créée en premier passe devant. C'est aussi l'ordre de la liste.
+  plage créée en premier passe devant. C'est aussi l'ordre des noms.
 - Chaque plage occupe un couloir. Dans cet ordre, elle prend le premier couloir libre en partant du trait. Les
   plages qui passent midi se placent avant toutes les autres.
 - On compte les couloirs, pas les plages. Si Tigre croise Glacier et que Glacier croise Long, sans que Tigre
@@ -162,12 +157,12 @@ Le passage a 10 minutes de large, 5 de chaque côté de midi, même si la plage 
 
 Au repos, le centre montre normalement le [logo principal](../assets/logo/guidelines.md), sans modification :
 c'est la marque du produit. Contrôleur réveillé, l'heure le remplace. Une variante ne le remplace que pour une
-information que l'anneau, le semainier et la liste ne montrent pas.
+information que le reste de l'écran ne montre pas.
 
 | Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
-| Une heure est en cours de réglage | Le nom de la plage, « commence à » ou « finit à », et l'heure en très grand |
-| Problème : la prise est injoignable ou ne contient pas ce qui est attendu, ou l'heure n'est pas vérifiée (`AFF-04`) | Variante « Problème ». Le texte [en haut à droite](#en-haut-à-droite) dit la cause |
+| Une heure est en cours de réglage | Rien : le cadran cache une moitié de l'anneau et [dit déjà tout](#le-cadran-de-réglage) |
+| Problème : la prise est injoignable ou ne contient pas ce qui est attendu, ou l'heure n'est pas vérifiée (`AFF-04`) | Le chat « Problème », avec [la cause](#un-problème) |
 | La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Prise à jour » ou « La prise répond » |
 | Contrôleur réveillé | L'heure |
 | Contrôleur au repos, prise allumée ou non | Logo principal |
@@ -181,50 +176,97 @@ Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant 
 - Un réveil périodique ne la fait pas réapparaître : personne ne regarde, et elle serait vite fausse.
 - Elle ne se touche pas.
 - Elle suit le style du nom dans le logo : la police DM Sans, de plus en plus grasse d'un caractère à l'autre. On ne
-  la confond donc pas avec l'heure d'un réglage, en Inter, toute en gras et précédée du nom de la plage.
-- Elle a un zéro devant, comme « 07:30 », contrairement aux heures de la liste. Sans lui, il manquerait une
+  la confond donc pas avec les heures d'une plage, en Inter, plus petites et courbes.
+- Elle a un zéro devant, comme « 07:30 », contrairement aux heures des plages. Sans lui, il manquerait une
   étape dans la progression.
 - Les traits verticaux font environ 4, 6, 7, 9 et 13 pixels. Le pas grandit vers la fin : avec 10 puis 11 pixels, les
   deux derniers chiffres paraissaient identiques. Ce sont les graisses 250, 350, 480, 600 et 1000, au corps 74.
 
 ### La confirmation
 
-![La prise vient de recevoir une programmation, la prise répond, la prise est injoignable](images/confirmation.png)
+![La prise vient de recevoir une programmation, la prise répond](images/confirmation.png)
 
 - Une prise de courant, avec une coche dans un disque noir sur son coin. C'est le signe du
   bandeau : la prise est là et la communication passe. Elle répond au chat assis, dont la prise est débranchée.
 - Le trait de la prise a l'épaisseur de celui du chat. Le dessin de référence est
   [plug-ok.svg](images/plug-ok.svg).
 - « Prise à jour » s'écrit dessous si la prise a reçu une programmation, « La prise répond » si elle a seulement
-  été relue. Le texte est en SemiBold 28, avec le haut des majuscules à y = 392.
+  été relue. Le texte est en SemiBold 28, avec le haut des majuscules à y = 492.
+- L'ensemble est assez haut pour laisser au moins 24 pixels de blanc entre « La prise répond » et une plage du matin,
+  même de 4:00 à 8:00.
 - Elle reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
   suite.
 - On peut la manquer sans conséquence : si l'envoi échoue, un problème s'affiche et reste.
 
+### Un problème
+
+![Le logo au repos, la prise injoignable, l'heure non vérifiée](images/problem.png)
+
+Le chat de la variante « Problème », sans le nom « chaudavant ». La cause et son début s'écrivent à la place du nom, sur
+deux lignes : on les lit là où le chat attire le regard, et le haut de l'écran reste libre.
+
+| Situation (`AFF-04`) | Texte |
+|---|---|
+| La prise ne répond pas | « Prise injoignable », « depuis 20:30 » |
+| L'heure n'est pas vérifiée depuis 24 heures | « Heure non vérifiée », « depuis hier » |
+
+- S'il y a deux problèmes, celui de la prise passe d'abord.
+- Ce chat est haut et étroit, contrairement au logo : on distingue les deux de loin. Il a la même échelle.
+- Il est haut de 128, à partir de 98 au-dessus du centre. Les majuscules des deux lignes commencent à 52 et à 80
+  au-dessous.
+- Il est placé un peu à droite de son milieu exact, car le chat est plus lourd que la prise débranchée.
+- Pendant le réglage d'une heure, le cadran cache une moitié de l'anneau : le problème s'efface, puis revient dès que
+  le cadran se ferme.
+
 ### Le logo
 
-- Il mesure 200 × 166, et se trouve 12 pixels sous le centre. Le nom, plus léger, supporte mieux d'être près
-  du bord que le chat.
-- Il reste au moins 15 pixels de blanc entre le logo et une plage, quelles que soient les heures.
+- Son image mesure 200 × 166. Elle réserve de la place aux autres états : le dessin, chat et nom, n'en occupe que
+  183 × 134. C'est le dessin qui est au centre de l'anneau, pas l'image.
+- Il reste ainsi 40 pixels entre le logo et une plage, quelles que soient les heures.
 
-| Taille et place essayées | Constat |
+Avant ce centrage, l'image avait été placée d'après toutes ses variantes, avec les volutes de chaleur au-dessus du chat :
+
+| Taille de l'image et place essayées | Constat |
 |---|---|
-| 192 de large, centré | Un peu petit |
-| 232, centré | Lisible à bout de bras dans les trois états essayés, mais paraît cogner le cercle |
-| 216, 12 sous le centre | Mieux placé, mais touche presque |
+| 192 de large, centrée | Un peu petite |
+| 232, centrée | Lisible à bout de bras dans les trois états essayés, mais paraît cogner le cercle |
+| 216, 12 sous le centre | Mieux placée, mais touche presque |
 | 216, 24 sous le centre | Le nom touche une plage vers 7:30, vu sur un dessin |
-| 200, 12 sous le centre | **Retenu** |
+| 200, 12 sous le centre | Le dessin est en réalité 28 trop bas, et le nom proche d'une plage de 4:00 à 8:00 |
+| 200, dessin centré | **Retenu** |
 
-## La liste des plages
+## Les plages autour de l'anneau
 
-- Les plages sont dans l'ordre du temps (`AFF-09`), avec les mêmes égalités que dans l'anneau : la plus courte
-  d'abord, puis la plus ancienne.
-- Pendant un réglage, l'ordre ne change pas : la ligne ne bouge pas sous le doigt. La plage prend sa
-  nouvelle place à la fin.
-- Toucher le nom choisit la plage pour le jour affiché, ou l'enlève. Toucher une heure la règle,
-  que la plage soit choisie ou non.
-- Le début et la fin sont toujours visibles, sous la forme « 7:00 à 7:45 ».
+Les noms suivent des cercles de même centre que l'anneau : les premières plages au-dessus, les suivantes au-dessous.
+L'anneau sépare les deux rangées, donc on sait toujours à quelle plage va un trait ou une heure. Grâce à la courbe,
+les textes peuvent être proches de l'anneau sans paraître le toucher.
+
+- **L'ordre** est celui du temps (`AFF-09`), de gauche à droite, au-dessus puis au-dessous. Les égalités sont celles de
+  l'anneau : la plus courte d'abord, puis la plus ancienne. Avec un nombre impair, la rangée du haut en a une de plus.
+- **La place d'un nom ne dit rien de son heure.** Elle ne dépend que de l'ordre. Seules les formes pleines de
+  l'anneau montrent les heures.
+- **Une plage non choisie** ne montre que son nom. Un jour vide reste ainsi très léger.
+- **Une plage choisie** a son nom en gras, un trait de l'épaisseur de l'anneau, et ses heures, sous la forme
+  « 7:00 – 7:45 ». De l'anneau vers l'extérieur, on trouve toujours le trait, le nom, puis les heures.
+- **Toucher le nom** choisit la plage pour le jour affiché, ou l'enlève. **Toucher une heure** la règle. Pour régler
+  une plage non choisie, il faut donc d'abord la choisir.
+- Pendant un réglage, l'ordre ne change pas : la plage ne bouge pas sous le doigt. Elle prend sa nouvelle place à la
+  fin, parfois de l'autre côté de l'anneau.
 - Les heures s'écrivent sans zéro devant : 7:00. La fin de la journée s'écrit 24:00.
+
+Les rayons partent du centre de l'anneau et visent le milieu du texte :
+
+| Mesure | 3 ou 4 plages | 5 plages |
+|---|---|---|
+| Trait, 5 d'épaisseur | 266 | 280 |
+| Longueur du trait | 112 | 94 |
+| Nom, au-dessus et au-dessous | 293 et 291 | 307 et 305 |
+| Heures, au-dessus et au-dessous | 333 et 323 | 347 et 337 |
+| Angle entre deux plages voisines | 38° | 29° |
+| Taille du nom | 26 | 24 |
+
+- À cinq plages, des rayons plus grands donnent plus de largeur à chaque nom.
+- Au-dessus, les heures sont plus loin du nom : leur souligné de points se trouve entre les deux.
 
 ## Le semainier
 
@@ -246,14 +288,14 @@ Il remplit `AFF-08`, sur le modèle du
 - L'icône est une coche pour une confirmation, un point d'exclamation pour un refus.
 - Après un réglage, il donne le résultat, « Tigre : 7:00 à 7:45 », et propose « Annuler ».
 - Si le réglage a déplacé l'autre heure (`SAI-07`), il le dit à la place : « Fin déplacée à 16:00 » ou « Début
-  déplacé à 5:00 ». Il n'y a pas la place pour les deux. L'utilisateur sait quelle plage il règle, et la liste
-  montre ses deux heures.
+  déplacé à 5:00 ». Il n'y a pas la place pour les deux. L'utilisateur sait quelle plage il règle, et ses
+  deux heures s'affichent près de son nom.
 - Si l'heure n'a pas changé, il n'y a pas de message.
 - « Annuler » défait ce réglage, y compris l'heure qui a bougé avec, puis le bandeau disparaît.
 - Il disparaît après 5 secondes, ou au toucher suivant. Ce toucher garde son effet normal, sauf sur le bandeau
   lui-même : il ne touche jamais le jour caché dessous.
 - Choisir une plage n'affiche pas de message : l'effet se voit, et un deuxième appui l'annule.
-- Il n'annonce jamais un événement du système. Un problème s'affiche en haut à droite et par le chat
+- Il n'annonce jamais un événement du système. Un problème s'affiche au centre de l'anneau
   (`AFF-04`).
 
 ## Le cadran de réglage
@@ -266,6 +308,8 @@ Les gestes et la durée d'ouverture sont dans
 - les minutes de 5 en 5, plus loin, séparées des heures par un blanc. Ce blanc semble aider à ne pas confondre
   15 h et 15 minutes ;
 - pas de cercle extérieur ni de séparation entre les cases : l'anneau n'en a pas non plus ;
+- au centre, « Début » ou « Fin », et le nom de la plage dessous. L'heure ne s'y répète pas : on la lit sur les
+  cercles ;
 - un fond blanc qui cache ce qu'il y a dessous, presque jusqu'à la limite sensible.
 
 | Mesure | Rayon |
@@ -281,15 +325,14 @@ Les gestes et la durée d'ouverture sont dans
 
 Son comportement :
 
-- Il s'ouvre sous le doigt, mais reste assez bas pour laisser voir l'heure au centre de l'anneau : son centre
-  va de 236 à 304 en largeur, et de 598 à 724 en hauteur.
-- **Tout suit en direct :** l'anneau, l'autre heure de la plage et le semainier. Seul l'ordre de la liste attend.
+- Il s'ouvre sous le doigt, du côté de la plage réglée. L'autre moitié de l'anneau reste ainsi visible. Son centre va de
+  236 à 304 en largeur. En hauteur, il va de 236 à 244 pour une plage du haut, de 700 à 724 pour une plage du bas.
+- **Tout suit en direct :** l'anneau, l'autre heure de la plage et le semainier. Seul l'ordre des plages attend.
 - **Il se ferme** 2 secondes après le dernier toucher. Le doigt posé suspend ce délai, et chaque toucher sur le
   cadran le relance. Le délai laisse d'abord au dernier dessin le temps d'apparaître.
 - **Toucher ailleurs** le ferme et garde la valeur. Si c'est une autre heure, elle s'ouvre aussitôt. Sinon, ce
   toucher ne fait rien d'autre : il ne choisit ni plage ni jour.
-- **À minuit :** une fin réglée à 0:00 veut dire 24:00. Le cadran montre alors 0 h, la liste et le centre de
-  l'anneau 24:00.
+- **À minuit :** une fin réglée à 0:00 veut dire 24:00. Le cadran montre alors 0 h, et la plage 24:00.
 - **Une minute hors du pas de 5,** comme 7:03, ne change pas si l'on ne règle que l'heure. Le cadran noircit le
   multiple de 5 qui précède.
 
@@ -300,9 +343,9 @@ Son comportement :
 
 | Zone | Taille |
 |---|---|
-| Nom d'une plage | 280 × 60 : toute la partie gauche de la ligne, blanc compris |
-| Heure de début, heure de fin | 112 × 60 chacune |
-| Jour de la semaine | 72 de large, de y = 822 au bas de l'écran |
+| Nom d'une plage | Un secteur de toute la largeur de la place, blanc et trait compris : environ 190 × 50, ou 155 × 50 à cinq plages |
+| Heure de début, heure de fin | La moitié de cette largeur chacune, 48 de haut |
+| Jour de la semaine | 72 de large, de y = 834 au bas de l'écran |
 | « Annuler » | Toute la hauteur du bandeau, à partir de 20 à gauche du mot |
 
 ## L'envoi à la prise
@@ -335,12 +378,11 @@ La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bou
 
 | Texte | Graisse et taille |
 |---|---|
-| Texte en haut à droite, chiffres de l'anneau, jours de la semaine, « à », refus | SemiBold 22 |
-| « Aujourd'hui », confirmation, « Annuler », nom au centre | SemiBold 28 |
-| Liste | Medium 32 |
-| Heures d'une plage choisie | Bold 32 |
+| Cause d'un problème, texte en haut à droite, chiffres de l'anneau, jours de la semaine, heures d'une plage, nom au centre du cadran, refus | SemiBold 22 |
+| « Aujourd'hui », confirmation, « Annuler », « Début » et « Fin » au centre du cadran | SemiBold 28 |
+| Nom d'une plage | Medium 26, ou 24 à cinq plages |
+| Nom d'une plage choisie | Bold, même taille |
 | Jour affiché | Bold 40 |
-| Heure au centre pendant un réglage | Bold 72 |
 | Heure actuelle | DM Sans 74, du maigre au gras |
 
 Un refus est plus petit qu'une confirmation,
@@ -351,12 +393,11 @@ car sa phrase est plus longue.
 | Élément | Mesure |
 |---|---|
 | Marges | 24 |
-| Haut des majuscules | jour 24 ; en haut à droite 24, puis 50 |
+| Haut des majuscules | jour 24 ; en haut à droite 24 |
 | Batterie | 30 × 16, plus 3 pour la borne, en haut à y = 24 |
-| Liste | à partir de y = 580, une ligne tous les 60 |
-| Nom entouré | 50 de haut, 14 de blanc de chaque côté, trait d'environ 4 |
-| Souligné de points | carrés de 3 tous les 7, 9 sous les chiffres |
-| Petits anneaux | centre à y = 852, le premier à x = 54, puis tous les 72 |
+| Souligné de points | carrés de 3 tous les 7, à 17 du milieu de l'heure |
+| Trait sous le jour affiché | 5 d'épaisseur, de la largeur du texte, 10 sous les lettres |
+| Petits anneaux | centre à y = 864, le premier à x = 54, puis tous les 72 |
 | Dans un petit anneau | trait au rayon 20, matin de 9 à 18, après-midi de 20 à 26 |
 
 ## Le rafraîchissement
@@ -367,7 +408,7 @@ car sa phrase est plus longue.
 
 ## Pistes écartées
 
-Dessinées ou essayées le 2026-12-29.
+Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 
 | Piste | Pourquoi |
 |---|---|
@@ -382,9 +423,16 @@ Dessinées ou essayées le 2026-12-29.
 | Un tableau de ronds, un jour par ligne | On ne voit pas où toucher |
 | Le résultat en grand, les plages en boutons | On ne voit pas les heures qu'on choisit, gênant si un nom laisse un doute |
 | Un anneau de 24 heures | Se confond avec une horloge de 12 heures |
-| Choisir en touchant l'anneau | Les noms doivent se placer autour et se gênent dès que les heures changent |
-| Rayer les plages non choisies | Lisible, et bien adapté à l'eInk : le mainteneur l'aimait. Mais un jour vide montre quatre noms rayés, et une autre personne consultée préfère entourer. Reste dans les réglages du firmware d'essai |
-| Entourer et mettre le nom en gras | Deux signes pour la même chose |
+| Choisir en touchant l'anneau | Chaque nom doit se placer près de sa plage, et les noms se gênent dès que les heures changent |
+| Rayer les plages non choisies | Lisible, et bien adapté à l'eInk : le mainteneur l'aimait. Mais un jour vide montre quatre noms rayés, et une autre personne consultée préfère entourer |
+| Une liste des plages, une ligne chacune, sous l'anneau | Prenait un tiers de l'écran pour quatre plages, sans blanc, et dans un autre style que l'anneau |
+| Entourer le nom d'un trait qui semble fait à la main | Un style de plus, alors que l'anneau est géométrique. Retiré aussi du semainier |
+| Des noms en pastilles | Trop lourd et serré, même en suivant les chips de MMD. Un nom souligné est nettement plus élégant |
+| Des noms droits, en grille, soulignés s'ils sont choisis | Très bon dessin, resté longtemps en balance. Mais il ne suit pas la logique du cercle |
+| Des noms sur des arcs, avec un trait épais | L'épaisseur du trait rend l'écran lourd |
+| Tous les noms sur des arcs, au-dessous de l'anneau | Si seules les plages du bas sont choisies, leur trait semble souligner celles du dessus. Le trait sous le nom corrige ce défaut, mais serre toutes les plages d'un seul côté |
+| Les heures toujours visibles | Huit heures à lire pour quatre plages, dont celles qu'on n'a pas choisies |
+| Répéter l'heure réglée dans l'anneau | On la voit sans la remarquer : on regarde le cadran, qui la montre déjà |
 | La même épaisseur dedans et dehors | Une heure de l'après-midi paraît plus importante |
 | Une couche de plus par chevauchement | Vers l'intérieur, elle finit sur le chat |
 | À midi, deux morceaux séparés, ou reliés par un pointillé | La traversée du trait montre mieux que la plage est la même |
@@ -392,12 +440,15 @@ Dessinées ou essayées le 2026-12-29.
 | Un bandeau aligné sur les lignes de l'écran | Se confond avec le dernier jour |
 | Un message à côté du chat | Personne ne le voit : pendant la saisie, on regarde ailleurs |
 | Un chat qui dort ou qui chauffe selon l'état de la prise | L'anneau et le semainier le montrent déjà. Quand l'écran affiche un autre jour, on croit que c'est ce jour-là qui chauffe |
+| Le nom « chaudavant » sous le chat « Problème », et la cause en haut à droite | Le nom n'apprend rien à ce moment-là, et la cause est loin du chat qui l'annonce |
 | Une jauge pendant la temporisation | Peu lisible. Le symbole de confirmation annonce la fin |
 | Confirmer l'envoi par un V simple | Ressemble aux aiguilles d'une horloge |
 | Une coche écrite sur la prise, à la plume ou au stylo | Le trait à la main marque un choix de l'utilisateur. Le disque coché confirme déjà dans le bandeau |
 | Une disquette, ou une flèche vers un bac | Ressemblent à un bouton « Enregistrer » ou « Télécharger », alors qu'il n'y a rien à enregistrer (`SAI-03`) |
 | Une barre d'état en haut, avec l'heure, l'état de la prise et la batterie en % | Trop serrée contre l'anneau, qui se lisait moins bien. Presque tout le temps, elle disait que tout va bien |
 | La date sous le jour affiché | Elle prenait le blanc de l'anneau. Le jour de la semaine suffit |
+| Les chiffres de 3 en 3 des deux côtés du trait | Huit chiffres chargent l'anneau, et le 12 et le 18 prennent la place des noms |
+| Les chiffres 12 et 18 à l'extérieur, 3 et 9 à l'intérieur | Le 12 et le 18 prennent la place des noms, et le 3 et le 9 s'approchent du logo |
 | L'heure par un point ou une flèche sur l'anneau | Il faut réfléchir pour comprendre, alors qu'on ne les voit que quelques instants |
 | L'heure par une petite aiguille sur l'anneau | Comprise tout de suite, mais elle semble couper en deux la plage où elle tombe |
 | L'heure par deux aiguilles, autour du logo ou à sa place | Autour du logo, il ne reste que deux traits. À sa place, on ne distingue pas 9:45 de 21:45 |
@@ -415,5 +466,8 @@ Dessinées ou essayées le 2026-12-29.
   [#19](https://github.com/psol/chaudavant/issues/19).
 - **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières
   minutes de la journée et les 5 dernières.
-- **Un nom long :** au-delà d'environ 240 pixels, il touche l'heure de début.
-- **Plus de quatre plages :** la place de la liste n'est pas prévue.
+- **Un nom long :** au-delà d'environ 190 pixels, ou 155 à cinq plages, il touche le nom voisin.
+- **La place des noms :** vérifier avec d'autres personnes que personne n'y cherche une heure, puisque les noms
+  entourent une horloge.
+- **« Aujourd'hui » en petit :** il devait éviter le 12 de l'anneau, qui n'est plus écrit. Il pourrait donc avoir la
+  taille des autres jours.

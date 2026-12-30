@@ -71,8 +71,8 @@ Une piste d'interaction, la molette pourrait servir à basculer entre les écran
 
 ### AFF-02 Zones de l'écran
 
-L'écran se lit de haut en bas, par zones : le jour affiché, l'anneau avec l'heure ou le logo en son centre, la
-liste des plages, puis le semainier.
+L'écran se lit de haut en bas, par zones : le jour affiché, l'anneau entouré des plages, avec l'heure ou le
+logo en son centre, puis le semainier.
 
 **Justification :** toute l'information utile se voit d'un coup d'œil. L'horaire est parfois connu plusieurs
 jours à l'avance.
@@ -80,7 +80,7 @@ jours à l'avance.
 **Critère de satisfaction :** sans rien toucher, l'utilisateur trouve :
 
 1. le jour affiché (`AFF-11`) ;
-2. dans l'anneau (`AFF-10`) et dans la liste, les plages choisies pour ce jour et leurs heures ;
+2. dans l'anneau (`AFF-10`) et autour de lui, les plages choisies pour ce jour et leurs heures ;
 3. dans le semainier, les plages choisies aujourd'hui et les six jours suivants. Un appui sur un jour suffit
    pour l'afficher en grand ;
 4. la charge de la batterie et, contrôleur réveillé, l'heure ;
@@ -183,7 +183,7 @@ temporaire, voir `AFF-04`.
 
 Partout où elles s'affichent, les plages sont classées dans l'ordre du temps.
 
-**Justification :** l'ordre contribue à la lisibilité. Quand la liste suit la journée, on voit quelle
+**Justification :** l'ordre contribue à la lisibilité. Quand les noms suivent la journée, on voit quelle
 plage vient avant l'autre sans lire les heures.
 
 **Critère de satisfaction :**
@@ -195,7 +195,7 @@ plage vient avant l'autre sans lire les heures.
 **Vérification :** hôte.
 
 **Note :** l'ordre de deux plages qui commencent à la même heure, et le moment où une plage réglée change
-de place, sont dans [screen_design.md](screen_design.md#la-liste-des-plages).
+de place, sont dans [screen_design.md](screen_design.md#les-plages-autour-de-lanneau).
 
 ### AFF-10 Anneau de 12 heures
 
@@ -207,7 +207,7 @@ plus long qu'une barre, donc des plages courtes et proches restent lisibles.
 
 **Critère de satisfaction :**
 
-1. À bout de bras, sans lire la liste, l'utilisateur dit combien de plages sont choisies et si c'est le
+1. À bout de bras, sans lire les textes, l'utilisateur dit combien de plages sont choisies et si c'est le
    matin ou l'après-midi.
 2. Deux plages de 45 minutes, séparées de 45 minutes, se distinguent.
 3. Pour une plage seule, une heure occupe la même surface le matin et l'après-midi, à 5 % près.
@@ -439,15 +439,16 @@ Viser quatre plages visibles en même temps.
 lisibilité.
 
 **Critère de satisfaction :** trois plages restent acceptables si la présentation est très
-bonne. Deux, c'est trop peu. Au-delà de cinq ou six, l'écran devient sans doute difficile à lire.
+bonne. Deux, c'est trop peu. Cinq, c'est le maximum : au-delà, l'écran est trop chargé.
 
-**Vérification :** aucune, le nombre exact est fixé avec la présentation retenue.
+**Vérification :** aucune, c'est une indication pour concevoir. L'essai de 3 à 6 plages sur le M5Paper donne le
+maximum.
 
 ### REP-02 Un seul langage visuel
 
-Suivre les signes et les principes de [screen_design.md](screen_design.md) : on entoure ce qui est choisi,
-on souligne une heure réglable, une action ou le jour affiché, et le cercle sert partout où l'on montre des
-heures.
+Suivre les signes et les principes de [screen_design.md](screen_design.md) : un trait fin marque
+ce qui est choisi, on souligne une heure réglable, une action ou le jour affiché, et le cercle sert partout où l'on
+montre des heures.
 
 **Justification :** un signe appris une fois sert sur tout l'écran.
 

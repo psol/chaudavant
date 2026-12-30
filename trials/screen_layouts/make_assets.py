@@ -20,9 +20,13 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent
 LOGOS = HERE.parent.parent / "assets" / "logo"
 TEXT = ("".join(map(chr, range(32, 127))) + "·–’…«»°àâçèéêëîïôùûÀÇÈÉÊ")
+NAMES = "TigreGlacierObjectifLongMusiqueBalai"
+# Les polices « arc » sont trois fois trop grandes : paint_text_arc les tourne et les réduit à l'écran.
+# Pour l'essai, elles n'ont que les lettres des plages.
 FONTS = [("small", "SemiBold", 22, TEXT), ("medium", "SemiBold", 28, TEXT),
-         ("plain", "Medium", 32, TEXT), ("strong", "Bold", 32, "0123456789:"),
-         ("large", "Bold", 40, TEXT), ("huge", "Bold", 72, "0123456789:")]
+         ("large", "Bold", 40, TEXT), ("huge", "Bold", 72, "0123456789:"),
+         ("arc_name", "Medium", 78, NAMES), ("arc_chosen", "Bold", 78, NAMES),
+         ("arc_time", "SemiBold", 66, "0123456789:")]
 # L'heure, dans le style du nom du logo : une graisse par caractère. Les hampes font environ 4, 6, 7, 9
 # et 13 pixels. Le pas grandit vers la fin : entre deux traits épais, un petit écart ne se voit pas.
 CLOCK_SIZE, CLOCK_WEIGHTS = 74, (250, 350, 480, 600, 1000)

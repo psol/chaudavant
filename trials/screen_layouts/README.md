@@ -10,9 +10,12 @@ stored calibration, and the gestures of `time_controls`.
   afternoon slots outside, with the same area per hour. A chosen slot is solid. Slots that overlap
   share the thickness. A slot that passes noon crosses the line in one shape.
 - **Middle of the ring:** the time while the controller is awake, in the style of the logo name. The logo
-  comes back at rest. There is no status bar: a problem is written at the top right.
-- **List:** in time order (`AFF-09`). Touch a name to choose the slot, or a time to change it. The new
-  time is shown in the middle of the ring.
+  comes back at rest. There is no status bar: a problem replaces it, with the worried cat and the cause below.
+- **Slots:** 3 to 6 names, in time order (`AFF-09`). Touch a name to choose the slot. The times appear only
+  under a chosen slot: touch one to change it. The middle of the dial says whether it is the start or the end. The
+  chosen look has names on arcs, above and below the ring. Two rejected looks stay in the settings: the same, all below
+  the ring; and words in a grid. A chosen name
+  has a line as thick as the ring.
 - **Week:** one small ring per day. Touch a day to show it.
 - **Message:** a band at the bottom confirms a new time for 5 seconds and offers to undo it (`AFF-08`).
 
@@ -20,7 +23,8 @@ Press the wheel to open the settings.
 
 | Setting | Choices |
 |---|---|
-| Choosing a slot | Circle the chosen ones, or strike out the others |
+| Slot names | Around the ring, below it, or underlined words |
+| Number of slots | 3, 4, 5 or 6 |
 | Time control | Three-ring dial, or Curve Dial |
 | First slots | Apart, or overlapping at the same angle, morning and evening |
 | Delay before sending | None, 5, 10 or 20 s (`SAI-03`) |
@@ -30,8 +34,8 @@ Press the wheel to open the settings.
 | Controller time | Checked, or not checked for 24 hours (`AFF-04`) |
 
 The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day is not
-sent, only confirmed. Changing the first slots, today or the time restarts the trial. Settings are lost
-when the controller restarts.
+sent, only confirmed. Changing the number of slots, the first slots, today or the time restarts the trial. Settings
+are lost when the controller restarts.
 
 The logo changes when the plug does not answer or the time is not checked. After a change, the plug symbol
 confirms for 10 seconds (`AFF-12`): "Prise à jour" when the change was sent, "La prise répond" when it was
@@ -44,7 +48,8 @@ Known defects, found by reading the code:
   reordered the list.
 - In the same case, the message of the first change stays until the second dial closes.
 
-The serial log gives each action, and the duration of each time change.
+The serial log gives each action, the duration of each time change, and for each touch the drawing time and the longest
+gap between two samples. A gap over a second is normal on the dial: the finger was lifted.
 
 `make_assets.py` prepares the fonts (Inter and DM Sans, SIL Open Font License, in `third_party/`) and the cat
 (`main/cat.c`, under the [logo rules](../../assets/logo/AGENTS.md)).

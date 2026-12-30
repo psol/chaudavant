@@ -18,6 +18,7 @@ typedef struct {
 } span_t;
 
 typedef struct {
+    int count;  // Nombre de plages, de 3 à MAX_SLOTS.
     span_t slots[MAX_SLOTS];
     // Si l'on n'agit qu'à partir de demain, aujourd'hui garde les heures d'origine.
     bool today_frozen;
@@ -31,7 +32,7 @@ typedef struct {
 } schedule_t;
 
 // Les plages dans l'ordre du temps (AFF-09). À égalité, la plus courte d'abord.
-void plan_order(const plan_t *plan, int day, int *slots, int count);
+void plan_order(const plan_t *plan, int day, int *slots);
 
 bool plan_is_active(const plan_t *plan, int day, int slot);
 span_t plan_span(const plan_t *plan, int day, int slot);
