@@ -45,7 +45,9 @@ montée avec son antenne.
 | Anneau | ring | Le cercle de 12 heures qui montre les plages d'un jour (`AFF-10`). |
 | Couloir | lane | La part d'épaisseur qu'occupe une plage quand plusieurs se chevauchent dans l'anneau. |
 | Cadran | dial | Le contrôle à trois anneaux de chiffres qui règle une heure. |
-| Bandeau | message band | Le message en bas de l'écran, avec au plus une action (`AFF-08`). MMD l'appelle « snackbar ». |
+| Bandeau | message band | Le message en bas de l'écran, avec au plus une action (`AFF-14`). MMD l'appelle « snackbar ». |
+| Feuille | sheet | La partie de l'écran que la molette ouvre en bas, pour annuler, rétablir et commander la prise (`AFF-16`). MMD l'appelle « bottom sheet ». |
+| Manuellement | manually | Se dit d'une prise dont l'état contredit la programmation après un geste, sur son bouton ou sur le contrôleur (`AFF-15`). |
 | Réveil périodique | periodic wake-up | Le réveil du contrôleur à intervalle régulier, sans l'utilisateur, pour vérifier la prise et tenir le journal (`EXE-04`). |
 | Mise en service | provisioning | Les étapes qui rendent une prise neuve utilisable par le contrôleur. |
 | Bluetooth | ble | Toujours le Bluetooth Low Energy (BLE), jamais le Bluetooth classique. |

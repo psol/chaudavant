@@ -35,6 +35,12 @@
 #define BAND_HEIGHT 96        // Bandeau de message.
 #define BAND_MARGIN 20
 
+// Feuille ouverte à la molette. L'anneau monte et les noms des plages laissent leur place.
+#define RING_Y_SHEET 286
+#define SHEET_Y 532
+#define SHEET_ROW_Y 690       // Milieu de la première ligne.
+#define SHEET_PITCH 74
+
 const char *const slot_names[MAX_SLOTS] = {"Tigre", "Glacier", "Objectif",
                                               "Long", "Musique", "Balai"};
 // Une semaine d'essai : aujourd'hui est toujours le mardi 29 décembre.
@@ -42,6 +48,15 @@ const char *const day_names[DAY_COUNT] = {"Aujourd'hui", "Demain", "Jeudi", "Ven
                                           "Samedi", "Dimanche", "Lundi"};
 static const char *const short_names[DAY_COUNT] = {"mar.", "mer.", "jeu.", "ven.", "sam.", "dim.",
                                                    "lun."};
+
+// QR code d'essai, une ligne par nombre. Il mène au site du projet : le serveur web n'existe pas encore.
+#define CODE_SIZE 25
+static const uint32_t code_rows[CODE_SIZE] = {
+    0x1fdb87f, 0x104e441, 0x1758c5d, 0x1743a5d, 0x174645d, 0x1054d41, 0x1fd557f,
+    0x9000, 0x146f325, 0xc0536b, 0x7ea78d, 0x1f95708, 0x1ef5261, 0x5b63,
+    0x1bf92cd, 0x7234b8, 0x18643f2, 0x14911, 0x1fde951, 0x1048711, 0x174fff1,
+    0x1749096, 0x1751d3b, 0x104b1b0, 0x1fd1d49,
+};
 
 static int ring_y;  // Centre de l'anneau, choisi à chaque dessin.
 static target_t targets[MAX_TARGETS];
@@ -145,6 +160,16 @@ plan_t view_shown_plan(const view_t *view)
     return plan;
 }
 
+bool view_planned_on(const view_t *view, const plan_t *plan)
+{
+    for (int slot = 0; slot < plan->count; slot++) {
+        if (plan_is_running(plan, slot, view->trial.clock)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void view_format_time(char *text, int size, int minutes)
 {
     snprintf(text, size, "%d:%02d", minutes / 60, minutes % 60);
@@ -167,7 +192,7 @@ static notice_t shown_notice(const view_t *view)
 
 static bool has_band(const view_t *view)
 {
-    return view->message[0] || shown_notice(view);
+    return !view->sheet_open && (view->message[0] || shown_notice(view));
 }
 
 static void draw_battery(int percent)
@@ -678,89 +703,85 @@ static void draw_choice(const view_t *view, const plan_t *plan)
     }
 }
 
-static void draw_week(const view_t *view, const plan_t *plan)
+static void draw_week(const view_t *view, const plan_t *plan, int week_y, int bottom)
 {
     const int half = DAY_END / 2, radius = 19, step = 72;
-    int bottom = paint_height() - (has_band(view) ? BAND_HEIGHT : 0);
     for (int day = 0; day < DAY_COUNT; day++) {
         int x = MARGIN + 30 + day * step;
         schedule_t schedule = plan_union(plan, day);
         for (int i = 0; i < schedule.count; i++) {
             span_t span = schedule.spans[i];
             if (span.start < half) {
-                paint_arc(x, WEEK_Y, radius - 10, radius - 1, span.start,
+                paint_arc(x, week_y, radius - 10, radius - 1, span.start,
                           span.end < half ? span.end : half, true);
             }
             if (span.end > half) {
                 int from = span.start > half ? span.start - half : 0;
-                paint_arc(x, WEEK_Y, radius + 1, radius + 7, from, span.end - half, true);
+                paint_arc(x, week_y, radius + 1, radius + 7, from, span.end - half, true);
             }
         }
-        paint_ring(x, WEEK_Y, radius + 1, 3);
-        paint_text(&font_small, short_names[day], x, WEEK_Y + 42, ALIGN_CENTER, true);
+        paint_ring(x, week_y, radius + 1, 3);
+        paint_text(&font_small, short_names[day], x, week_y + 42, ALIGN_CENTER, true);
         if (day == view->day) {
             int width = paint_text_width(&font_small, short_names[day]);
-            paint_solid((epd_rect_t){x - width / 2, WEEK_Y + 42 + font_small.cap_height + 10, width, 5}, 2);
+            paint_solid((epd_rect_t){x - width / 2, week_y + 42 + font_small.cap_height + 10, width, 5}, 2);
         }
-        int top = WEEK_Y - 30;
+        int top = week_y - 30;
         if (!is_blocked(view)) {
             add_target(TARGET_DAY, (epd_rect_t){x - step / 2, top, step, bottom - top}, day, 0);
         }
     }
 }
 
-// Bandeau, en bas (AFF-08) ----------------------------------------------------------------
+// Bandeau, en bas (AFF-14) ----------------------------------------------------------------
 
-// Un mot en gras dans un cadre arrondi, à droite du bandeau.
-static void draw_button(const char *text, target_kind_t kind)
+// Un mot en gras dans un cadre arrondi, à droite d'une ligne.
+static epd_rect_t draw_frame(const char *text, int middle)
 {
     const int height = 54, padding = 14, thickness = 4;
-    int top = paint_height() - BAND_HEIGHT, middle = top + BAND_HEIGHT / 2 + 3;
     int width = paint_text_width(&font_button, text) + 2 * (padding + thickness);
     epd_rect_t frame = {paint_width() - BAND_MARGIN - width, middle - height / 2, width, height};
     paint_box(frame, RADIUS, thickness);
     paint_label(&font_button, text, frame, true);
+    return frame;
+}
+
+static void draw_button(const char *text, target_kind_t kind)
+{
+    int top = paint_height() - BAND_HEIGHT;
+    epd_rect_t frame = draw_frame(text, top + BAND_HEIGHT / 2 + 3);
     add_target(kind, (epd_rect_t){frame.x - 8, top, paint_width() - frame.x + 8, BAND_HEIGHT}, 0, 0);
 }
 
-// Résultat d'une action, ou refus.
+// Un changement qui allume ou éteint la prise tout de suite (SAI-11).
 static void draw_message(const view_t *view, int middle)
 {
     int y = middle - font_medium.cap_height / 2;
-    if (view->can_undo) {
-        draw_done(MARGIN + 20, middle, 20);
-        draw_button("Annuler", TARGET_UNDO);
-    } else {
-        paint_disc(MARGIN + 20, middle, 20, true);
-        paint_text(&font_medium, "!", MARGIN + 20, y, ALIGN_CENTER, false);
-    }
-    paint_text(view->can_undo ? &font_medium : &font_small, view->message, MARGIN + 54, y,
-               ALIGN_LEFT, true);
+    paint_disc(MARGIN + 20, middle, 20, true);
+    paint_text(&font_medium, "!", MARGIN + 20, y, ALIGN_CENTER, false);
+    paint_text(&font_medium, view->message, MARGIN + 54, y, ALIGN_LEFT, true);
+    draw_button("Annuler", TARGET_UNDO);
 }
 
-// Une situation, et ce que l'on peut y faire (AFF-04, AFF-13).
+// Une situation, et ce que l'on peut y faire (AFF-04).
 static void draw_notice(const view_t *view, notice_t notice, int middle)
 {
     char text[TEXT_SIZE], time[16];
-    const char *action = "Réessayer", *trying = "Essai en cours…";
+    const char *action = "Réessayer";
     view_format_time(time, sizeof(time), view->trial.clock);
     if (notice == NOTICE_PLUG) {
         snprintf(text, sizeof(text), "Prise inaccessible depuis %s", time);
     } else if (notice == NOTICE_TIME) {
         snprintf(text, sizeof(text), "Heure non vérifiée depuis hier");
-    } else if (notice == NOTICE_BATTERY) {
+    } else {
         snprintf(text, sizeof(text), "Batterie faible, à recharger");
         action = NULL;  // Rien à toucher : il faut brancher le contrôleur.
-    } else {
-        snprintf(text, sizeof(text), "Prise %s au bouton", view->plug_on ? "allumée" : "éteinte");
-        action = view->plug_on ? "Éteindre" : "Rallumer";
-        trying = view->plug_on ? "Extinction en cours…" : "Allumage en cours…";
     }
     bool busy = view->trying && !view->asleep;
-    paint_text(&font_notice, busy ? trying : text, BAND_MARGIN, middle - font_notice.cap_height / 2, ALIGN_LEFT,
+    paint_text(&font_notice, busy ? "Essai en cours…" : text, BAND_MARGIN, middle - font_notice.cap_height / 2, ALIGN_LEFT,
                true);
     if (action && !busy && !view->asleep) {
-        draw_button(action, TARGET_ACT);
+        draw_button(action, TARGET_RETRY);
     }
 }
 
@@ -776,6 +797,84 @@ static void draw_band(const view_t *view)
     }
     // Après le bouton : à distance égale, la première zone gagne.
     add_target(TARGET_BAND, (epd_rect_t){0, top, paint_width(), BAND_HEIGHT}, 0, 0);
+}
+
+// Feuille ---------------------------------------------------------------------------------
+
+// Une ligne : un texte et son bouton. Un bouton grisé ne réagit pas. L'écran est en noir et blanc : le gris
+// est un damier.
+static void draw_row(int row, const char *text, const char *action, target_kind_t kind, bool enabled)
+{
+    int middle = SHEET_ROW_Y + row * SHEET_PITCH;
+    paint_text(&font_notice, text, BAND_MARGIN, middle - font_notice.cap_height / 2, ALIGN_LEFT, true);
+    if (!action) {
+        return;
+    }
+    epd_rect_t frame = draw_frame(action, middle);
+    if (enabled) {
+        add_target(kind, (epd_rect_t){frame.x - 8, middle - SHEET_PITCH / 2, paint_width() - frame.x + 8,
+                                      SHEET_PITCH}, 0, 0);
+        return;
+    }
+    for (int y = frame.y; y < frame.y + frame.h; y++) {
+        for (int x = frame.x + (frame.x + y) % 2; x < frame.x + frame.w; x += 2) {
+            paint_fill((epd_rect_t){x, y, 1, 1}, false);
+        }
+    }
+}
+
+// « Manuellement » : l'état contredit la programmation, par le bouton de la prise ou par la feuille.
+static void draw_plug_row(const view_t *view, int row)
+{
+    bool planned = view_planned_on(view, &view->applied), wanted = view_planned_on(view, &view->plan);
+    const char *text, *action = NULL;
+    if (view->sync == SYNC_FAILED) {
+        text = view->trying ? "Essai en cours…" : "Prise inaccessible";
+        draw_row(row, text, view->trying ? NULL : "Réessayer", TARGET_RETRY, true);
+        return;
+    }
+    if (view->trying == TRY_SWITCH) {
+        text = view->plug_on ? "Extinction en cours…" : "Allumage en cours…";
+    } else if (wanted != planned && wanted != view->plug_on) {
+        text = wanted ? "La prise va s'allumer" : "La prise va s'éteindre";
+    } else if (view->plug_on) {
+        text = planned ? "Prise allumée" : "Prise allumée manuellement";
+        action = "Éteindre";
+    } else {
+        text = planned ? "Prise éteinte manuellement" : "Prise éteinte";
+        action = planned ? "Rallumer" : "Allumer 1 h";
+    }
+    draw_row(row, text, action, TARGET_SWITCH, true);
+}
+
+static void draw_code(void)
+{
+    const int module = 9, top = SHEET_Y + 90, left = (paint_width() - CODE_SIZE * module) / 2;
+    paint_text(&font_medium, "Saisie sur téléphone", paint_width() / 2, SHEET_Y + 36, ALIGN_CENTER, true);
+    for (int y = 0; y < CODE_SIZE; y++) {
+        for (int x = 0; x < CODE_SIZE; x++) {
+            if (code_rows[y] >> (CODE_SIZE - 1 - x) & 1) {
+                paint_fill((epd_rect_t){left + x * module, top + y * module, module, module}, true);
+            }
+        }
+    }
+    paint_text(&font_small, "Molette vers le bas pour finir", paint_width() / 2, 910, ALIGN_CENTER, true);
+}
+
+static void draw_sheet(const view_t *view, const plan_t *plan)
+{
+    bool usable = !is_blocked(view);
+    paint_fill((epd_rect_t){0, SHEET_Y, paint_width(), paint_height() - SHEET_Y}, false);
+    paint_fill((epd_rect_t){0, SHEET_Y, paint_width(), 6}, true);
+    if (view->sheet_code) {
+        draw_code();
+        return;
+    }
+    draw_week(view, plan, SHEET_Y + 48, SHEET_ROW_Y - SHEET_PITCH / 2);
+    draw_row(0, view->undo_text, "Annuler", TARGET_UNDO, usable && view->undo_text[0]);
+    draw_row(1, view->redo_text, "Rétablir", TARGET_REDO, usable && view->redo_text[0]);
+    draw_plug_row(view, 2);
+    draw_row(3, "Saisie sur téléphone", "QR code", TARGET_CODE, true);
 }
 
 // Cadran ---------------------------------------------------------------------------------
@@ -845,7 +944,7 @@ static void describe_option(const trial_t *trial, int option, const char **name,
     case 6: break;
     case 7: text = trial->plug == PLUG_ANSWERS       ? "répond"
                    : trial->plug == PLUG_UNREACHABLE ? "inaccessible"
-                                                     : "à son bouton"; break;
+                                                     : "allumée ou éteinte à la main"; break;
     case 8: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
     default: snprintf(time, sizeof(time), "%d %%", trial->battery); break;
     }
@@ -884,13 +983,20 @@ void view_compose(const view_t *view)
         return;
     }
     ring_y = view->trial.choice == CHOICE_AROUND ? RING_Y_AROUND : RING_Y_BELOW;
+    if (view->sheet_open) {
+        ring_y = RING_Y_SHEET;
+    }
     plan_t plan = view_shown_plan(view);
     const font_t *title = view->day ? &font_large : &font_medium;
     paint_text(title, day_names[view->day], MARGIN, TITLE_Y, ALIGN_LEFT, true);
     draw_battery(view->trial.battery);
     draw_ring(view, &plan);
+    if (view->sheet_open) {
+        draw_sheet(view, &plan);
+        return;
+    }
     draw_choice(view, &plan);
-    draw_week(view, &plan);
+    draw_week(view, &plan, WEEK_Y, paint_height() - (has_band(view) ? BAND_HEIGHT : 0));
     if (has_band(view)) {
         draw_band(view);
     }

@@ -108,6 +108,9 @@ non refait.
 
 Le verrouillage (`SAI-06`) dépend de l'alimentation :
 
+À la demande, un appui sur la molette met le contrôleur en veille profonde, où le toucher ne répond pas. Le même geste le
+réveille.
+
 - **Sur batterie,** c'est l'extinction du contrôleur : le toucher est alors sans effet.
 - **Branché en USB,** le contrôleur ne s'éteint pas. Le verrouillage est logiciel : le toucher est
   ignoré.
@@ -168,6 +171,17 @@ prise.
 **Écarté :** tout effacer, puis renvoyer, comme le firmware d'essai. Dans le même modèle, un quart des coupures laisse la
 prise sans extinction prévue, donc peut-être allumée sans fin.
 
+### Allumage manuel d'une heure
+
+Pour `EXE-05`, la prise s'éteint elle-même : `Switch.Set` accepte une durée, `toggle_after`
+([documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch)). Une panne du contrôleur ne laisse donc
+pas le chauffage allumé.
+
+**À essayer :** la documentation ne dit pas ce que devient cette durée si une tâche programmée s'exécute avant la fin. Avec un
+allumage à 13:00 et une plage de 13:30 à 15:00, la prise ne doit pas s'éteindre à 14:00.
+
+**Écarté :** allumer jusqu'à l'extinction manuelle, même plusieurs jours. Un oubli laisserait un chauffage allumé.
+
 ### Heure fournie par un serveur de temps
 
 Le contrôleur se connecte au WiFi pour lire l'heure sur un serveur NTP, puis règle la prise.
@@ -204,7 +218,7 @@ chez les voisins. Un WiFi activé quelques minutes, pour une opération précise
 
 ### Étapes de la mise en service
 
-La mise en service (`SRV-01` à `SRV-03`) suit trois étapes, affichées à l'écran :
+La mise en service (`SRV-01`, `SRV-02`, `SRV-04`) suit trois étapes, annoncées à l'utilisateur :
 
 1. Recherche de la prise en Bluetooth.
 2. Mise à l'heure de la prise.
@@ -213,6 +227,9 @@ La mise en service (`SRV-01` à `SRV-03`) suit trois étapes, affichées à l'é
 La troisième étape est nécessaire à chaque mise en service : une prise neuve ou remise à zéro ouvre
 un point d'accès sans mot de passe. Les trois étapes sont essayées
 ([constats](hardware.md#shelly-plug-m-gen3)).
+
+La première connexion au réseau WiFi de la maison se règle au même endroit, voir
+[ci-dessous](#saisie-des-textes-et-mise-en-service).
 
 ### Rafraîchissement de l'écran
 
@@ -236,13 +253,35 @@ seulement, mais elle reste plus lente que les entiers
 ([documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/performance/speed.html)), et une
 fonction comme `atan2f` passe par une bibliothèque. À l'essai, le toucher paraissait en panne.
 
-### Saisie du réseau et des noms
+### Saisie des textes et mise en service
 
-En v1, le réseau WiFi se saisit par la console USB. Les noms des plages suivent `PLG-01`. La
-solution prévue ensuite est la saisie depuis un navigateur, voir
-[Après la v1](requirements.md#après-la-v1). Un QR code peut
+Le contrôleur n'a pas de clavier. Tout ce qui demande de la saisie ou qui sert rarement se fait donc ailleurs qu'à l'écran :
+
+- **En v1,** par la console USB. Remplacer une prise demande donc un ordinateur.
+- **Ensuite,** depuis un navigateur, sur un serveur web dans le contrôleur, voir [Après la v1](requirements.md#après-la-v1). La
+  feuille montre un QR code, seulement après un appui : le contrôleur n'ouvre son réseau que pendant la saisie (`SEC-02`).
+  Fermer la feuille le coupe.
+
+| Opération | Ce qu'on saisit ou commande | Ce qu'on voit | Console, v1 | Navigateur, après la v1 |
+|---|---|---|---|---|
+| Relier le contrôleur au WiFi de la maison (`HOR-01`) | Nom du réseau, mot de passe | Connexion réussie ou non, heure lue. Le mot de passe n'est jamais réaffiché (`SEC-03`) | Oui | Oui |
+| Ajouter une plage (`PLG-06`) | Nom, début, fin | La liste des plages, ou la raison du refus | Oui | Oui |
+| Renommer ou retirer une plage (`PLG-06`) | La plage, son nouveau nom | La liste des plages | Oui | Oui |
+| Mettre en service ou remplacer une prise (`SRV-01`, `SRV-02`, `SRV-04`) | Lancer, choisir la prise s'il y en a plusieurs à portée | L'étape en cours, puis réussite ou échec | Oui | Oui |
+| Activer ou couper le WiFi de la prise (`SRV-04`) | Activer, couper | Actif ou coupé | Oui | Oui |
+| Calibrer le toucher, [#28](https://github.com/psol/chaudavant/issues/28) | Lancer. On touche ensuite les croix sur l'écran | Résultat accepté ou refusé | Non : avec le firmware d'essai, comme aujourd'hui | Oui |
+
+**Reste à l'écran :** choisir les plages d'un jour, régler leurs heures, annuler, commander la prise. C'est l'usage quotidien, qui ne
+demande ni téléphone ni ordinateur (`SRV-01`).
+
+La console et le navigateur appellent les mêmes fonctions. Passer de l'une à l'autre ne change donc que la présentation.
+
+Un QR code peut
 [décrire un réseau WiFi](https://github.com/zxing/zxing/wiki/Barcode-Contents#wi-fi-network-config-android-ios-11),
 un autre l'adresse de la page. Il reste à voir si on peut les réunir en un seul.
+
+La calibration passe par le navigateur plutôt que par un bouton de la feuille : elle reste accessible même si le toucher est très
+décalé, tant qu'on peut toucher « QR code ». Sinon, la console doit aussi pouvoir la lancer : à prévoir dans #28.
 
 **Autres pistes,** si la page de saisie déçoit :
 
@@ -269,7 +308,7 @@ l'utilisateur la remet en route une fois l'erreur affichée.
 
 **Hypothèse retenue pour dessiner l'écran :** quand le contrôleur retrouve la prise, seul ou après « Réessayer », il fait
 tout ce qu'il faut sans poser de question : heure, programmation et état. Il ne défait pas de lui-même un appui sur le
-bouton de la prise (`AFF-13`). Cela contredit la règle ci-dessus, à revoir dans
+bouton de la prise (`AFF-15`). Cela contredit la règle ci-dessus, à revoir dans
 [#22](https://github.com/psol/chaudavant/issues/22). S'il fallait poser une question, un écran serait à ajouter.
 
 **Évolution possible,** après des tests de fiabilité de l'intégration entre le contrôleur et la

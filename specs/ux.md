@@ -66,8 +66,8 @@ font sans changer d'écran, sans menu et sans page suivante.
 
 **Vérification :** humain.
 
-**Note :** les modes techniques et rares font exception, comme la mise en service.
-Une piste d'interaction, la molette pourrait servir à basculer entre les écrans (`HYP-13`).
+**Note :** les modes techniques et rares font exception, comme la mise en service. La feuille (`AFF-16`) réunit les fonctions
+moins courantes. Elle s'ouvre sur l'écran, sans le remplacer.
 
 ### AFF-02 Zones de l'écran
 
@@ -97,9 +97,8 @@ jours à l'avance.
 - La date n'est pas affichée. On choisit un jour de la semaine, que montrent le jour affiché et le semainier.
 - Le logo s'affiche normalement sans modification. Une variante, ou un autre dessin, ne le remplace que pour une
   information que le reste de l'écran ne montre pas, comme un problème (`AFF-04`).
-- L'anneau et son centre montrent, ils ne se touchent pas. Une action se trouve ailleurs, sur les plages ou dans le
-  bandeau.
-- Les confirmations, les refus et les actions proposées ont leur propre place, voir `AFF-08`.
+- L'anneau et son centre montrent, ils ne se touchent pas. Une action se trouve ailleurs, sur les plages, dans le
+  bandeau (`AFF-14`) ou dans la feuille (`AFF-16`).
 - La place de chaque zone est dans [screen_design.md](screen_design.md#les-zones).
 
 ### AFF-03 État lu sur la prise
@@ -140,7 +139,8 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
 6. Contrôleur réveillé, un appui sur « Réessayer » relance la communication. L'écran montre que l'essai est en cours,
    puis son résultat.
 7. Prise inaccessible, le message ne peut pas être fermé, et seul « Réessayer » réagit au toucher. On ne peut ni choisir
-   ni régler une plage. Un choix fait juste avant est gardé, et envoyé quand la prise répond.
+   ni régler une plage. La molette ouvre quand même la feuille : sans elle, on ne pourrait pas remplacer une prise en panne
+   (`SRV-02`). On ne peut alors ni annuler, ni rétablir, ni allumer ou éteindre. Un choix fait juste avant est gardé, et envoyé quand la prise répond.
 8. Heure non vérifiée, l'utilisateur peut ignorer le message et programmer la prise. Au réveil suivant par
    l'utilisateur, l'écran propose de nouveau de réessayer.
 9. Si la batterie du contrôleur est faible (`NRJ-02`), l'écran l'indique et demande de la recharger. L'utilisateur peut
@@ -156,7 +156,7 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
 - La batterie faible n'a pas de bouton : la seule réponse est de brancher le contrôleur.
 - Elle mérite le chat « Problème » : si l'utilisateur ne réagit pas, le contrôleur s'arrête et la prise n'est plus
   programmée.
-- Une prise allumée ou éteinte au bouton est une information, pas un problème, voir `AFF-13`.
+- Une prise allumée ou éteinte à la main est une information, pas un problème, voir `AFF-15`.
 - Le contrôleur réessaie aussi seul. Il n'y a donc pas de commande pour retrouver un message ignoré avant le réveil
   suivant.
 - Le délai de 24 heures évite une alerte à chaque courte panne du réseau.
@@ -182,29 +182,32 @@ fait croire à une panne.
 
 **Vérification :** hôte.
 
-### AFF-08 Message en bas de l'écran
+### AFF-14 Bandeau réservé à ce qui compte
 
-Une confirmation, un refus, un problème ou une action proposée s'affiche dans un bandeau en bas de l'écran.
+Un bandeau en bas de l'écran annonce un effet immédiat sur la prise, ou un problème. Un changement ordinaire n'en affiche
+pas.
 
-**Justification :** à côté du logo, un message passe inaperçu : pendant la saisie, on regarde ailleurs. C'est ce
-qu'un essai sur le M5Paper a montré. Une seule place pour toutes les actions proposées s'apprend une fois.
+**Justification :** un bandeau qui confirme chaque réglage répète ce que l'écran montre déjà, et l'essai le trouve très énervant.
+Rare, il attire l'attention quand il le faut. À côté du logo, un message passe inaperçu : pendant la saisie, on regarde
+ailleurs.
 
 **Critère de satisfaction :**
 
-1. L'utilisateur remarque le message sans qu'on le lui signale.
-2. Une confirmation ou un refus disparaît seul. L'utilisateur n'a rien à fermer.
-3. Si le message suit une action annulable (`SAI-04`), le bandeau permet de l'annuler.
-4. Un problème ou une action proposée ne s'ouvre qu'après un geste de l'utilisateur : une action, ou le réveil du contrôleur. Il
+1. Un changement qui n'allume ni n'éteint la prise tout de suite n'affiche pas de bandeau, même s'il déplace l'autre heure de la
+   plage (`SAI-07`).
+2. Un changement qui l'allume ou l'éteint tout de suite (`SAI-11`) l'annonce dans le bandeau, qui permet de l'annuler.
+3. Un problème s'affiche dans le bandeau après un geste de l'utilisateur : une action, ou le réveil du contrôleur. Il
    n'interrompt jamais une saisie.
-5. Ignorer un problème ou une action proposée ne demande pas de bouton : on touche ailleurs, et ce toucher garde son effet normal. Seul
-   le message de la prise inaccessible ne se ferme pas (`AFF-04`).
+4. Ignorer un message ne demande pas de bouton : on touche ailleurs, et ce toucher garde son effet normal. Seul le message de la
+   prise inaccessible ne se ferme pas (`AFF-04`).
+5. L'utilisateur remarque le message sans qu'on le lui signale.
 
-**Vérification :** humain.
+**Vérification :** hôte pour la présence du bandeau, humain pour le reste.
 
 **Note :** le modèle est le [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD : toute
 la largeur, une seule ligne de texte, une seule action. Son dessin est dans
 [screen_design.md](screen_design.md#le-bandeau-de-message). MMD déconseille d'y mettre une alerte du système. On s'en
-écarte pour les problèmes : une seule place pour les actions vaut mieux qu'un signe de plus.
+écarte : une seule place pour ces messages vaut mieux qu'un signe de plus.
 
 ### AFF-09 Plages dans l'ordre du temps
 
@@ -289,37 +292,64 @@ temporisation (`SAI-03`), il ne croit pas que tout est déjà fait.
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
-**Note :** ce n'est pas un message temporaire (`AFF-08`), car elle ne répond pas directement à un geste. Son
+**Note :** cette confirmation n'est pas dans le bandeau (`AFF-14`), car elle n'annonce rien d'inattendu. Son
 dessin est dans [screen_design.md](screen_design.md#le-centre-de-lanneau).
 
-### AFF-13 Prise commandée au bouton
+### AFF-15 Prise commandée à la main
 
-Si le bouton de la prise a mis celle-ci dans un état contraire à la programmation, l'écran le dit au réveil et propose de
-l'éteindre ou de la rallumer. C'est une information, pas un problème : le chat « Problème » n'apparaît pas.
+Si un geste a mis la prise dans un état contraire à la programmation, l'écran le dit au réveil et propose de l'éteindre ou de la
+rallumer. C'est une information, pas un problème : le chat « Problème » n'apparaît pas.
 
 **Justification :** un chauffage allumé à la main s'oublie. L'écran évite d'aller jusqu'à la prise. Mais le geste était
 volontaire, et souvent de la même personne.
 
 **Critère de satisfaction :**
 
-1. Prise allumée au bouton alors qu'aucune plage n'est en cours : l'écran propose « Éteindre ».
-2. Prise éteinte au bouton pendant une plage : l'écran propose « Rallumer ».
-3. Si le bouton a mis la prise dans l'état prévu par la programmation, l'écran ne dit rien.
-4. La comparaison se fait avec le moment présent, même si l'écran montre un autre jour.
-5. L'utilisateur peut ignorer le message (`AFF-08`). Rien ne le rappelle avant le réveil suivant. Si l'état est toujours
-   contraire à ce moment-là, le message revient.
-6. Le message disparaît seul quand l'état n'est plus contraire.
-7. En veille profonde, l'écran n'en dit rien.
-8. La programmation ne change pas, et la plage suivante s'exécute normalement.
-9. Après un appui sur « Éteindre » ou « Rallumer », l'écran indique que l'action est en cours, puis confirme le nouvel état.
+1. Prise allumée à la main alors qu'aucune plage n'est en cours : l'écran propose « Éteindre ».
+2. Prise éteinte à la main pendant une plage : l'écran propose « Rallumer ».
+3. C'est la même chose si le geste vient du bouton de la prise ou du contrôleur (`EXE-05`). Le texte ne les distingue pas.
+4. Si le geste a mis la prise dans l'état prévu par la programmation, l'écran ne dit rien de particulier.
+5. La comparaison se fait avec le moment présent, même si l'écran montre un autre jour.
+6. Au réveil par l'utilisateur, la feuille (`AFF-16`) s'ouvre d'elle-même. Une fois fermée, elle ne s'ouvre plus seule avant
+   le réveil suivant.
+7. Le texte et le bouton changent seuls quand l'état n'est plus contraire à la programmation. La feuille reste ouverte.
+8. En veille profonde, l'écran n'en dit rien.
+9. La programmation ne change pas, et la plage suivante s'exécute normalement.
+10. Après un appui sur « Éteindre » ou « Rallumer », l'écran indique que l'action est en cours, puis confirme le nouvel
+    état.
 
 **Vérification :** hôte pour l'état affiché, banc pour la prise.
 
 **Notes :**
 
-- Un état contraire à la programmation qui ne vient pas du bouton est un problème (`AFF-04`). La prise
+- Un état contraire à la programmation qui ne vient ni du bouton ni du contrôleur est un problème (`AFF-04`). La prise
   [donne l'origine](hardware.md#appui-sur-le-bouton-pendant-une-plage) de son dernier changement.
-- Si on ferme le message par erreur, il reste le bouton de la prise.
+- La feuille cache les plages : pour en choisir une, il faut d'abord la fermer. Accepté, car ce sera rare.
+
+### AFF-16 Feuille à la molette
+
+La molette ouvre et ferme une feuille, qui couvre le bas de l'écran. Elle réunit ce qui ne sert pas tous les jours : annuler,
+rétablir, allumer ou éteindre la prise et, après la v1, la saisie depuis un navigateur.
+
+**Justification :** ces fonctions ont besoin de place, sans charger l'écran de tous les jours. L'anneau et le semainier restent
+visibles, donc on voit ce qu'on annule, même sur plusieurs jours.
+
+**Critère de satisfaction :**
+
+1. Vers le haut, la molette ouvre la feuille. Vers le bas, elle la ferme. Répéter le même geste ne fait rien de plus.
+2. Feuille ouverte, le jour affiché, l'anneau entier et le semainier restent visibles.
+3. Ouvrir ou fermer la feuille ne change ni les plages, ni les choix, ni la prise.
+4. La feuille s'ouvre aussi quand la prise est inaccessible (`AFF-04`).
+5. Si la molette sert à réveiller le contrôleur, ce geste n'ouvre pas la feuille en plus.
+
+**Vérification :** hôte pour l'effet des gestes, humain pour la lisibilité.
+
+**Notes :**
+
+- Rien à l'écran n'annonce la feuille, et elle n'a pas de bouton pour la fermer. MMD demande une sortie visible dans une
+  [bottom sheet](https://zeroheight.com/956ff055a/p/62f39e-bottom-sheets). On s'en écarte : le geste s'apprend une fois, comme
+  secouer un iPhone pour annuler.
+- Le contenu et le dessin sont dans [screen_design.md](screen_design.md#la-feuille).
 
 ## Saisie
 
@@ -510,8 +540,38 @@ horaires à la même plage. L'annonce évite la surprise, surtout quand on règl
 
 **Vérification :** hôte pour l'état prévu et l'annonce, banc pour la prise.
 
-**Note :** si on prolonge une plage juste avant sa fin, la prise peut s'éteindre à l'ancienne heure, puis se rallumer
-quelques secondes après. C'est accepté.
+**Notes :**
+
+- Si on prolonge une plage juste avant sa fin, la prise peut s'éteindre à l'ancienne heure, puis se rallumer quelques secondes
+  après. C'est accepté.
+- Si un geste a déjà mis la prise dans l'état demandé (`AFF-15`), il n'y a rien à annoncer.
+
+### SAI-12 Rétablir une action annulée
+
+L'utilisateur peut rétablir ce qu'il vient d'annuler (`SAI-04`). Avant chaque appui, l'écran dit quelle action sera annulée ou
+rétablie.
+
+**Justification :** on annule parfois une fois de trop. Les actions peuvent porter sur plusieurs jours : sans le dire, on ne
+saurait pas ce qui va changer.
+
+**Critère de satisfaction :**
+
+1. Annuler puis rétablir redonne exactement les mêmes plages, choix et programmation.
+2. Plusieurs annulations se rétablissent l'une après l'autre, en commençant par la dernière.
+3. L'écran nomme l'action, et le jour si elle ne porte que sur un jour : « Jeudi : Tigre retiré ».
+4. Après l'appui, l'écran affiche le jour concerné. Pour une heure, qui change tous les jours, il garde le jour affiché si la
+   plage y est choisie. Sinon, il passe à un jour où elle l'est.
+5. Fermer la feuille ne change rien à ce qu'on peut annuler ou rétablir.
+6. Un nouveau changement efface ce qu'on pouvait rétablir.
+7. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir.
+8. Quand il n'y a rien à annuler ou à rétablir, le bouton reste visible, grisé, et ne réagit pas.
+
+**Vérification :** hôte pour l'état, banc pour la prise.
+
+**Notes :**
+
+- Allumer ou éteindre la prise à la main (`EXE-05`) ne s'annule pas ici : le bouton contraire suffit.
+- Le nombre d'actions se règle dans [#19](https://github.com/psol/chaudavant/issues/19).
 
 ## Repères de conception
 
@@ -557,21 +617,3 @@ jour, et moins encore avec le semainier.
 `NRJ-01` est tenue.
 
 **Comportements liés :** les durées avant la veille profonde et avant l'extinction.
-
-### HYP-13 Pile d'écrans
-
-La molette permet de passer d'un écran à l'autre, par exemple entre l'écran de programmation
-et l'écran de réglage : molette bas passe sur l'écran "précédent," jusqu'à revenir
-à l'écran de programmation. Molette haut fait la même chose mais en parcourant les écrans
-en sens inverse.
-On peut étendre le principe à une programmation multi-prises.
-Une limite est de présenter clairement à l'utilisateur l'effet de son geste. Sur un écran
-classique, on animerait le passage d'un écran à l'autre avec un défilement horizontal.
-L'animation n'est pas une option sur un écran eInk.
-Voir aussi [Bottom sheets](https://zeroheight.com/956ff055a/p/62f39e-bottom-sheets) dans MMD.
-
-**Essai :** humain
-
-**Critère de satisfaction :** l'affichage en "fiches" séparées que l'on parcourt à la molette
-est compatible avec le modèle mental de l'utilisateur. La manipulation spatiale est compréhensible
-sans animation.

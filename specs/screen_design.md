@@ -7,12 +7,12 @@ l'écran remplit les besoins de [ux.md](ux.md). Les mesures sont en pixels, pour
 Le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/) montre ce dessin. Chaque
 règle vient d'un essai ou d'une discussion : on peut la changer, avec une meilleure raison.
 
-![L'écran au repos, puis réveillé, le réglage d'une heure et le message qui le confirme](images/screen.png)
+![L'écran au repos, puis réveillé, le réglage d'une heure et l'annonce d'un effet immédiat](images/screen.png)
 
 ## Principes
 
-- **Du papier et de l'encre.** On souligne, on remplit. Ni gris, ni ombre, ni couleur, ni
-  animation : l'écran eInk les rend mal, et ces signes s'en passent.
+- **Du papier et de l'encre.** On souligne, on remplit. Ni ombre, ni couleur, ni
+  animation : l'écran eInk les rend mal, et ces signes s'en passent. Le gris ne sert qu'à un bouton sans effet.
 - **Un seul thème, le cercle.** Les noms des plages suivent l'anneau. L'anneau, les petits anneaux du semainier et
   le cadran de réglage suivent la même logique : le matin à l'intérieur, l'après-midi à l'extérieur. On ne
   l'apprend qu'une fois.
@@ -21,7 +21,7 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
   leur nom et leurs heures.
 - **Des signes légers.** Un trait a l'épaisseur de celui de l'anneau. Plus épais, il alourdit tout l'écran.
 - **L'état reste, l'action disparaît.** En veille profonde, le toucher ne répond pas. Seuls les signes d'état restent
-  affichés (`AFF-05`). C'est aussi vrai des plages quand la [prise est inaccessible](#quand-il-propose-dagir). Au réveil, les signes d'action reviennent avec l'heure : on voit que l'écran répond.
+  affichés (`AFF-05`). C'est aussi vrai des plages quand la [prise est inaccessible](#un-problème-à-signaler). Au réveil, les signes d'action reviennent avec l'heure : on voit que l'écran répond.
 - **Rien que l'utile.** Les heures d'une plage ne s'affichent que si elle est choisie.
 - **En portrait seulement.** L'écran ne tourne pas. Ce sens va bien avec la forme du boîtier.
 - **Beaucoup de blanc,** surtout autour du logo.
@@ -33,11 +33,12 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 | Trait fin du côté de l'anneau, nom en gras | Nom d'une plage | Plage choisie pour le jour affiché | Reste |
 | Souligné de points | Heures d'une plage | Une heure qui se règle au toucher | Disparaît |
 | Souligné d'un trait | Semainier | Le jour affiché | Reste |
-| Mot en gras dans un cadre arrondi | Bandeau | Une action, comme « Réessayer » ou « Annuler » | Disparaît |
+| Mot en gras dans un cadre arrondi | Bandeau, feuille | Une action, comme « Réessayer » ou « Annuler » | Disparaît |
+| Le même, grisé | Feuille | Une action sans effet pour l'instant | Disparaît |
 | Forme pleine | Anneau | Plage choisie | Reste |
 | Forme vide, au bord noir | Anneau | Plage non choisie | Reste |
 | Case noire, chiffres blancs | Cadran, heures d'une plage | La valeur en cours de réglage | Sans objet |
-| Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message | Reste si la prise est inaccessible |
+| Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message ou de la feuille | Reste si la prise est inaccessible |
 
 ## Les zones
 
@@ -50,7 +51,8 @@ De haut en bas (`AFF-02`) :
 4. **Les plages suivantes,** au-dessous de l'anneau.
 5. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
 
-Le [bandeau de message](#le-bandeau-de-message) recouvre le bas du semainier.
+Le [bandeau de message](#le-bandeau-de-message) recouvre le bas du semainier. La [feuille](#la-feuille) prend le bas de l'écran, et
+l'anneau remonte.
 
 ### Le blanc autour de l'anneau
 
@@ -194,7 +196,7 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
 | Pendant l'envoi | Trois points | « Enregistrement… » |
 | Après relecture | Coche | « Enregistré » |
 | Changement pour un jour que la prise ne contient pas encore | Aucun pendant la temporisation et la relecture, puis la coche | L'heure, puis « La prise répond » |
-| Après « Éteindre » ou « Rallumer » (`AFF-13`), ou un changement qui allume ou éteint la prise (`SAI-11`) | Coche | « Prise éteinte » ou « Prise allumée » |
+| Après « Allumer 1 h », « Éteindre » ou « Rallumer » (`EXE-05`, `AFF-15`), ou un changement qui allume ou éteint la prise (`SAI-11`) | Coche | « Prise éteinte » ou « Prise allumée » |
 
 - La coche dans un disque noir est le signe du bandeau : la prise est là et la communication passe. Elle répond au chat
   assis, dont la prise est débranchée.
@@ -212,7 +214,7 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
 
 ### Un problème
 
-![Prise inaccessible, réveillé puis en veille ; heure non vérifiée, réveillé puis en veille ; batterie faible, réveillé puis en veille ; prise allumée au bouton ; prise inaccessible et batterie faible](images/problem.png)
+![Prise inaccessible, réveillé puis en veille ; heure non vérifiée, réveillé puis en veille ; batterie faible, réveillé puis en veille ; prise allumée à la main ; prise inaccessible et batterie faible](images/problem.png)
 
 Le bandeau porte la cause et l'action. Le centre montre la gravité : le chat de la variante « Problème » remplace l'heure
 quand rien ne peut être programmé, l'heure reste quand on peut continuer.
@@ -296,7 +298,7 @@ Les rayons partent du centre de l'anneau et visent le milieu du texte :
 
 ## Le bandeau de message
 
-Il remplit `AFF-08`, sur le modèle du
+Il remplit `AFF-14`, sur le modèle du
 [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD.
 
 - Il est blanc, avec un trait de 6 pixels au-dessus et 96 pixels de haut en tout. Il recouvre les noms des
@@ -307,49 +309,99 @@ Il remplit `AFF-08`, sur le modèle du
   en a qu'un, et on ne le voit que contrôleur réveillé.
 - Il ne touche jamais le jour caché dessous.
 
-### Après une action
+### Un effet immédiat
 
-- L'icône, dans un disque noir, est une coche pour une confirmation, un point d'exclamation pour un refus.
-- Après un réglage, il donne le résultat, « Tigre : 7:00 à 7:45 », et propose « Annuler ».
-- Si le réglage a déplacé l'autre heure (`SAI-07`), il le dit à la place : « Fin déplacée à 16:00 » ou « Début
-  déplacé à 5:00 ». Il n'y a pas la place pour les deux. L'utilisateur sait quelle plage il règle, et ses
-  deux heures s'affichent près de son nom.
-- Si l'heure n'a pas changé, il n'y a pas de message.
-- « Annuler » défait ce réglage, y compris l'heure qui a bougé avec, puis le bandeau disparaît.
-- Il disparaît après 5 secondes, ou au toucher suivant. Ce toucher garde son effet normal, sauf sur le bandeau
-  lui-même.
-- Choisir une plage n'affiche pas de message : l'effet se voit, et un deuxième appui l'annule.
-- **Si le changement allume ou éteint la prise tout de suite** (`SAI-11`), le bandeau dit « La prise va s'allumer » ou « La
-  prise va s'éteindre », avec « Annuler ». Ce texte remplace les autres et s'affiche aussi quand on choisit une plage :
-  l'anneau ne montre pas cet effet. Il est le même quel que soit le jour affiché.
+- **Si un changement allume ou éteint la prise tout de suite** (`SAI-11`), le bandeau dit « La prise va s'allumer » ou « La
+  prise va s'éteindre », avec un point d'exclamation dans un disque noir et « Annuler ». C'est vrai en choisissant une plage comme en
+  réglant une heure, et quel que soit le jour affiché : l'anneau ne montre pas cet effet.
+- Il reste jusqu'à la [confirmation](#la-confirmation), ou jusqu'au toucher suivant. Ce toucher garde son effet normal, sauf
+  sur le bandeau lui-même.
+- « Annuler » défait le changement, y compris l'heure qui a bougé avec, puis le bandeau disparaît.
+- Feuille ouverte, il n'y a pas de bandeau : la [ligne de la prise](#la-ligne-de-la-prise) porte le même texte.
+- **Tout autre changement n'affiche rien.** L'heure ou le trait de la plage a changé, on le voit. C'est vrai aussi si le réglage a
+  déplacé l'autre heure (`SAI-07`).
 
-### Quand il propose d'agir
+### Un problème à signaler
 
-Quatre situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur.
+Trois situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur.
 
 | Situation | Texte et action | S'ouvre | Se ferme |
 |---|---|---|---|
 | Prise inaccessible (`AFF-04`) | « Prise inaccessible depuis 20:30 », « Réessayer » | Au réveil, ou après un envoi raté | Seulement quand la prise répond |
 | Batterie faible (`AFF-04`) | « Batterie faible, à recharger », sans bouton | Au réveil | En touchant ailleurs, ou une fois la batterie rechargée |
 | Heure non vérifiée (`AFF-04`) | « Heure non vérifiée depuis hier », « Réessayer » | Au réveil | En touchant ailleurs, ou une fois l'heure vérifiée |
-| Prise commandée au bouton (`AFF-13`) | « Prise allumée au bouton », « Éteindre », ou « Prise éteinte au bouton », « Rallumer » | Au réveil | En touchant ailleurs, ou quand l'état n'est plus contraire à la programmation |
 
 - « Au réveil » veut dire par l'utilisateur, à la molette. Un réveil périodique (`EXE-04`) n'ouvre pas de bandeau
   avec une action. Il peut afficher ou retirer « Prise inaccessible depuis 20:30 », sans bouton.
 - Il n'y a pas de délai : il attend un geste, la fin du problème ou la veille.
-- **Ignorer, c'est toucher ailleurs.** L'utilisateur fait ce qu'il était venu faire, et le bandeau disparaît. Avec un seul
-  bouton dans le bandeau, on ne peut pas confondre « ignorer » et « éteindre ». Toucher le bandeau à côté du bouton le
-  ferme aussi. Les points sous les heures rappellent discrètement que le reste de l'écran réagit toujours.
+- **Ignorer, c'est toucher ailleurs.** L'utilisateur fait ce qu'il était venu faire, et le bandeau disparaît.
+  Toucher le bandeau à côté du bouton le ferme aussi. Les points sous les heures rappellent discrètement que le reste de l'écran réagit toujours.
 - Ignoré, il ne revient qu'au réveil suivant, si la situation dure. Rien à l'écran ne permet de le rouvrir.
-- Après « Éteindre » ou « Rallumer », le bandeau montre « Extinction en cours… » ou « Allumage en cours… », puis se
-  ferme sur la [confirmation](#la-confirmation).
 - Après « Réessayer », « Essai en cours… » remplace le texte et le bouton. S'il réussit, le bandeau se ferme, et la
   [confirmation](#la-confirmation) s'affiche s'il s'agit de la prise. S'il échoue, le premier message revient.
-- S'il y a plusieurs situations : la prise inaccessible, puis la prise commandée au bouton, la batterie faible, puis
-  l'heure non vérifiée. Un chauffage allumé demande une réponse tout de suite, et la batterie faible reste affichée en
-  veille. « Non vérifiée » se lit de toute façon au centre.
-- **Prise inaccessible, tout l'écran est bloqué,** sauf « Réessayer ». Les plages ne réagissent plus, et le souligné de
-  points disparaît sous les heures : il inviterait à toucher.
+- S'il y a plusieurs situations : la prise inaccessible, puis la batterie faible, puis l'heure non vérifiée. « Non vérifiée »
+  se lit de toute façon au centre.
+- Si la prise est [commandée à la main](#la-ligne-de-la-prise), la feuille s'ouvre au réveil à la place du bandeau. Un chauffage
+  allumé demande une réponse tout de suite. La petite batterie et « non vérifiée » restent visibles.
+- **Prise inaccessible, tout l'écran est bloqué,** sauf « Réessayer » et la molette, qui ouvre la feuille. Les plages ne réagissent plus,
+  et le souligné de points disparaît sous les heures : il inviterait à toucher.
+
+## La feuille
+
+Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.com/956ff055a/p/62f39e-bottom-sheets) de MMD.
+
+![Après trois changements ; après deux annulations ; prise allumée à la main ; prise inaccessible](images/sheet.png)
+
+- La molette vers le haut l'ouvre, vers le bas la ferme. Ouvrir la feuille ferme un bandeau qu'on peut ignorer.
+- **L'anneau remonte,** pour deux raisons. La feuille est plus haute, donc toutes ses lignes tiennent. Et le mouvement confirme
+  le geste : on pousse la molette vers le haut, et la feuille pousse le contenu de l'écran vers le haut.
+- **Les noms des plages disparaissent,** pour laisser cette place. L'anneau et le jour affiché suffisent à montrer l'effet d'une
+  annulation.
+- **Le semainier passe en haut de la feuille.** Une feuille ordinaire l'aurait caché, alors qu'il montre les autres jours. Toucher
+  un jour l'affiche, comme d'habitude.
+- Dessous, chaque ligne a un texte à gauche et un bouton à droite. Les lignes ne changent jamais de place.
+
+| Ligne | Texte | Bouton |
+|---|---|---|
+| 1 | L'action qui sera annulée | « Annuler » |
+| 2 | L'action qui sera rétablie | « Rétablir » |
+| 3 | [L'état de la prise](#la-ligne-de-la-prise) | « Allumer 1 h », « Éteindre », « Rallumer » ou « Réessayer » |
+| 4, après la v1 | « Saisie sur téléphone » | « QR code » |
+
+### Annuler et rétablir
+
+- Le texte décrit l'action telle qu'elle a été faite : « Vendredi : Objectif choisi », « Jeudi : Tigre retiré » ou
+  « Tigre : 6:00 à 7:45 ». Une heure ne cite pas de jour : elle change tous les jours.
+- Après l'appui, l'écran passe au jour concerné (`SAI-12`) : on voit le résultat avant d'annuler l'action précédente.
+- Sans rien à annuler ou à rétablir, le texte est vide et le bouton grisé. Le gris est un damier de pixels noirs et blancs : il
+  s'affiche aussi en mode rapide.
+
+### La ligne de la prise
+
+| Situation, de la plus prioritaire à la moins prioritaire | Texte | Bouton |
+|---|---|---|
+| Prise inaccessible (`AFF-04`) | « Prise inaccessible », puis « Essai en cours… » | « Réessayer », puis aucun |
+| On vient d'appuyer sur le bouton de cette ligne | « Allumage en cours… » ou « Extinction en cours… » | Aucun |
+| Un changement va agir tout de suite (`SAI-11`) | « La prise va s'allumer » ou « La prise va s'éteindre » | Aucun |
+| Allumée, comme prévu | « Prise allumée » | « Éteindre » |
+| Allumée, contre la programmation (`AFF-15`) | « Prise allumée manuellement » | « Éteindre » |
+| Éteinte, contre la programmation (`AFF-15`) | « Prise éteinte manuellement » | « Rallumer » |
+| Éteinte, comme prévu | « Prise éteinte » | « Allumer 1 h » |
+
+- « Manuellement » couvre le bouton de la prise et le contrôleur. Les distinguer multiplierait les cas.
+- « Rallumer » plutôt que « Rétablir » : ce mot sert déjà à l'annulation, deux lignes plus haut.
+
+### Le QR code
+
+Après la v1. Le bouton remplace les lignes et le semainier par le QR code, avec « Molette vers le bas pour finir ». Il ne
+s'affiche pas d'emblée, voir [design.md](design.md#saisie-des-textes-et-mise-en-service).
+
+| Mesure | Valeur |
+|---|---|
+| Centre de l'anneau | y = 286 |
+| Trait du haut de la feuille | y = 532, 6 d'épaisseur |
+| Centre des petits anneaux | y = 580 |
+| Milieu de la première ligne | y = 690, puis une ligne tous les 74 |
 
 ## Le cadran de réglage
 
@@ -400,6 +452,7 @@ Son comportement :
 | Heure de début, heure de fin | La moitié de cette largeur chacune, 48 de haut |
 | Jour de la semaine | 72 de large, de y = 834 au bas de l'écran |
 | Bouton du bandeau | Toute la hauteur du bandeau, du bord droit de l'écran à 8 à gauche du cadre |
+| Bouton de la feuille | Toute la hauteur de la ligne, soit 74, sur la même largeur |
 
 ## L'envoi à la prise
 
@@ -416,7 +469,7 @@ prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issue
 ## Une plage en cours
 
 Une plage en cours se choisit et se règle comme les autres. Si le changement allume ou éteint la prise tout de suite
-(`SAI-11`), le [bandeau](#après-une-action) l'annonce, puis le [centre](#la-confirmation) le confirme.
+(`SAI-11`), le [bandeau](#un-effet-immédiat) l'annonce, puis le [centre](#la-confirmation) le confirme.
 
 **Écarté :**
 
@@ -432,17 +485,14 @@ La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bou
 
 | Texte | Graisse et taille |
 |---|---|
-| Cause d'un problème et « non vérifiée » au centre, chiffres de l'anneau, jours de la semaine, heures d'une plage, nom au centre du cadran, refus | SemiBold 22 |
-| « Aujourd'hui », confirmation, « Début » et « Fin » au centre du cadran | SemiBold 28 |
-| Bandeau qui propose d'agir | Medium 22 |
-| Bouton du bandeau | Bold 22 |
+| Cause d'un problème et « non vérifiée » au centre, chiffres de l'anneau, jours de la semaine, heures d'une plage, nom au centre du cadran | SemiBold 22 |
+| « Aujourd'hui », confirmation, effet immédiat, « Début » et « Fin » au centre du cadran | SemiBold 28 |
+| Bandeau d'un problème, lignes de la feuille | Medium 22 |
+| Bouton du bandeau ou de la feuille | Bold 22 |
 | Nom d'une plage | Medium 26, ou 24 à cinq plages |
 | Nom d'une plage choisie | Bold, même taille |
 | Jour affiché | Bold 40 |
 | Heure actuelle | DM Sans 74, du maigre au gras |
-
-Un refus est plus petit qu'une confirmation,
-car sa phrase est plus longue.
 
 ## Autres mesures
 
@@ -519,6 +569,11 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 | L'heure par deux aiguilles, autour du logo ou à sa place | Autour du logo, il ne reste que deux traits. À sa place, on ne distingue pas 9:45 de 21:45 |
 | L'heure en Inter gras, ou précédée de « il est » | Se confond avec l'heure d'un réglage, ou ajoute un texte |
 | Un nuage coché, ou des flèches en cercle | Il n'y a pas de nuage. Les flèches feraient une deuxième horloge dans l'anneau |
+| Un bandeau qui confirme chaque réglage d'une heure, avec « Annuler » | Essayé sur le M5Paper, très énervant. On voit déjà l'heure changer, et la feuille permet d'annuler |
+| Un bandeau pour une prise allumée ou éteinte à la main | La feuille réunit déjà tout ce qui commande la prise |
+| Une feuille qui couvre le bas sans déplacer le reste | Elle cache le semainier, donc les autres jours |
+| Une liste des dernières actions, où toucher celle jusqu'à laquelle revenir | Montre tout d'un coup, mais plus chargée, et ressemble à un menu |
+| Un bouton « Réglages » dans la feuille | Les opérations rares demandent de la saisie : le QR code le remplace |
 
 ## À régler
 
@@ -533,8 +588,6 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
   « Heure non vérifiée » ne convient pas.
 - **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
   bouton n'a rien fait.
-- **Annuler plusieurs actions** (`SAI-04`). Le bandeau n'annule que le dernier réglage d'une heure. Prévu dans
-  [#19](https://github.com/psol/chaudavant/issues/19).
 - **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières
   minutes de la journée et les 5 dernières.
 - **Un nom long :** au-delà d'environ 190 pixels, ou 155 à cinq plages, il touche le nom voisin.

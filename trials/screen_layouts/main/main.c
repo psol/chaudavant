@@ -19,9 +19,8 @@
 
 // Réglages.
 #define CLEAN_DELAY_US 600000     // Repos avant d'effacer les traces.
-#define MESSAGE_US 5000000
 #define SENDING_US 4000000        // Durée simulée d'un envoi à la prise.
-#define TRYING_US 3000000         // Durée simulée d'une action du bandeau.
+#define TRYING_US 3000000         // Durée simulée d'une action.
 #define FAILED_TRIES 1            // « Réessayer » échoue d'abord, pour voir les deux résultats.
 #define CONFIRM_US 10000000      // Durée de la confirmation (AFF-12).
 #define SLEEP_US 120000000        // Sans action, repos simulé : jour prévu (AFF-11) et logo (AFF-05).
@@ -68,14 +67,18 @@ static const struct {
     {&view.trial.battery, {82, LOW_BATTERY}, 2, false},
 };
 
-static plan_t undo[UNDO_COUNT];
+// Pile d'annulation. Avant `done`, chaque entrée garde le plan d'avant l'action ; après, celui à rétablir.
+static struct {
+    plan_t plan;
+    int day, slot;  // `day` vaut -1 pour une heure, qui change tous les jours.
+    char text[64];
+} history[UNDO_COUNT];
+static int history_count, history_done;
 static bool failed;          // L'écran ne répond plus.
 static bool needs_clean;
 static int64_t touched_us;   // Dernière action de l'utilisateur.
-static int64_t message_us;
 static int64_t confirm_us;
-static int64_t trying_us;    // Début de l'action du bandeau.
-static notice_t tried;       // Ce que l'action en cours doit résoudre, même si le bandeau est fermé.
+static int64_t trying_us;    // Début de l'action en cours.
 static int failed_tries;
 
 // Mesures, pour savoir si une lenteur vient du tactile ou du dessin.
@@ -130,31 +133,51 @@ static void redraw_all(void)
 
 // Plages et prise ------------------------------------------------------------------------
 
-// Vrai si la programmation contenue dans la prise l'allume en ce moment.
-static bool plug_should_be_on(void)
+// Vrai si l'état prévu en ce moment n'est plus celui que la prise exécute (SAI-11).
+static bool output_changes(void)
 {
-    for (int slot = 0; slot < view.applied.count; slot++) {
-        if (plan_is_running(&view.applied, slot, view.trial.clock)) {
-            return true;
-        }
-    }
-    return false;
+    return view_planned_on(&view, &view.plan) != view_planned_on(&view, &view.applied);
 }
 
-// Une situation à la fois, la plus importante d'abord. Le bouton de la prise ne compte que s'il contredit la
-// programmation en ce moment, quel que soit le jour affiché (AFF-13).
+// Une situation à la fois, la plus importante d'abord.
 static notice_t find_notice(void)
 {
     if (view.trial.plug == PLUG_UNREACHABLE) {
         return NOTICE_PLUG;
     }
-    if (view.trial.plug == PLUG_SWITCHED && view.plug_on != plug_should_be_on()) {
-        return NOTICE_BUTTON;
-    }
     if (view.trial.battery <= LOW_BATTERY) {
         return NOTICE_BATTERY;
     }
     return view.trial.time_checked ? NOTICE_NONE : NOTICE_TIME;
+}
+
+// Au réveil, une prise allumée ou éteinte à la main ouvre la feuille (AFF-15), même si le jour affiché est un
+// autre. Un problème s'affiche dans le bandeau.
+static void wake(void)
+{
+    view.notice = find_notice();
+    view.sheet_code = false;
+    view.sheet_open = view.trial.plug != PLUG_UNREACHABLE &&
+                      view.plug_on != view_planned_on(&view, &view.applied);
+}
+
+static void refresh_history(void)
+{
+    snprintf(view.undo_text, sizeof(view.undo_text), "%s",
+             history_done ? history[history_done - 1].text : "");
+    snprintf(view.redo_text, sizeof(view.redo_text), "%s",
+             history_done < history_count ? history[history_done].text : "");
+}
+
+static void clear_history(void)
+{
+    history_count = history_done = 0;
+    refresh_history();
+}
+
+static void simulate_plug(void)
+{
+    view.plug_on = view_planned_on(&view, &view.applied) != (view.trial.plug == PLUG_SWITCHED);
 }
 
 static void restart_trial(void)
@@ -167,15 +190,15 @@ static void restart_trial(void)
     plan.active[1] = 1 << 0 | 1 << 1;
     plan.active[6] = 1 << 2;
     view.plan = view.applied = plan;
-    view.undo_count = 0;
+    clear_history();
     view.slot = 0;
     view.day = plan_shown_day(&plan, view.trial.clock);
     view.confirm = CONFIRM_NONE;
     view.message[0] = 0;
     view.sync = view.trial.plug == PLUG_UNREACHABLE ? SYNC_FAILED : SYNC_DONE;
-    view.plug_on = !plug_should_be_on();
-    view.trying = false;
-    view.notice = find_notice();
+    view.trying = TRY_NONE;
+    simulate_plug();
+    wake();
 }
 
 // Vrai si la prise contient déjà ce que les choix demandent.
@@ -196,67 +219,75 @@ static void start_sync(void)
         return;
     }
     sync_us = esp_timer_get_time();
-    view.only_reads = plug_is_current();
+    view.only_reads = plug_is_current() && !output_changes();
     if (view.only_reads) {
         view.applied = view.plan;
     }
     view.sync = view.trial.delay_s ? SYNC_WAITING : SYNC_SENDING;
 }
 
-static void change_plan(const plan_t *plan)
+// Le bandeau n'annonce que ce qui allume ou éteint la prise tout de suite. Le reste se voit à l'écran.
+static void replace_plan(const plan_t *plan)
 {
-    if (view.undo_count == UNDO_COUNT) {
-        memmove(undo, undo + 1, sizeof(undo) - sizeof(undo[0]));
-        view.undo_count--;
-    }
-    undo[view.undo_count++] = view.plan;
+    bool before = view_planned_on(&view, &view.plan), after = view_planned_on(&view, plan);
     view.plan = *plan;
+    view.message[0] = 0;
+    if (after != before && after != view.plug_on) {
+        snprintf(view.message, sizeof(view.message), "La prise va s'%s", after ? "allumer" : "éteindre");
+        printf("ANNOUNCED %s\n", after ? "on" : "off");
+    }
     start_sync();
 }
 
-static void show_message(const char *text, bool can_undo)
+// Un nouveau changement efface ce qui pouvait être rétabli.
+static void change_plan(const plan_t *plan, int day, int slot, const char *text)
 {
-    view.can_undo = can_undo;
-    snprintf(view.message, sizeof(view.message), "%s", text);
-    message_us = esp_timer_get_time();
-}
-
-// Cet essai refuse de modifier une plage que la prise exécute. Le produit l'accepte (SAI-11).
-// Si l'on n'agit qu'à partir de demain, la modifier ne touche pas la journée en cours.
-static bool refuse_running(int slot)
-{
-    char text[96], time[16];
-    if (!view.trial.today || !plan_is_running(&view.applied, slot, view.trial.clock)) {
-        return false;
+    if (history_done == UNDO_COUNT) {
+        memmove(history, history + 1, sizeof(history) - sizeof(history[0]));
+        history_done--;
     }
-    view_format_time(time, sizeof(time), view.applied.slots[slot].end);
-    snprintf(text, sizeof(text), "%s est en cours jusqu'à %s.", slot_names[slot], time);
-    show_message(text, false);
-    printf("REFUSED %s is running\n", slot_names[slot]);
-    return true;
+    history[history_done].plan = view.plan;
+    history[history_done].day = day;
+    history[history_done].slot = slot;
+    snprintf(history[history_done].text, sizeof(history[0].text), "%s", text);
+    history_count = ++history_done;
+    refresh_history();
+    replace_plan(plan);
 }
 
 static void toggle(int day, int slot)
 {
+    char text[64];
     plan_t plan = view.plan;
     bool active = !plan_is_active(&plan, day, slot);
     view.slot = slot;
-    if (day == 0 && !active && refuse_running(slot)) {
-        return;
-    }
     plan.active[day] ^= 1 << slot;
-    change_plan(&plan);
+    snprintf(text, sizeof(text), "%s : %s %s", day_names[day], slot_names[slot], active ? "choisi" : "retiré");
+    change_plan(&plan, day, slot, text);
     printf("TOGGLE day %d %s %s\n", day, slot_names[slot], active ? "on" : "off");
 }
 
-static void undo_last(void)
+// Annule ou rétablit une action, et montre le jour où son effet se voit.
+static void step_history(bool back)
 {
-    if (!view.undo_count) {
+    if (back ? !history_done : history_done == history_count) {
         return;
     }
-    view.plan = undo[--view.undo_count];
-    start_sync();
-    printf("UNDO\n");
+    int entry = back ? --history_done : history_done++;
+    plan_t plan = history[entry].plan;
+    history[entry].plan = view.plan;
+    int day = history[entry].day, slot = history[entry].slot;
+    if (day < 0) {
+        // Une heure change tous les jours : on reste sur le jour affiché si la plage y est choisie.
+        day = view.day;
+        for (int i = 0; i < DAY_COUNT && !plan_is_active(&plan, day, slot); i++) {
+            day = plan_is_active(&plan, i, slot) ? i : day;
+        }
+    }
+    view.day = day;
+    refresh_history();
+    replace_plan(&plan);
+    printf("%s %s\n", back ? "UNDO" : "REDO", history[entry].text);
 }
 
 // Réglage d'une heure --------------------------------------------------------------------
@@ -404,19 +435,11 @@ static void finish_edit(int value)
     if (span.start == old.start && span.end == old.end) {
         return;
     }
-    change_plan(&plan);
-    char text[96], from[16], to[16];
+    char text[64], from[16], to[16];
     view_format_time(from, sizeof(from), span.start);
     view_format_time(to, sizeof(to), span.end);
-    // Si le réglage a poussé l'autre heure, le message le dit (SAI-07).
-    if (view.editing_end && span.start != old.start) {
-        snprintf(text, sizeof(text), "Début déplacé à %s", from);
-    } else if (!view.editing_end && span.end != old.end) {
-        snprintf(text, sizeof(text), "Fin déplacée à %s", to);
-    } else {
-        snprintf(text, sizeof(text), "%s : %s à %s", slot_names[view.slot], from, to);
-    }
-    show_message(text, true);
+    snprintf(text, sizeof(text), "%s : %s à %s", slot_names[view.slot], from, to);
+    change_plan(&plan, -1, view.slot, text);
 }
 
 // Rend vrai si un autre toucher a mis fin au réglage : `sample` le contient.
@@ -425,10 +448,6 @@ static bool edit_time(const target_t *target, touch_sample_t *sample)
     static stroke_t stroke;
     int64_t start = sample->at_us;
     view.slot = target->slot;
-    if (refuse_running(target->slot)) {
-        redraw();
-        return false;
-    }
     span_t span = view.plan.slots[target->slot];
     view.editing = true;
     view.confirm = CONFIRM_NONE;
@@ -479,10 +498,10 @@ static void log_page(void)
 static void close_menu(void)
 {
     view.in_menu = false;
-    view.trying = false;
+    view.trying = TRY_NONE;
     failed_tries = 0;
-    view.plug_on = !plug_should_be_on();
-    view.notice = find_notice();
+    simulate_plug();
+    wake();
     if (view.trial.plug == PLUG_UNREACHABLE) {
         view.sync = SYNC_FAILED;
         view.confirm = CONFIRM_NONE;
@@ -505,45 +524,53 @@ static void confirm(confirm_t what)
     confirm_us = esp_timer_get_time();
 }
 
-static void start_action(void)
+static void start_action(try_t action)
 {
-    view.trying = true;
+    if (view.trying) {
+        return;
+    }
+    view.trying = action;
     view.confirm = CONFIRM_NONE;
-    tried = view.notice;
     trying_us = esp_timer_get_time();
-    printf("TRY %d\n", tried);
+    printf("TRY %d\n", action);
 }
 
-// Fin simulée de l'action du bandeau.
+// Fin simulée de l'action.
 static void finish_action(void)
 {
-    view.trying = false;
-    if (tried != NOTICE_BUTTON && failed_tries++ < FAILED_TRIES) {
+    try_t tried = view.trying;
+    view.trying = TRY_NONE;
+    if (tried == TRY_SWITCH) {
+        view.plug_on = !view.plug_on;
+        view.trial.plug = PLUG_ANSWERS;
+        printf("SWITCHED %s\n", view.plug_on ? "on" : "off");
+        confirm(view.plug_on ? CONFIRM_ON : CONFIRM_OFF);
+        return;
+    }
+    if (failed_tries++ < FAILED_TRIES) {
         printf("TRY failed\n");
         redraw();
         return;
     }
     failed_tries = 0;
     printf("TRY done\n");
-    if (tried == NOTICE_TIME) {
+    if (tried == TRY_TIME) {
         view.trial.time_checked = 1;
     } else {
         view.trial.plug = PLUG_ANSWERS;
     }
     // Un bandeau que l'utilisateur a fermé ne revient pas de lui-même.
     view.notice = view.notice ? find_notice() : NOTICE_NONE;
-    if (tried == NOTICE_PLUG) {
-        view.sync = SYNC_DONE;
-        if (!plug_is_current()) {
-            start_sync();
-            redraw();
-        } else {
-            confirm(CONFIRM_ANSWERS);
-        }
-    } else if (tried == NOTICE_BUTTON) {
-        confirm(view.plug_on ? CONFIRM_OFF : CONFIRM_ON);
-    } else {
+    if (tried == TRY_TIME) {
         redraw();
+        return;
+    }
+    view.sync = SYNC_DONE;
+    if (!plug_is_current() || output_changes()) {
+        start_sync();
+        redraw();
+    } else {
+        confirm(CONFIRM_ANSWERS);
     }
 }
 
@@ -557,7 +584,7 @@ static void handle_touch(touch_sample_t *sample)
     }
     target_t target = view_find_target(sample->x, sample->y);
     // Ignorer une situation, c'est toucher ailleurs que son bouton. Sauf si la prise est inaccessible.
-    bool ignores = view.notice && view.notice != NOTICE_PLUG && target.kind != TARGET_ACT && !view.in_menu;
+    bool ignores = view.notice && view.notice != NOTICE_PLUG && target.kind != TARGET_RETRY && !view.in_menu;
     bool needs_redraw = view.message[0] || ignores;
     view.message[0] = 0;
     if (ignores) {
@@ -589,11 +616,20 @@ static void handle_touch(touch_sample_t *sample)
         redraw();
         break;
     case TARGET_UNDO:
-        undo_last();
+    case TARGET_REDO:
+        step_history(target.kind == TARGET_UNDO);
         redraw();
         break;
-    case TARGET_ACT:
-        start_action();
+    case TARGET_RETRY:
+        start_action(view.sync == SYNC_FAILED ? TRY_PLUG : TRY_TIME);
+        redraw();
+        break;
+    case TARGET_SWITCH:
+        start_action(TRY_SWITCH);
+        redraw();
+        break;
+    case TARGET_CODE:
+        view.sheet_code = true;
         redraw();
         break;
     case TARGET_DAY:
@@ -652,7 +688,7 @@ static void handle_wheel(int pin)
     if (view.asleep) {
         // Comme sur le vrai contrôleur, la molette réveille d'abord.
         view.asleep = false;
-        view.notice = find_notice();
+        wake();
         redraw();
         return;
     }
@@ -663,6 +699,16 @@ static void handle_wheel(int pin)
             view.in_menu = true;
             redraw_all();
         }
+    } else if (!view.in_menu && view.sheet_open != (pin == PIN_WHEEL_UP)) {
+        // Vers le haut ouvre la feuille, vers le bas la ferme. Répéter le même geste ne fait rien.
+        view.sheet_open = pin == PIN_WHEEL_UP;
+        view.sheet_code = false;
+        view.message[0] = 0;
+        if (view.notice != NOTICE_PLUG) {
+            view.notice = NOTICE_NONE;
+        }
+        printf("SHEET %s\n", view.sheet_open ? "open" : "closed");
+        redraw();
     }
 }
 
@@ -681,10 +727,14 @@ static void tick(int64_t now)
             redraw();
         }
     } else if (view.sync == SYNC_SENDING && now - sync_us >= SENDING_US) {
+        // On ne commande la prise que si l'état prévu change (SAI-11).
+        bool on = view_planned_on(&view, &view.plan), switches = output_changes() && on != view.plug_on;
+        view.plug_on = switches ? on : view.plug_on;
         view.applied = view.plan;
         view.sync = SYNC_DONE;
+        view.message[0] = 0;
         printf("%s\n", view.only_reads ? "READ" : "SENT");
-        confirm(view.only_reads ? CONFIRM_ANSWERS : CONFIRM_SAVED);
+        confirm(switches ? on ? CONFIRM_ON : CONFIRM_OFF : view.only_reads ? CONFIRM_ANSWERS : CONFIRM_SAVED);
     }
     if (view.trying && now - trying_us >= TRYING_US) {
         finish_action();
@@ -699,11 +749,9 @@ static void tick(int64_t now)
         view.asleep = true;
         view.notice = NOTICE_NONE;
         view.confirm = CONFIRM_NONE;
+        view.sheet_open = view.sheet_code = false;
+        clear_history();
         printf("ASLEEP\n");
-        redraw();
-    }
-    if (view.message[0] && now - message_us >= MESSAGE_US) {
-        view.message[0] = 0;
         redraw();
     }
 }

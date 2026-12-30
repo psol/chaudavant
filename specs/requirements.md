@@ -84,8 +84,7 @@ Une plage a un nom et un seul intervalle d'allumage, compris dans une journée.
 - Ces règles portent sur la plage enregistrée. Pendant la saisie, ce n'est pas une erreur à signaler :
   l'écran déplace les heures pour les respecter, voir `SAI-07` dans [ux.md](ux.md). La durée minimale est
   dans `SAI-08`.
-- En v1, les noms sont fixés dans le firmware. Les modifier depuis le contrôleur demande la saisie
-  depuis un navigateur, voir [Après la v1](#après-la-v1).
+- Le nom se saisit comme le réseau WiFi, voir [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 ### PLG-02 Plusieurs plages le même jour
 
@@ -135,6 +134,24 @@ batterie vide et à une mise à jour du firmware.
 3. une mise à jour du firmware.
 
 **Vérification :** banc.
+
+### PLG-06 Ajout et retrait d'une plage
+
+L'utilisateur peut ajouter une plage, la renommer ou la retirer.
+
+**Justification :** les besoins changent avec les saisons et les appareils.
+
+**Critère de satisfaction :**
+
+1. On peut avoir jusqu'à cinq plages (`REP-01`). Une sixième est refusée, et les autres ne changent pas.
+2. Une plage ajoutée n'est active aucun jour.
+3. Une plage retirée disparaît de tous les jours.
+4. Renommer une plage ne change ni ses heures, ni les jours où elle est active.
+
+**Vérification :** hôte.
+
+**Note :** c'est une opération rare. Elle ne se fait pas à l'écran, voir
+[design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 ### EXE-01 Exécution sans le contrôleur
 
@@ -196,6 +213,25 @@ tâches économise la batterie, et le délai se règle à un seul endroit.
 
 **Vérification :** banc.
 
+### EXE-05 Commande manuelle
+
+L'utilisateur peut allumer la prise pendant une heure, ou l'éteindre, depuis le contrôleur. La programmation ne change pas.
+
+**Justification :** un besoin imprévu ne mérite pas de modifier une plage. Limiter l'allumage à une heure évite de laisser un
+chauffage allumé par oubli.
+
+**Critère de satisfaction :**
+
+1. Allumée ainsi à 13:00, la prise s'éteint à 14:00, même si le contrôleur est éteint entre-temps.
+2. Si une plage commence à 13:30 et finit à 15:00, la prise reste allumée jusqu'à 15:00.
+3. Éteinte pendant une plage, la prise le reste jusqu'à la plage suivante. Elle peut aussi être éteinte pendant l'heure
+   d'allumage manuel.
+4. Éteinte pendant une plage puis rallumée, elle s'éteint à la fin de cette plage.
+
+**Vérification :** banc.
+
+**Note :** la durée d'une heure est à confirmer à l'usage. L'affichage est décrit dans `AFF-15`.
+
 ### HOR-01 Horloges à l'heure
 
 Le contrôleur et la prise restent à l'heure sans intervention de l'utilisateur.
@@ -242,7 +278,8 @@ pas non plus dépendre d'une application que son éditeur peut retirer.
 
 **Vérification :** humain, une fois par procédure.
 
-**Note :** une mise à jour du firmware de la prise peut passer par un navigateur, voir `SRV-03`.
+**Note :** la mise en service et une mise à jour du firmware de la prise peuvent demander un ordinateur ou un navigateur, voir
+`SRV-04`.
 
 ### SRV-02 Remplacement de la prise
 
@@ -257,10 +294,10 @@ La même procédure sert à remplacer la prise.
 
 **Vérification :** banc.
 
-### SRV-03 Écran de mise en service
+### SRV-04 Mode de mise en service
 
-Depuis l'écran de mise en service, l'utilisateur peut mettre en service une prise, activer
-temporairement le WiFi de la prise puis le couper.
+Dans un mode dédié du contrôleur, l'utilisateur peut mettre en service une prise, activer temporairement le WiFi de la prise
+puis le couper.
 
 **Justification :** les opérations rares sur la prise sont réunies au même endroit, hors de l'usage
 quotidien. Les plus complexes, comme la mise à jour de son firmware, se font par le WiFi. Le risque
@@ -268,15 +305,17 @@ vient d'un accès ouvert en permanence, pas d'un accès de quelques minutes.
 
 **Critère de satisfaction :**
 
-1. L'écran indique qu'on est dans le mode de mise en service, et l'étape en cours.
+1. L'utilisateur voit l'étape en cours, puis si la mise en service a réussi ou échoué.
 2. À la fin de la mise en service, la prise est à l'heure, le contrôleur la pilote et `SEC-01` est
    respecté.
-3. Le WiFi s'active depuis cet écran, qui indique qu'il est actif.
+3. Le WiFi de la prise s'active dans ce mode, qui indique qu'il est actif.
 4. La programmation continue de s'exécuter pendant que le WiFi est actif.
 5. Le WiFi se coupe à la demande, ou de lui-même après 30 minutes au plus.
 6. Une fois le WiFi coupé, le contrôleur pilote de nouveau la prise et `SEC-01` est respecté.
 
 **Vérification :** humain pour le premier point, banc pour les autres.
+
+**Note :** l'accès à ce mode est dans [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 ### SEC-01 Prise absente du réseau WiFi
 
@@ -293,7 +332,7 @@ point d'attaque permanent. Son propre point d'accès serait à portée des voisi
 
 **Vérification :** banc.
 
-**Note :** le WiFi peut être activé quelques minutes pour une opération précise, voir `SRV-03`.
+**Note :** le WiFi peut être activé quelques minutes pour une opération précise, voir `SRV-04`.
 
 ### SEC-02 Pas de connexion entrante
 
@@ -381,10 +420,6 @@ Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
 - **Campagne de fiabilité.** Sept jours d'essais sur le banc, avec des pannes provoquées. Elle
   décide si le contrôleur peut corriger la prise lui-même, voir
   [design.md](design.md#contrôle-de-la-prise).
-- **Commande manuelle.** Un bouton allume ou éteint la prise. L'allumage suspend les plages
-  jusqu'à l'extinction manuelle, même plusieurs jours. Éteindre pendant une plage n'annule
-  que celle-ci. La façon de le proposer reste à essayer : « 1 heure », « jusqu'à
-  l'extinction ». La v1 permet seulement de corriger un appui sur le bouton de la prise (`AFF-13`).
 - **Préchauffage.** Pour un chauffage : quelques minutes avant l'heure, si la pièce est trop
   froide, l'allumage est avancé.
 - **Lever et coucher du soleil.** Pour un éclairage : l'extinction du matin et l'allumage du
@@ -393,13 +428,13 @@ Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
   précédentes.
 - **Allumage anticipé.** Le contrôleur avance un allumage en réponse à un capteur ou à un autre
   événement extérieur. Le préchauffage en est un exemple.
-- **Saisie depuis un navigateur.** Le contrôleur ouvre un réseau WiFi et affiche un QR code,
-  pour coller un mot de passe ou nommer une plage.
+- **Saisie depuis un navigateur.** Le contrôleur ouvre un réseau WiFi et affiche un QR code, depuis la feuille (`AFF-16`).
+  Elle remplace la console USB. Ce qu'elle permet est listé dans
+  [design.md](design.md#saisie-des-textes-et-mise-en-service).
 - **Télécommande de l'appareil.** Un émetteur infrarouge ou 433 MHz (M5Stack U002, U114) donne
   des ordres à l'appareil une fois la prise allumée.
-- **Multi-prises** Le contrôleur peut contrôler plusieurs prises. Une piste d'interaction,
-  à valider : chaque prise s'affiche sur un écran. La molette permet de passer d'un écran
-  à l'autre (`HYP-13`).
+- **Multi-prises.** Le contrôleur peut contrôler plusieurs prises. L'interaction reste à trouver : la molette sert maintenant à
+  la feuille (`AFF-16`).
 
 ## Hors périmètre
 

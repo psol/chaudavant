@@ -17,10 +17,15 @@ stored calibration, and the gestures of `time_controls`.
   the ring; and words in a grid. A chosen name
   has a line as thick as the ring.
 - **Week:** one small ring per day. Touch a day to show it.
-- **Message:** a band at the bottom confirms a new time for 5 seconds and offers to undo it (`AFF-08`). On waking, it
-  also offers an action: retry when the plug or the time server does not answer (`AFF-04`), or switch the plug when its
-  own button contradicts the schedule (`AFF-13`). It also warns of a low battery, with no action. Touch anywhere else to ignore it. An unreachable plug cannot be
-  ignored, and blocks the screen.
+- **Message:** a band at the bottom appears only when something matters. It announces a change that switches the plug
+  at once, with "Annuler" (`SAI-11`), until the change is sent. On waking, it tells about a problem: plug or time server that does
+  not answer, with a retry (`AFF-04`), or low battery. Touch anywhere else to ignore it. An unreachable plug cannot be
+  ignored, and blocks the screen. Other changes show no message.
+- **Sheet:** turn the wheel up to open it, down to close it. The ring moves up and the slot names give way. It
+  undoes and redoes one action at a time, and says which one. The shown day follows the action. A new change clears what could be redone,
+  and rest clears everything. The sheet also switches the plug, and shows a QR code. On waking, it opens by itself if the plug was
+  switched by hand, against the schedule (`AFF-15`).
+- **Greyed buttons:** the screen stays in pure black and white. A checkerboard of white pixels makes the grey.
 - **Signs:** at rest, the signs of an action disappear, such as the dots under the times. Those of a state stay
   (`AFF-05`).
 
@@ -33,9 +38,9 @@ Press the wheel to open the settings.
 | Time control | Three-ring dial, or Curve Dial |
 | First slots | Apart, or overlapping at the same angle, morning and evening |
 | Delay before sending | None, 5, 10 or 20 s (`SAI-03`) |
-| Act on today | Yes (`SAI-09`) or no. With yes, this trial refuses to change a running slot. The product will not (`SAI-11`) |
+| Act on today | Yes (`SAI-09`) or no. |
 | Simulated time | 20:30, 7:30 (a slot is running), 8:00 (it has just ended) or 10:00. The clock does not move |
-| Plug | Answers, unreachable (`AFF-04`), or switched with its button, against the schedule (`AFF-13`) |
+| Plug | Answers, unreachable (`AFF-04`), or switched by hand, against the schedule (`AFF-15`) |
 | Controller time | Checked, or not checked for 24 hours (`AFF-04`) |
 | Battery | 82 %, or 10 %, which counts as low (`NRJ-02`). The real battery is not measured |
 
@@ -43,7 +48,11 @@ The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day 
 sent, only confirmed. Changing the number of slots, the first slots, today or the time restarts the trial. Settings
 are lost when the controller restarts.
 
-Leaving the settings counts as waking the controller: the band opens if there is something to say. The first retry
+In the product, pressing the wheel would put the controller to rest. Here, it opens the settings. "Allumer 1 h" switches
+the simulated plug on, but the hour never ends, since the clock does not move. The QR code leads to the project site: there is no
+web server yet.
+
+Leaving the settings counts as waking the controller: the band or the sheet opens if there is something to say. The first retry
 fails and the second succeeds, to show both.
 
 After a change, the plug symbol shows three dots with "Modifié", then "Enregistrement…", then a check mark with
