@@ -342,9 +342,8 @@ Trois situations. Il n'y a pas d'icône : le texte et le bouton prennent toute l
   [confirmation](#la-confirmation) s'affiche s'il s'agit de la prise. S'il échoue, le premier message revient.
 - S'il y a plusieurs situations : la prise inaccessible, puis la batterie faible, puis l'heure non vérifiée. « Non vérifiée »
   se lit de toute façon au centre.
-- Si la prise est [commandée à la main](#la-ligne-de-la-prise), la feuille s'ouvre au réveil à la place du bandeau. Un chauffage
-  allumé demande une réponse tout de suite. La petite batterie et « non vérifiée » restent visibles.
-- **Prise inaccessible, tout l'écran est bloqué,** sauf « Réessayer » et la molette, qui ouvre la feuille. Les plages ne réagissent plus,
+- **Prise inaccessible, l'écran est bloqué,** sauf ce qui permet de se connecter à une prise (`AFF-04`) : « Réessayer », la molette
+  pour ouvrir la feuille et, après la v1, « QR code » pour en mettre une autre en service. Les plages ne réagissent plus,
   et le souligné de points disparaît sous les heures : il inviterait à toucher.
 
 ## La feuille

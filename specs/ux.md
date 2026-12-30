@@ -138,21 +138,27 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
    pas l'heure.
 6. Contrôleur réveillé, un appui sur « Réessayer » relance la communication. L'écran montre que l'essai est en cours,
    puis son résultat.
-7. Prise inaccessible, le message ne peut pas être fermé, et seul « Réessayer » réagit au toucher. On ne peut ni choisir
-   ni régler une plage. La molette ouvre quand même la feuille : sans elle, on ne pourrait pas remplacer une prise en panne
-   (`SRV-02`). On ne peut alors ni annuler, ni rétablir, ni allumer ou éteindre. Un choix fait juste avant est gardé, et envoyé quand la prise répond.
+7. Prise inaccessible, le message ne peut pas être fermé. On ne peut ni choisir ni régler une plage, ni annuler, ni rétablir, ni
+   allumer ou éteindre la prise. Les actions qui peuvent résoudre le problème restent accessibles : « Réessayer », la molette pour
+   ouvrir la feuille et, après la v1, « QR code » pour remplacer une prise en panne (`SRV-02`). Un choix fait juste avant est
+   gardé, et envoyé quand la prise répond.
 8. Heure non vérifiée, l'utilisateur peut ignorer le message et programmer la prise. Au réveil suivant par
    l'utilisateur, l'écran propose de nouveau de réessayer.
 9. Si la batterie du contrôleur est faible (`NRJ-02`), l'écran l'indique et demande de la recharger. L'utilisateur peut
    ignorer le message et programmer la prise. Le message revient à chaque réveil par l'utilisateur.
 10. En veille, la batterie faible reste affichée, même si la prise est inaccessible en même temps.
+11. Au réveil par l'utilisateur, tout problème passe avant une prise commandée à la main : son message s'affiche, et la feuille ne
+    s'ouvre pas seule (`AFF-15`).
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
 **Notes :**
 
-- **Bloquant :** la prise est inaccessible, donc rien ne peut être programmé. **Non bloquant :** l'heure n'est pas
-  vérifiée, ou la batterie est faible. On peut encore programmer la prise, et cela reste la priorité.
+- **Bloquant :** la prise est inaccessible, donc rien ne peut être programmé. Les actions qui peuvent résoudre le problème
+  restent accessibles, comme réessayer ou mettre en service une autre prise. En cas de doute sur l'utilité d'une action pour
+  débloquer, il vaut mieux la rendre accessible.
+- **Non bloquant :** l'heure n'est pas vérifiée, ou la batterie est faible. On peut encore programmer la prise, et cela reste la
+  priorité.
 - La batterie faible n'a pas de bouton : la seule réponse est de brancher le contrôleur.
 - Elle mérite le chat « Problème » : si l'utilisateur ne réagit pas, le contrôleur s'arrête et la prise n'est plus
   programmée.
@@ -177,7 +183,7 @@ fait croire à une panne.
 1. En veille profonde, l'heure actuelle n'est plus affichée.
 2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus. L'alerte de batterie faible reste (`AFF-04`).
 3. En veille profonde, aucun signe d'action n'est affiché : ni bouton, ni souligné de points sous les heures. De même,
-   prise inaccessible, seul « Réessayer » est affiché (`AFF-04`).
+   prise inaccessible et feuille fermée, seul « Réessayer » est affiché (`AFF-04`).
 4. Les signes d'état restent, comme le trait et le gras d'une plage choisie ou le trait sous le jour affiché.
 
 **Vérification :** hôte.
@@ -265,8 +271,13 @@ ne programme demain qu'une fois la programmation du jour exécutée.
 4. L'utilisateur peut afficher un autre jour. Ce jour reste affiché jusqu'à la veille profonde, puis l'écran
    revient au jour prévu ci-dessus.
 5. Le jour affiché ne change jamais de lui-même avant la veille profonde.
+6. La prise reçoit la programmation du jour suivant quand l'écran y passe, selon les points 1 à 3 : à 8:15 dans le premier
+   exemple, à minuit dans le deuxième. Afficher soi-même un autre jour n'envoie rien.
 
-**Vérification :** hôte.
+**Vérification :** hôte pour le jour affiché et le moment de l'envoi, banc pour la prise.
+
+**Note :** si une plage finit à 24:00 et qu'une autre commence à 0:00, attendre minuit pourrait couper la prise (`PLG-03`). L'envoi doit
+alors partir avant. À régler dans [#22](https://github.com/psol/chaudavant/issues/22).
 
 ### AFF-12 Confirmation de la prise
 
@@ -287,8 +298,8 @@ temporisation (`SAI-03`), il ne croit pas que tout est déjà fait.
 3. Elle disparaît seule.
 4. Si la prise est inaccessible ou ne contient pas la programmation attendue, l'écran affiche un problème
    (`AFF-04`), avec la variante « Problème » du logo, et pas de confirmation.
-5. L'[envoi du lendemain](design.md#envoi-du-lendemain-dès-le-soir), que le contrôleur fait seul en fin de
-   programmation, n'affiche pas de confirmation. Un échec s'affiche comme au point 4.
+5. L'[envoi du lendemain](design.md#envoi-du-lendemain-dès-le-soir), que le contrôleur fait seul
+   (`AFF-11`), n'affiche pas de confirmation. Un échec s'affiche comme au point 4.
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
@@ -311,10 +322,11 @@ volontaire, et souvent de la même personne.
 4. Si le geste a mis la prise dans l'état prévu par la programmation, l'écran ne dit rien de particulier.
 5. La comparaison se fait avec le moment présent, même si l'écran montre un autre jour.
 6. Au réveil par l'utilisateur, la feuille (`AFF-16`) s'ouvre d'elle-même. Une fois fermée, elle ne s'ouvre plus seule avant
-   le réveil suivant.
+   le réveil suivant. S'il y a un problème, il passe d'abord (`AFF-04`) : la feuille ne s'ouvre pas seule, même une fois le
+   message ignoré.
 7. Le texte et le bouton changent seuls quand l'état n'est plus contraire à la programmation. La feuille reste ouverte.
 8. En veille profonde, l'écran n'en dit rien.
-9. La programmation ne change pas, et la plage suivante s'exécute normalement.
+9. La programmation ne change pas, et le prochain allumage prévu s'exécute normalement (`EXE-05`).
 10. Après un appui sur « Éteindre » ou « Rallumer », l'écran indique que l'action est en cours, puis confirme le nouvel
     état.
 
@@ -429,8 +441,11 @@ Un même geste au même endroit a toujours le même effet.
 
 **Justification :** un mode oblige à se demander où l'on est avant d'agir.
 
-**Critère de satisfaction :** aucune action courante ne demande d'entrer dans un mode ni d'en
-sortir.
+**Critère de satisfaction :**
+
+1. Aucune action courante ne demande d'entrer dans un mode ni d'en sortir.
+2. Un geste qui ferme un contrôle ouvert, comme le cadran, peut toucher une autre partie de l'écran sans autre effet que de
+   fermer ce contrôle.
 
 **Vérification :** humain.
 
@@ -442,9 +457,11 @@ La saisie se verrouille à la demande, et automatiquement après quelques minute
 
 **Justification :** éviter une fausse manipulation en posant le contrôleur.
 
-**Critère de satisfaction :** une fois la saisie verrouillée, toucher l'écran ne change ni les
-plages, ni les choix, ni la programmation de la prise. Cela vaut aussi quand le contrôleur se
-rallume seul, par exemple pour le journal.
+**Critère de satisfaction :**
+
+1. Une fois la saisie verrouillée, toucher l'écran ne change ni les plages, ni les choix, ni la programmation de la prise. Cela
+   vaut aussi quand le contrôleur se rallume seul, par exemple pour le journal.
+2. Seule la molette déverrouille la saisie. Toucher l'écran ne réveille pas le contrôleur.
 
 **Vérification :** banc.
 

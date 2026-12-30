@@ -193,7 +193,7 @@ saurait pas où elle en est.
 2. Après un remplacement, aucun allumage ni aucune extinction de l'ancienne programmation
    n'est exécuté.
 
-**Vérification :** banc.
+**Vérification :** banc, avec des jours simulés en avançant l'heure de la prise.
 
 ### EXE-04 Réveil périodique
 
@@ -215,18 +215,26 @@ tâches économise la batterie, et le délai se règle à un seul endroit.
 
 ### EXE-05 Commande manuelle
 
-L'utilisateur peut allumer la prise pendant une heure, ou l'éteindre, depuis le contrôleur. La programmation ne change pas.
+L'utilisateur peut allumer ou éteindre la prise depuis le contrôleur. La programmation ne change pas.
+
+- **Allumée** en dehors des plages, elle le reste une heure. Si une plage commence pendant cette heure, la prise suit de nouveau la
+  programmation.
+- **Rallumée** pendant une plage, elle suit de nouveau la programmation, donc elle s'éteint à l'extinction prévue.
+- **Éteinte,** elle le reste jusqu'au prochain allumage prévu.
 
 **Justification :** un besoin imprévu ne mérite pas de modifier une plage. Limiter l'allumage à une heure évite de laisser un
 chauffage allumé par oubli.
 
 **Critère de satisfaction :**
 
-1. Allumée ainsi à 13:00, la prise s'éteint à 14:00, même si le contrôleur est éteint entre-temps.
-2. Si une plage commence à 13:30 et finit à 15:00, la prise reste allumée jusqu'à 15:00.
-3. Éteinte pendant une plage, la prise le reste jusqu'à la plage suivante. Elle peut aussi être éteinte pendant l'heure
-   d'allumage manuel.
-4. Éteinte pendant une plage puis rallumée, elle s'éteint à la fin de cette plage.
+Soit les plages 9:00–10:00, 9:30–11:00 et 18:00–19:00, actives aujourd'hui. La prise doit donc être allumée de 9:00 à 11:00 et de
+18:00 à 19:00 (`PLG-02`). Chaque critère part de cette situation, sans autre commande que celles qu'il cite.
+
+1. Allumée à 13:00, la prise s'éteint à 14:00, même si le contrôleur est éteint entre-temps.
+2. Allumée à 17:30, elle reste allumée jusqu'à 19:00, sans coupure à 18:30.
+3. Allumée à 13:00 puis éteinte à 13:20, elle reste éteinte jusqu'à 18:00.
+4. Éteinte à 9:15, elle reste éteinte jusqu'à 18:00. La plage qui commence à 9:30 ne la rallume pas.
+5. Éteinte à 9:15 puis rallumée à 9:20, elle s'éteint à 11:00.
 
 **Vérification :** banc.
 
@@ -430,7 +438,7 @@ la même journée (`EXE-03`), sans que rien ne le signale. Avec 30 jours entre d
 
 L'affichage est décrit dans `AFF-04`.
 
-**Vérification :** banc, par une décharge complète.
+**Vérification :** banc, par une décharge complète, accélérée pour tenir en une journée.
 
 ### JRN-01 Journal sur microSD
 

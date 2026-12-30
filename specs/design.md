@@ -3,6 +3,9 @@
 La solution du moment. Elle évolue avec le produit. Les règles stables sont dans
 [development.md](development.md).
 
+**Ce document ne définit aucun besoin.** Il décrit une solution provisoire, avec des possibilités et des essais. On l'aligne quand
+un besoin est mieux compris et défini. S'il contredit [requirements.md](requirements.md) ou [ux.md](ux.md), le besoin prime.
+
 ## Format
 
 ```markdown
@@ -79,7 +82,7 @@ Le contrôleur descend par étapes, selon le temps écoulé depuis la dernière 
 | Niveau | Quand | Pour en sortir |
 |---|---|---|
 | Veille légère | Dès que le processeur n'a rien à faire, par exemple pendant que l'écran se redessine | Immédiat, invisible pour l'utilisateur |
-| Veille profonde | Après quelques minutes sans action : 2 minutes pour commencer | Molette, et toucher si l'essai le confirme |
+| Veille profonde | Après quelques minutes sans action : 2 minutes pour commencer | Molette |
 | Contrôleur éteint | Après une durée de veille profonde à fixer par les essais | Molette, ou horloge RTC |
 
 Normalement, l'utilisateur ne règle le contrôleur qu'une fois par jour, donc il ne le rallume
@@ -90,14 +93,16 @@ distincts :
 
 - **Réveil périodique** (`EXE-04`) : il relit la prise et tient le journal. Il n'envoie jamais de
   programmation.
-- **Changement du jour affiché** : il met l'écran à jour, 30 minutes après la dernière plage et à minuit
-  (`AFF-11`).
-- **Envoi du lendemain** : une fois par jour, après la dernière plage, voir
+- **Changement du jour affiché** (`AFF-11`) : il met l'écran à jour et envoie la journée du lendemain, voir
   [l'algorithme à affiner](#envoi-du-lendemain-dès-le-soir).
 
 **À améliorer :** il faut appuyer 2 secondes sur la molette pour rallumer le contrôleur
 ([constat](hardware.md#appui-long-pour-allumer-le-contrôleur)). L'appui sera peut-être plus court si
 le firmware prend le relais de l'alimentation (broche G2) dès son démarrage.
+
+**Écarté :** le réveil par le toucher. Il est possible en veille profonde, car l'écran tactile est relié à la broche
+[G36](https://docs.m5stack.com/en/core/Paper_v1.1), mais pas contrôleur éteint. Un contact en posant le contrôleur le
+réveillerait (`SAI-06`).
 
 **Écarté :** la veille profonde permanente, trop coûteuse. M5Stack annonce 10 µA contrôleur éteint.
 [Un essai publié](https://post.smzdm.com/p/agg0wv0d/) annonce 84 heures d'autonomie en veille
@@ -128,26 +133,27 @@ sait plus quel jour la prise exécute.
 
 ### Envoi du lendemain dès le soir
 
-Le contrôleur envoie la journée du lendemain dès la fin de la dernière plage du jour. Si
+Le contrôleur envoie la journée du lendemain au moment fixé par `AFF-11`, le plus souvent avant minuit. Si
 l'envoi échoue, l'utilisateur a des chances de le voir avant de se coucher.
 
 **Conséquence :** si une plage finit à 24:00 et qu'une autre commence à 0:00 le lendemain,
 l'envoi se fait avant minuit et supprime l'extinction de 24:00 (`PLG-03`).
 
-**Écarté :** l'envoi à minuit. Un échec ne se verrait que le matin, une fois la pièce froide.
+**Écarté :** l'envoi toujours à minuit. Un échec ne se verrait que le matin, une fois la pièce froide.
 
 **À analyser :** ce principe n'est pas encore un algorithme. Cas limites déjà identifiés :
 
 - **Exécution un jour trop tôt.** Plage de 8:00 à 9:00 aujourd'hui, de 14:00 à 15:00 demain.
-  Envoyée à 9:00, la programmation du lendemain allume la prise dès aujourd'hui à 14:00. Des tâches
+  Envoyée à 9:30, la programmation du lendemain allume la prise dès aujourd'hui à 14:00. Des tâches
   [datées](hardware.md#tâches-exécutées-sans-serveur-de-temps) l'évitent, mais elles ne se répètent pas
   si le contrôleur tombe en panne (`EXE-03`).
-- **Ajout pour aujourd'hui après l'envoi.** La programmation du lendemain est partie à 9:00. À
+- **Ajout pour aujourd'hui après l'envoi.** La programmation du lendemain est partie à 9:30. À
   10:00, l'utilisateur demande un allumage à 12:00 aujourd'hui. Il faut déprogrammer le
   lendemain, puis le renvoyer plus tard.
-- **Dernière plage qui finit à 24:00.** L'envoi doit se faire avant minuit, donc avant la fin de
-  la plage, alors que le principe l'attend.
-- **Jour sans plage.** Aucune fin de plage ne déclenche l'envoi du lendemain.
+- **Dernière plage qui finit à 24:00.** Si une plage commence à 0:00, l'envoi doit se faire avant minuit, donc
+  avant la fin de la plage, alors que le principe attend minuit.
+- **Jour sans plage.** L'écran montre demain dès minuit. Envoyée à ce moment, la programmation du lendemain s'exécuterait
+  dès aujourd'hui.
 - **Changement pendant une plage en cours.** La prise doit suivre tout de suite (`SAI-11`), voir
   [ci-dessous](#changement-qui-touche-lheure-actuelle).
 

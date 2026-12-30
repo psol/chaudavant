@@ -89,7 +89,7 @@ téléchargement.
 
 Une campagne longue occupe la prise plusieurs jours, donc le produit ne peut pas servir pendant
 ce temps. Elle se fait après la v1. En v1, le banc ne sert qu'à des essais courts, d'une journée
-au plus.
+au plus. Un critère qui porte sur une durée plus longue se vérifie en la simulant ou en l'accélérant.
 
 ## Compromis acceptés
 
