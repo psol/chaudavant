@@ -13,6 +13,9 @@ anglais à utiliser.
 | Firmware principal | | Le logiciel du contrôleur, celui du produit. |
 | Firmware temporaire | | Un logiciel écrit pour valider un point technique ou fonctionnel. |
 | Hôte | host | L'ordinateur qui exécute les tests sans matériel : session cloud ou GitHub. |
+| Parcours | scenario | Une suite de gestes et d'attentes rejouée par un test, avec le résultat voulu. |
+| Écran de référence | reference screen | L'image enregistrée d'un écran jugé correct. Un test y compare l'écran actuel. |
+| Prise simulée | simulated plug | Un modèle de la prise, utilisé par les tests sur l'hôte. |
 
 ## Matériel
 

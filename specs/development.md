@@ -25,6 +25,8 @@ Le principe est « forte cohésion, faible couplage ». La logique et l'état ne
 - Un composant technique signale un changement par une action. Il ne modifie jamais
   l'état d'application.
 - L'écran se dessine à partir de l'état d'application et n'y écrit rien.
+- Le dessin produit une image en mémoire, sans ESP-IDF ni matériel. Le même code donne ainsi les
+  [écrans de référence](testing.md#les-écrans-de-référence) sur l'hôte.
 - Aucune variable globale modifiable n'est partagée entre composants.
 - Le matériel et l'écran passent par une interface courte, pour changer l'UX ou un élément
   matériel sans toucher à la logique.

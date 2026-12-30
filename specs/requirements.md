@@ -23,6 +23,9 @@ dire si le besoin est rempli. Une liste numérotée s'il y en a plusieurs.
 Une ligne vide sépare les éléments. Quand le critère contient plusieurs points à vérifier
 séparément, une liste numérotée est plus lisible. Avec un seul point, une phrase suffit.
 
+« Humain, une fois » veut dire qu'on ne recommence que si ce que décrit le besoin change, voir
+[testing.md](testing.md#répartition).
+
 Ces quatre éléments sont obligatoires. On peut en ajouter d'autres quand ils sont utiles,
 par exemple **Note**, **Dépend de** ou **En conflit avec**.
 
@@ -107,7 +110,7 @@ Deux plages qui se touchent à minuit s'enchaînent sans coupure.
 **Critère de satisfaction :** avec 22:00–24:00 un jour et 0:00–1:00 le lendemain, la prise
 reste allumée de 22:00 à 1:00, sans extinction à minuit.
 
-**Vérification :** hôte pour le calcul, banc pour la prise.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 ### PLG-04 Modification d'une plage
 
@@ -133,7 +136,8 @@ batterie vide et à une mise à jour du firmware.
 2. une batterie vide ;
 3. une mise à jour du firmware.
 
-**Vérification :** banc.
+**Vérification :** hôte pour l'enregistrement et la relecture, y compris des données écrites par une version précédente ou
+coupées en cours d'écriture. Banc pour la mémoire flash du contrôleur.
 
 ### PLG-06 Ajout et retrait d'une plage
 
@@ -163,7 +167,8 @@ du commerce. Sa panne ne doit pas laisser un chauffage allumé.
 **Critère de satisfaction :** le contrôleur est éteint juste après la programmation. La prise
 exécute quand même tous les allumages et toutes les extinctions des 24 heures suivantes.
 
-**Vérification :** banc.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée) : une fois programmée, elle ne reçoit plus rien
+pendant 24 heures. Banc pour la vraie prise.
 
 ### EXE-02 Précision
 
@@ -193,7 +198,8 @@ saurait pas où elle en est.
 2. Après un remplacement, aucun allumage ni aucune extinction de l'ancienne programmation
    n'est exécuté.
 
-**Vérification :** banc, avec des jours simulés en avançant l'heure de la prise.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise, avec des jours
+simulés en avançant son heure.
 
 ### EXE-04 Réveil périodique
 
@@ -208,7 +214,7 @@ tâches économise la batterie, et le délai se règle à un seul endroit.
 1. Sans utilisation, deux réveils sont espacés de 30 minutes au plus.
 2. À chaque réveil, le contrôleur relit l'heure, la programmation et l'état de la prise (`EXE-06`), puis met à jour l'écran.
 
-**Vérification :** banc.
+**Vérification :** hôte pour la date du prochain réveil et ce que le contrôleur y fait, banc pour le réveil lui-même.
 
 ### EXE-05 Commande manuelle
 
@@ -233,7 +239,7 @@ Soit les plages 9:00–10:00, 9:30–11:00 et 18:00–19:00, actives aujourd'hui
 4. Éteinte à 9:15, elle reste éteinte jusqu'à 18:00. La plage qui commence à 9:30 ne la rallume pas.
 5. Éteinte à 9:15 puis rallumée à 9:20, elle s'éteint à 11:00.
 
-**Vérification :** banc.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 **Note :** la durée d'une heure est à confirmer à l'usage. L'affichage est décrit dans `AFF-15`.
 
@@ -268,7 +274,8 @@ deux minutes en une semaine et dix minutes en un mois.
 **Critère de satisfaction :** après 30 jours sans réglage manuel, `EXE-02` est toujours
 respecté, et l'horloge du contrôleur est à moins de 60 secondes de l'heure exacte.
 
-**Vérification :** banc, avec une dérive provoquée pour ne pas attendre 30 jours.
+**Vérification :** hôte pour la correction, sur 30 jours simulés avec des horloges qui dérivent. Banc pour les vraies
+horloges, avec une dérive provoquée pour ne pas attendre 30 jours.
 
 **Note :** la remise à l'heure de la prise après une coupure de courant reste à analyser, voir
 [design.md](design.md#contrôle-de-la-prise).
@@ -300,7 +307,7 @@ L'utilisateur choisit son fuseau horaire, au même endroit que l'accès au rése
 1. l'heure affichée est l'heure locale du nouveau fuseau ;
 2. une plage de 14:00 à 15:00 allume la prise à 14:00 dans ce fuseau.
 
-**Vérification :** banc.
+**Vérification :** hôte pour le calcul, banc pour la prise.
 
 **Note :** ce besoin vient après la v1. D'ici là, le fuseau est fixe.
 
@@ -318,7 +325,8 @@ pas non plus dépendre d'une application que son éditeur peut retirer.
    ligne.
 2. Après la mise en service depuis le contrôleur, la prise exécute une première programmation.
 
-**Vérification :** humain, une fois par procédure.
+**Vérification :** hôte pour le premier point, avec un parcours sans réseau. Banc pour le second : la console USB se pilote
+par un script.
 
 **Note :** la mise en service et une mise à jour du firmware de la prise peuvent demander un ordinateur ou un navigateur, voir
 `SRV-04`.
@@ -334,7 +342,7 @@ La même procédure sert à remplacer la prise.
 1. La nouvelle prise exécute les plages et les choix déjà enregistrés, sans nouvelle saisie.
 2. Le contrôleur ne pilote plus l'ancienne prise.
 
-**Vérification :** banc.
+**Vérification :** hôte, avec deux [prises simulées](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 ### SRV-04 Mode de mise en service
 
@@ -355,7 +363,8 @@ vient d'un accès ouvert en permanence, pas d'un accès de quelques minutes.
 5. Le WiFi se coupe à la demande, ou de lui-même après 30 minutes au plus.
 6. Une fois le WiFi coupé, le contrôleur pilote de nouveau la prise et `SEC-01` est respecté.
 
-**Vérification :** humain pour le premier point, banc pour les autres.
+**Vérification :** hôte pour les étapes annoncées, leur ordre et la coupure après 30 minutes, avec la
+[prise simulée](testing.md#la-prise-simulée). Banc pour la vraie prise. Humain, une fois, pour la clarté des messages.
 
 **Note :** l'accès à ce mode est dans [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
@@ -372,7 +381,8 @@ point d'attaque permanent. Son propre point d'accès serait à portée des voisi
 1. la prise n'apparaît pas dans une recherche des réseaux WiFi ;
 2. sa configuration indique que ses connexions WiFi et son point d'accès sont désactivés.
 
-**Vérification :** banc.
+**Vérification :** hôte pour la configuration envoyée puis relue, avec la [prise simulée](testing.md#la-prise-simulée). Banc
+pour la recherche des réseaux WiFi et la coupure de courant.
 
 **Note :** le WiFi peut être activé quelques minutes pour une opération précise, voir `SRV-04`.
 
@@ -403,7 +413,8 @@ Aucun mot de passe ne figure dans le dépôt, le firmware, S3 ou les journaux.
 **Critère de satisfaction :** un mot de passe d'essai, saisi dans le contrôleur, est
 introuvable dans le firmware livré, le journal série et la carte microSD.
 
-**Vérification :** banc. Le dépôt est contrôlé avant chaque envoi.
+**Vérification :** hôte pour le journal série et le journal microSD, banc pour le firmware livré et la vraie carte. Le dépôt
+est contrôlé avant chaque envoi.
 
 **Note :** le mot de passe peut être enregistré non chiffré dans la mémoire du contrôleur. Le
 risque, limité à un accès physique, est accepté.
@@ -417,8 +428,9 @@ La batterie du contrôleur se recharge rarement.
 **Critère de satisfaction :** au moins 30 jours entre deux charges, avec un choix de plage par
 jour et le journal actif.
 
-**Vérification :** banc, par une mesure de consommation sur 24 heures, ramenée à la capacité
-de la batterie.
+**Vérification :** banc, par une mesure de consommation sur 24 heures, ramenée à la capacité de la batterie. Ensuite, hôte
+pour le nombre de réveils, de dessins et de connexions d'une journée type, qui ne doit pas dépasser celui de la journée
+mesurée.
 
 ### NRJ-02 Batterie faible signalée à temps
 
@@ -436,7 +448,8 @@ la même journée (`EXE-03`), sans que rien ne le signale. Avec 30 jours entre d
 
 L'affichage est décrit dans `AFF-04`.
 
-**Vérification :** banc, par une décharge complète, accélérée pour tenir en une journée.
+**Vérification :** hôte pour le moment de l'alerte et sa stabilité, avec des mesures de batterie simulées. Banc pour le délai
+qui reste, par une décharge complète, accélérée pour tenir en une journée.
 
 ### JRN-01 Journal sur microSD
 
@@ -453,7 +466,8 @@ pièce ou d'un allumage manqué.
 3. Le fichier s'ouvre dans un tableur.
 4. Sans carte microSD, ou si elle est pleine, le reste du produit fonctionne normalement.
 
-**Vérification :** banc.
+**Vérification :** hôte pour les lignes écrites, le format du fichier et une carte absente ou pleine. Banc pour la vraie
+carte.
 
 ## Après la v1
 

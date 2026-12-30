@@ -64,7 +64,7 @@ corriger.
 **Critère de satisfaction :** choisir une plage, la modifier et vérifier la programmation se
 font sans changer d'écran, sans menu et sans page suivante.
 
-**Vérification :** humain.
+**Vérification :** hôte, par un [parcours](testing.md#les-parcours) qui fait ces trois actions.
 
 **Note :** les modes techniques et rares font exception, comme la mise en service. La feuille (`AFF-16`) réunit les fonctions
 moins courantes. Elle s'ouvre sur l'écran, sans le remplacer.
@@ -86,7 +86,8 @@ jours à l'avance.
 4. la charge de la batterie et, contrôleur réveillé, l'heure ;
 5. un problème, s'il y en a un (`AFF-04`).
 
-**Vérification :** humain.
+**Vérification :** hôte pour la présence de chaque information, avec les
+[écrans de référence](testing.md#les-écrans-de-référence). Humain, une fois, pour dire si on la trouve.
 
 **Notes :**
 
@@ -117,7 +118,7 @@ envoyée.
    montre la nouvelle programmation ou l'écart au rallumage.
 3. Contrôleur éteint, la programmation contenue dans la prise reste visible à l'écran.
 
-**Vérification :** banc.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 **Note :** la prise ne contient qu'une journée (`EXE-03`). Les choix des autres jours viennent
 de la mémoire du contrôleur.
@@ -151,7 +152,8 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
 11. Au réveil par l'utilisateur, tout problème passe avant une prise commandée à la main : son message s'affiche, et
     l'écran ne propose pas de lui-même de l'éteindre ou de la rallumer (`AFF-15`).
 
-**Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
+**Vérification :** hôte pour l'état affiché et la [lisibilité mesurée](testing.md#la-lisibilité-mesurée). Humain, une fois,
+pour la compréhension des messages.
 
 **Notes :**
 
@@ -187,7 +189,7 @@ fait croire à une panne.
 4. Prise inaccessible, l'écran n'appelle qu'aux actions permises par `AFF-04`.
 5. Les signes d'état restent, comme ceux d'une plage choisie et du jour affiché.
 
-**Vérification :** hôte.
+**Vérification :** hôte, avec les [écrans de référence](testing.md#les-écrans-de-référence).
 
 **Note :** le souligné de points sous une heure qui se règle est un exemple d'appel à l'action. Le trait d'une plage choisie est un
 exemple de signe d'état.
@@ -212,7 +214,7 @@ Rare, elle attire l'attention quand il le faut.
    bloquant ne peut pas être ignoré.
 7. L'utilisateur remarque l'alerte sans qu'on la lui signale.
 
-**Vérification :** hôte pour la présence de l'alerte, humain pour le reste.
+**Vérification :** hôte pour les points 1 à 6, humain, une fois, pour le dernier.
 
 **Note :** le dessin est dans [screen_design.md](screen_design.md#le-bandeau-de-message).
 
@@ -251,7 +253,8 @@ plus long qu'une barre, donc des plages courtes et proches restent lisibles.
 3. Pour une plage seule, une heure occupe la même surface le matin et l'après-midi, à 5 % près.
 4. Une plage qui passe midi se lit comme une seule plage.
 
-**Vérification :** humain.
+**Vérification :** hôte pour les points 2 à 4, [mesurés sur l'image](testing.md#la-lisibilité-mesurée). Humain, une fois,
+pour le premier.
 
 **Note :** les règles de dessin sont dans [screen_design.md](screen_design.md#lanneau).
 
@@ -278,7 +281,8 @@ ne programme demain qu'une fois la programmation du jour exécutée.
 6. La prise reçoit la programmation du jour suivant quand l'écran y passe, selon les points 1 à 3 : à 8:15 dans le premier
    exemple, à minuit dans le deuxième. Afficher soi-même un autre jour n'envoie rien.
 
-**Vérification :** hôte pour le jour affiché et le moment de l'envoi, banc pour la prise.
+**Vérification :** hôte pour le jour affiché et le moment de l'envoi, avec la [prise simulée](testing.md#la-prise-simulée).
+Banc pour la vraie prise.
 
 **Note :** si une plage finit à 24:00 et qu'une autre commence à 0:00, attendre minuit pourrait couper la prise (`PLG-03`). L'envoi doit
 alors partir avant. À régler dans [#22](https://github.com/psol/chaudavant/issues/22).
@@ -305,7 +309,8 @@ temporisation (`SAI-03`), il ne croit pas que tout est déjà fait.
 5. L'[envoi du lendemain](design.md#envoi-du-lendemain-dès-le-soir), que le contrôleur fait seul
    (`AFF-11`), n'affiche pas de confirmation. Un échec s'affiche comme au point 4.
 
-**Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
+**Vérification :** hôte pour l'état affiché et la [lisibilité mesurée](testing.md#la-lisibilité-mesurée). Humain, une fois,
+pour la compréhension.
 
 **Note :** cette confirmation n'est pas une alerte (`AFF-14`), car elle n'annonce rien d'inattendu. Son
 dessin est dans [screen_design.md](screen_design.md#le-centre-de-lanneau).
@@ -334,7 +339,7 @@ volontaire, et souvent de la même personne.
 10. Quand l'utilisateur éteint ou rallume la prise, l'écran indique que l'action est en cours, puis confirme le nouvel
     état.
 
-**Vérification :** hôte pour l'état affiché, banc pour la prise.
+**Vérification :** hôte pour l'état affiché, avec la [prise simulée](testing.md#la-prise-simulée). Banc pour la vraie prise.
 
 **Notes :**
 
@@ -361,7 +366,8 @@ sur plusieurs jours.
 6. Le geste qui réveille le contrôleur ne les affiche pas en plus. Seule exception : l'écran propose de lui-même d'éteindre ou de
    rallumer une prise commandée à la main (`AFF-15`).
 
-**Vérification :** hôte pour l'effet des gestes, humain pour la lisibilité.
+**Vérification :** hôte pour l'effet des gestes et la [lisibilité mesurée](testing.md#la-lisibilité-mesurée). Humain, une
+fois, pour la compréhension.
 
 **Note :** la solution retenue est une feuille ouverte à la molette, voir [screen_design.md](screen_design.md#la-feuille).
 
@@ -375,7 +381,7 @@ Activer ou désactiver une plage pour le jour affiché se fait en un seul geste.
 
 **Critère de satisfaction :** contrôleur réveillé, un appui sur l'écran suffit.
 
-**Vérification :** humain.
+**Vérification :** hôte, par un [parcours](testing.md#les-parcours) : un seul appui, sur chaque plage.
 
 **Note :** pour un autre jour, il faut d'abord l'afficher, donc un appui de plus. C'est le cas de demain quand
 il reste une plage ce soir (`AFF-11`). Accepté, car ce sera rare.
@@ -397,7 +403,7 @@ affichés. L'utilisateur relâche sur 10:00 et obtient 11:00.
 3. Des appuis simples successifs sont tous pris en compte, même pendant que l'écran se
    redessine.
 
-**Vérification :** hôte pour la logique, humain pour le ressenti.
+**Vérification :** hôte pour la logique, avec un écran simulé plus lent que les gestes. Humain, une fois, pour le ressenti.
 
 **Note :** la vitesse de l'écran est une contrainte du matériel, pas un critère.
 
@@ -437,7 +443,7 @@ chaque fois.
 5. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir. Avant elle, changer ce que montre l'écran ne l'efface pas.
 6. Quand il n'y a rien à annuler ou à rétablir, l'écran le montre, et l'appui n'a pas d'effet.
 
-**Vérification :** hôte pour l'état, banc pour la prise.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 **Notes :**
 
@@ -457,7 +463,7 @@ Un même geste au même endroit a toujours le même effet.
 2. Un geste qui ferme un contrôle ouvert, comme le cadran, peut toucher une autre partie de l'écran sans autre effet que de
    fermer ce contrôle.
 
-**Vérification :** humain.
+**Vérification :** hôte, en essayant chaque geste [dans chaque état](testing.md#les-états-et-les-événements).
 
 **Note :** les modes techniques (`AFF-01`) et le verrouillage (`SAI-06`) font exception.
 
@@ -473,7 +479,8 @@ La saisie se verrouille à la demande, et automatiquement après quelques minute
    vaut aussi quand le contrôleur se rallume seul, par exemple pour le journal.
 2. Seule la molette déverrouille la saisie. Toucher l'écran ne réveille pas le contrôleur.
 
-**Vérification :** banc.
+**Vérification :** hôte pour l'effet des gestes, sur toute la surface de l'écran. Humain, une fois, pour le toucher et la
+molette quand le contrôleur est en veille profonde ou éteint : le banc n'a pas de doigt.
 
 ### SAI-07 Début et fin liés
 
@@ -520,7 +527,7 @@ réagir au toucher, il semble en panne.
 **Critère de satisfaction :** les gestes qui choisissent une plage ou règlent une heure ont le même effet,
 qu'aujourd'hui ou un autre jour soit affiché.
 
-**Vérification :** humain.
+**Vérification :** hôte, en rejouant les mêmes [parcours](testing.md#les-parcours) avec aujourd'hui, puis un autre jour.
 
 **Note :** l'effet immédiat sur la prise est décrit dans `SAI-11`. La prise peut déjà contenir la
 programmation du lendemain, voir les cas limites de
@@ -538,7 +545,8 @@ est lente pour les grands écarts.
 1. Régler 14:00 sur 14:45, puis sur 9:15, réussit sans correction.
 2. Chacun de ces réglages peut se faire sans lever le doigt.
 
-**Vérification :** humain.
+**Vérification :** hôte, en rejouant des [tracés du doigt enregistrés](testing.md#les-parcours) sur le M5Paper. Humain, une
+fois, pour le ressenti.
 
 **Note :** le contrôle retenu est le [cadran](screen_design.md#le-cadran-de-réglage). Les autres essais sont dans
 [time_control_trials.md](time_control_trials.md).
@@ -565,7 +573,8 @@ horaires à la même plage. L'annonce évite la surprise, surtout quand on règl
 7. L'état prévu est celui de l'heure où la prise reçoit le changement, pas celle du geste. Si la prise était inaccessible,
    c'est l'heure où elle répond de nouveau.
 
-**Vérification :** hôte pour l'état prévu et l'annonce, banc pour la prise.
+**Vérification :** hôte pour l'état prévu et l'annonce, avec la [prise simulée](testing.md#la-prise-simulée). Banc pour la
+vraie prise.
 
 **Notes :**
 
@@ -592,7 +601,7 @@ saurait pas ce qui va changer.
 6. Quand il n'y a rien à annuler ou à rétablir, l'écran le montre, et l'appui n'a pas d'effet.
 7. Un nouveau changement efface ce qu'on pouvait rétablir.
 
-**Vérification :** hôte pour l'état, banc pour la prise.
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 **Notes :**
 
@@ -627,7 +636,8 @@ Les textes, les traits, les anneaux et les autres symboles graphiques suivent un
 **Critère de satisfaction :** un nouvel écran ou contrôle n'ajoute un signe que si aucun signe existant ne
 convient.
 
-**Vérification :** aucune, c'est une indication pour concevoir.
+**Vérification :** aucune, c'est une indication pour concevoir. Un nouveau signe se voit quand on relit les
+[écrans de référence](testing.md#les-écrans-de-référence).
 
 **Note :** la charte est dans [screen_design.md](screen_design.md#les-signes).
 
