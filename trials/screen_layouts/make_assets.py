@@ -24,6 +24,7 @@ NAMES = "TigreGlacierObjectifLongMusiqueBalai"
 # Les polices « arc » sont trois fois trop grandes : paint_text_arc les tourne et les réduit à l'écran.
 # Pour l'essai, elles n'ont que les lettres des plages.
 FONTS = [("small", "SemiBold", 22, TEXT), ("medium", "SemiBold", 28, TEXT),
+         ("notice", "Medium", 22, TEXT), ("button", "Bold", 22, TEXT),
          ("large", "Bold", 40, TEXT), ("huge", "Bold", 72, "0123456789:"),
          ("arc_name", "Medium", 78, NAMES), ("arc_chosen", "Bold", 78, NAMES),
          ("arc_time", "SemiBold", 66, "0123456789:")]

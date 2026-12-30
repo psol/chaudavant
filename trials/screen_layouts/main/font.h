@@ -21,6 +21,7 @@ typedef struct {
 } font_t;
 
 extern const font_t font_small, font_medium, font_large;
+extern const font_t font_notice, font_button;  // Texte et bouton d'une action proposée dans le bandeau.
 // Un caractère de l'heure par police, du plus maigre au plus gras. Chiffres et « : » seulement.
 #define CLOCK_FONTS 5
 extern const font_t font_clock[CLOCK_FONTS];

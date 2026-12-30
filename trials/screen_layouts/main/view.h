@@ -11,7 +11,10 @@
 typedef enum { CONTROL_DIAL, CONTROL_CURVE } control_t;
 typedef enum { CHOICE_AROUND, CHOICE_BELOW, CHOICE_WORDS } choice_t;
 typedef enum { SYNC_DONE, SYNC_WAITING, SYNC_SENDING, SYNC_FAILED } sync_t;
-typedef enum { CONFIRM_NONE, CONFIRM_UPDATED, CONFIRM_ANSWERS } confirm_t;
+typedef enum { CONFIRM_NONE, CONFIRM_SAVED, CONFIRM_ANSWERS, CONFIRM_ON, CONFIRM_OFF } confirm_t;
+typedef enum { PLUG_ANSWERS, PLUG_UNREACHABLE, PLUG_SWITCHED } plug_t;
+// Ce que le bandeau propose de faire, au réveil.
+typedef enum { NOTICE_NONE, NOTICE_PLUG, NOTICE_BUTTON, NOTICE_BATTERY, NOTICE_TIME } notice_t;
 
 // Réglages de l'essai, changés dans la page de la molette.
 typedef struct {
@@ -22,11 +25,13 @@ typedef struct {
     int delay_s;       // Temporisation avant l'envoi à la prise.
     int today;         // 1 : on peut agir sur aujourd'hui.
     int clock;         // Heure simulée, en minutes.
-    int plug_answers;
+    int plug;          // plug_t : répond, inaccessible, ou commandée à son bouton (AFF-13).
     int time_checked;  // 0 : heure non vérifiée depuis 24 heures (AFF-04).
+    int battery;       // Charge de la batterie, en %.
 } trial_t;
 
-#define OPTION_COUNT 9
+#define OPTION_COUNT 10
+#define LOW_BATTERY 10  // En %. Valeur d'essai, le vrai seuil sera mesuré au banc (NRJ-02).
 
 typedef struct {
     trial_t trial;
@@ -42,6 +47,9 @@ typedef struct {
     sync_t sync;
     bool only_reads;    // Rien à envoyer : on relit la prise, pour confirmer qu'elle répond.
     confirm_t confirm;  // Confirmation au centre de l'anneau (AFF-12).
+    bool plug_on;       // État de la prise, si son bouton l'a changé.
+    notice_t notice;    // Situation que montre le bandeau, avec une action (AFF-08).
+    bool trying;        // L'action du bandeau est en cours.
 
     char message[96];  // Vide : pas de bandeau en bas (AFF-08).
     bool can_undo;     // Le bandeau propose d'annuler.
@@ -60,6 +68,8 @@ typedef enum {
     TARGET_START,
     TARGET_END,
     TARGET_UNDO,
+    TARGET_ACT,     // Bouton d'une situation : réessayer, éteindre ou rallumer.
+    TARGET_BAND,    // Le bandeau, à côté de son bouton.
     TARGET_DAY,
     TARGET_OPTION,  // `slot` est le numéro du réglage.
     TARGET_RESET,

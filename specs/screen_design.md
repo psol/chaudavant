@@ -20,22 +20,24 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 - **La vue d'ensemble et le détail.** L'anneau montre le rapport entre les plages, le texte autour donne
   leur nom et leurs heures.
 - **Des signes légers.** Un trait a l'épaisseur de celui de l'anneau. Plus épais, il alourdit tout l'écran.
+- **L'état reste, l'action disparaît.** En veille profonde, le toucher ne répond pas. Seuls les signes d'état restent
+  affichés (`AFF-05`). C'est aussi vrai des plages quand la [prise est inaccessible](#quand-il-propose-dagir). Au réveil, les signes d'action reviennent avec l'heure : on voit que l'écran répond.
 - **Rien que l'utile.** Les heures d'une plage ne s'affichent que si elle est choisie.
 - **En portrait seulement.** L'écran ne tourne pas. Ce sens va bien avec la forme du boîtier.
 - **Beaucoup de blanc,** surtout autour du logo.
 
 ## Les signes
 
-| Signe | Où | Sens |
-|---|---|---|
-| Trait fin du côté de l'anneau, nom en gras | Nom d'une plage | Plage choisie pour le jour affiché |
-| Souligné de points | Heures d'une plage | Une heure qui se règle au toucher |
-| Souligné d'un trait | Semainier | Le jour affiché |
-| Souligné d'un trait | Bandeau | Une action, comme « Annuler » |
-| Forme pleine | Anneau | Plage choisie |
-| Forme vide, au bord noir | Anneau | Plage non choisie |
-| Case noire, chiffres blancs | Cadran, heures d'une plage | La valeur en cours de réglage |
-| Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message |
+| Signe | Où | Sens | En veille |
+|---|---|---|---|
+| Trait fin du côté de l'anneau, nom en gras | Nom d'une plage | Plage choisie pour le jour affiché | Reste |
+| Souligné de points | Heures d'une plage | Une heure qui se règle au toucher | Disparaît |
+| Souligné d'un trait | Semainier | Le jour affiché | Reste |
+| Mot en gras dans un cadre arrondi | Bandeau | Une action, comme « Réessayer » ou « Annuler » | Disparaît |
+| Forme pleine | Anneau | Plage choisie | Reste |
+| Forme vide, au bord noir | Anneau | Plage non choisie | Reste |
+| Case noire, chiffres blancs | Cadran, heures d'une plage | La valeur en cours de réglage | Sans objet |
+| Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message | Reste si la prise est inaccessible |
 
 ## Les zones
 
@@ -48,13 +50,7 @@ De haut en bas (`AFF-02`) :
 4. **Les plages suivantes,** au-dessous de l'anneau.
 5. **Le semainier :** sept petits anneaux, d'aujourd'hui aux six jours suivants.
 
-Un message temporaire recouvre le bas du semainier.
-
-### En haut à droite
-
-À côté de la batterie, il n'y a rien, sauf si le bouton de la prise contredit la programmation (`HYP-07`) :
-« Allumée au bouton » ou « Éteinte au bouton », sans changer le logo. Cette place est provisoire : le bandeau de message
-conviendrait peut-être mieux. À étudier dans [#27](https://github.com/psol/chaudavant/issues/27).
+Le [bandeau de message](#le-bandeau-de-message) recouvre le bas du semainier.
 
 ### Le blanc autour de l'anneau
 
@@ -162,9 +158,13 @@ information que le reste de l'écran ne montre pas.
 | Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
 | Une heure est en cours de réglage | Rien : le cadran cache une moitié de l'anneau et [dit déjà tout](#le-cadran-de-réglage) |
-| Problème : la prise est injoignable ou ne contient pas ce qui est attendu, ou l'heure n'est pas vérifiée (`AFF-04`) | Le chat « Problème », avec [la cause](#un-problème) |
-| La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Prise à jour » ou « La prise répond » |
+| Prise inaccessible, ou qui ne contient pas ce qui est attendu (`AFF-04`) | Le chat « Problème », seul. [La cause](#un-problème) est dans le bandeau |
+| Un changement n'est pas encore dans la prise (`AFF-12`) | La prise avec trois points, et « Modifié » ou « Enregistrement… » |
+| La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Enregistré » ou « La prise répond » |
+| Contrôleur réveillé, heure non vérifiée depuis 24 heures | L'heure, avec « non vérifiée » dessous |
 | Contrôleur réveillé | L'heure |
+| Contrôleur au repos, batterie faible (`AFF-04`) | Le chat « Problème », avec la cause dessous |
+| Contrôleur au repos, heure non vérifiée depuis 24 heures | Le chat « Problème », avec la cause dessous |
 | Contrôleur au repos, prise allumée ou non | Logo principal |
 
 Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant l'heure que montre l'anneau.
@@ -184,36 +184,54 @@ Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant 
 
 ### La confirmation
 
-![La prise vient de recevoir une programmation, la prise répond](images/confirmation.png)
+![Modifié, en cours d'enregistrement, enregistré, puis la prise répond](images/confirmation.png)
 
-- Une prise de courant, avec une coche dans un disque noir sur son coin. C'est le signe du
-  bandeau : la prise est là et la communication passe. Elle répond au chat assis, dont la prise est débranchée.
+La même prise de courant sert avant et après. Seuls le signe sur son coin et le texte changent :
+
+| Moment | Signe | Texte |
+|---|---|---|
+| Dès le changement, pendant la temporisation | Trois points | « Modifié » |
+| Pendant l'envoi | Trois points | « Enregistrement… » |
+| Après relecture | Coche | « Enregistré » |
+| Changement pour un jour que la prise ne contient pas encore | Aucun pendant la temporisation et la relecture, puis la coche | L'heure, puis « La prise répond » |
+| Après « Éteindre » ou « Rallumer » (`AFF-13`) | Coche | « Prise éteinte » ou « Prise allumée » |
+
+- La coche dans un disque noir est le signe du bandeau : la prise est là et la communication passe. Elle répond au chat
+  assis, dont la prise est débranchée.
+- « Modifié » et « Enregistré » sont familiers : ce sont les mots du web.
+- Sur l'écran eInk, il n'y a que trois dessins, sans animation ni compte à rebours.
+- L'heure disparaît pendant ce temps. Ce n'est pas gênant : elle sert seulement à vérifier que le contrôleur est à l'heure.
 - Le trait de la prise a l'épaisseur de celui du chat. Le dessin de référence est
   [plug-ok.svg](images/plug-ok.svg).
-- « Prise à jour » s'écrit dessous si la prise a reçu une programmation, « La prise répond » si elle a seulement
-  été relue. Le texte est en SemiBold 28, avec le haut des majuscules à y = 492.
+- Le texte est en SemiBold 28, avec le haut des majuscules à y = 492.
 - L'ensemble est assez haut pour laisser au moins 24 pixels de blanc entre « La prise répond » et une plage du matin,
-  même de 4:00 à 8:00.
-- Elle reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
+  même de 4:00 à 8:00. « Enregistrement… » est plus long et n'en laisse que 13, pendant quelques secondes.
+- La coche reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
   suite.
 - On peut la manquer sans conséquence : si l'envoi échoue, un problème s'affiche et reste.
 
 ### Un problème
 
-![Le logo au repos, la prise injoignable, l'heure non vérifiée](images/problem.png)
+![Prise inaccessible, réveillé puis en veille ; heure non vérifiée, réveillé puis en veille ; batterie faible, réveillé puis en veille ; prise allumée au bouton ; prise inaccessible et batterie faible](images/problem.png)
 
-Le chat de la variante « Problème », sans le nom « chaudavant ». La cause et son début s'écrivent à la place du nom, sur
-deux lignes : on les lit là où le chat attire le regard, et le haut de l'écran reste libre.
+Le bandeau porte la cause et l'action. Le centre montre la gravité : le chat de la variante « Problème » remplace l'heure
+quand rien ne peut être programmé, l'heure reste quand on peut continuer.
 
-| Situation (`AFF-04`) | Texte |
-|---|---|
-| La prise ne répond pas | « Prise injoignable », « depuis 20:30 » |
-| L'heure n'est pas vérifiée depuis 24 heures | « Heure non vérifiée », « depuis hier » |
+| Situation (`AFF-04`) | Au centre, réveillé | Bandeau | En veille |
+|---|---|---|---|
+| Prise inaccessible | Le chat | « Prise inaccessible depuis 20:30 », « Réessayer » | Le chat, et le bandeau sans bouton |
+| Heure non vérifiée depuis 24 heures | L'heure, et « non vérifiée » | « Heure non vérifiée depuis hier », « Réessayer » | Le chat, et « Heure non vérifiée », « depuis hier » dessous |
+| Batterie faible | L'heure | « Batterie faible, à recharger », sans bouton | Le chat, et « Batterie faible », « à recharger » dessous |
 
-- S'il y a deux problèmes, celui de la prise passe d'abord.
-- Ce chat est haut et étroit, contrairement au logo : on distingue les deux de loin. Il a la même échelle.
-- Il est haut de 128, à partir de 98 au-dessus du centre. Les majuscules des deux lignes commencent à 52 et à 80
-  au-dessous.
+- S'il y a plusieurs problèmes, l'ordre est la prise, la batterie, puis l'heure. La prise inaccessible et la batterie faible
+  s'affichent ensemble : l'une dans le bandeau, l'autre sous le chat. L'une peut durer et cacher l'autre jusqu'à l'arrêt du
+  contrôleur.
+- Quand le bandeau de la batterie est fermé, la petite batterie presque vide reste en haut à droite.
+- « non vérifiée » reste sous l'heure quand le bandeau est fermé. Le doute porte sur l'heure, il s'écrit donc près d'elle.
+- Ce chat est haut et étroit, contrairement au logo : on distingue les deux de loin. Il a la même échelle, et n'a jamais
+  le nom « chaudavant ».
+- Il est haut de 128. Seul, il commence à 65 au-dessus du centre de l'anneau. Avec la cause dessous, à 98 au-dessus, et les
+  majuscules des deux lignes commencent à 52 et à 80 au-dessous.
 - Il est placé un peu à droite de son milieu exact, car le chat est plus lourd que la prise débranchée.
 - Pendant le réglage d'une heure, le cadran cache une moitié de l'anneau : le problème s'efface, puis revient dès que
   le cadran se ferme.
@@ -284,8 +302,14 @@ Il remplit `AFF-08`, sur le modèle du
 - Il est blanc, avec un trait de 6 pixels au-dessus et 96 pixels de haut en tout. Il recouvre les noms des
   jours et coupe les petits anneaux : on voit ainsi qu'il est posé sur l'écran. Aligné sur une ligne,
   il se confondrait avec un jour.
-- De gauche à droite : une icône dans un disque noir, une seule ligne de texte, une seule action.
-- L'icône est une coche pour une confirmation, un point d'exclamation pour un refus.
+- De gauche à droite : une icône si elle est utile, une seule ligne de texte, une seule action.
+- L'action est un mot en gras dans un cadre arrondi, comme chez MMD. Un cadre alourdirait un nom de plage, mais ici il n'y
+  en a qu'un, et on ne le voit que contrôleur réveillé.
+- Il ne touche jamais le jour caché dessous.
+
+### Après une action
+
+- L'icône, dans un disque noir, est une coche pour une confirmation, un point d'exclamation pour un refus.
 - Après un réglage, il donne le résultat, « Tigre : 7:00 à 7:45 », et propose « Annuler ».
 - Si le réglage a déplacé l'autre heure (`SAI-07`), il le dit à la place : « Fin déplacée à 16:00 » ou « Début
   déplacé à 5:00 ». Il n'y a pas la place pour les deux. L'utilisateur sait quelle plage il règle, et ses
@@ -293,10 +317,36 @@ Il remplit `AFF-08`, sur le modèle du
 - Si l'heure n'a pas changé, il n'y a pas de message.
 - « Annuler » défait ce réglage, y compris l'heure qui a bougé avec, puis le bandeau disparaît.
 - Il disparaît après 5 secondes, ou au toucher suivant. Ce toucher garde son effet normal, sauf sur le bandeau
-  lui-même : il ne touche jamais le jour caché dessous.
+  lui-même.
 - Choisir une plage n'affiche pas de message : l'effet se voit, et un deuxième appui l'annule.
-- Il n'annonce jamais un événement du système. Un problème s'affiche au centre de l'anneau
-  (`AFF-04`).
+
+### Quand il propose d'agir
+
+Quatre situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur.
+
+| Situation | Texte et action | S'ouvre | Se ferme |
+|---|---|---|---|
+| Prise inaccessible (`AFF-04`) | « Prise inaccessible depuis 20:30 », « Réessayer » | Au réveil, ou après un envoi raté | Seulement quand la prise répond |
+| Batterie faible (`AFF-04`) | « Batterie faible, à recharger », sans bouton | Au réveil | En touchant ailleurs, ou une fois la batterie rechargée |
+| Heure non vérifiée (`AFF-04`) | « Heure non vérifiée depuis hier », « Réessayer » | Au réveil | En touchant ailleurs, ou une fois l'heure vérifiée |
+| Prise commandée au bouton (`AFF-13`) | « Prise allumée au bouton », « Éteindre », ou « Prise éteinte au bouton », « Rallumer » | Au réveil | En touchant ailleurs, ou quand l'état n'est plus contraire à la programmation |
+
+- « Au réveil » veut dire par l'utilisateur, à la molette. Un réveil périodique (`EXE-04`) n'ouvre pas de bandeau
+  avec une action. Il peut afficher ou retirer « Prise inaccessible depuis 20:30 », sans bouton.
+- Il n'y a pas de délai : il attend un geste, la fin du problème ou la veille.
+- **Ignorer, c'est toucher ailleurs.** L'utilisateur fait ce qu'il était venu faire, et le bandeau disparaît. Avec un seul
+  bouton dans le bandeau, on ne peut pas confondre « ignorer » et « éteindre ». Toucher le bandeau à côté du bouton le
+  ferme aussi. Les points sous les heures rappellent discrètement que le reste de l'écran réagit toujours.
+- Ignoré, il ne revient qu'au réveil suivant, si la situation dure. Rien à l'écran ne permet de le rouvrir.
+- Après « Éteindre » ou « Rallumer », le bandeau montre « Extinction en cours… » ou « Allumage en cours… », puis se
+  ferme sur la [confirmation](#la-confirmation).
+- Après « Réessayer », « Essai en cours… » remplace le texte et le bouton. S'il réussit, le bandeau se ferme, et la
+  [confirmation](#la-confirmation) s'affiche s'il s'agit de la prise. S'il échoue, le premier message revient.
+- S'il y a plusieurs situations : la prise inaccessible, puis la prise commandée au bouton, la batterie faible, puis
+  l'heure non vérifiée. Un chauffage allumé demande une réponse tout de suite, et la batterie faible reste affichée en
+  veille. « Non vérifiée » se lit de toute façon au centre.
+- **Prise inaccessible, tout l'écran est bloqué,** sauf « Réessayer ». Les plages ne réagissent plus, et le souligné de
+  points disparaît sous les heures : il inviterait à toucher.
 
 ## Le cadran de réglage
 
@@ -346,7 +396,7 @@ Son comportement :
 | Nom d'une plage | Un secteur de toute la largeur de la place, blanc et trait compris : environ 190 × 50, ou 155 × 50 à cinq plages |
 | Heure de début, heure de fin | La moitié de cette largeur chacune, 48 de haut |
 | Jour de la semaine | 72 de large, de y = 834 au bas de l'écran |
-| « Annuler » | Toute la hauteur du bandeau, à partir de 20 à gauche du mot |
+| Bouton du bandeau | Toute la hauteur du bandeau, du bord droit de l'écran à 8 à gauche du cadre |
 
 ## L'envoi à la prise
 
@@ -358,7 +408,7 @@ prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issue
 - Rien ne part pendant qu'un cadran est ouvert.
 - Un choix qui ne change pas la journée contenue dans la prise, comme un choix pour un jour lointain, n'envoie
   rien. Le contrôleur relit quand même la prise, pour confirmer que la communication est bonne (`AFF-12`).
-- Prise injoignable, le chat « Problème » s'affiche (`AFF-04`). On peut continuer à choisir. L'envoi reprend quand elle répond.
+- Si la prise devient inaccessible, l'envoi attend, et l'écran se bloque. Il reprend quand elle répond (`AFF-04`).
 
 ## Une plage en cours
 
@@ -378,8 +428,10 @@ La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bou
 
 | Texte | Graisse et taille |
 |---|---|
-| Cause d'un problème, texte en haut à droite, chiffres de l'anneau, jours de la semaine, heures d'une plage, nom au centre du cadran, refus | SemiBold 22 |
-| « Aujourd'hui », confirmation, « Annuler », « Début » et « Fin » au centre du cadran | SemiBold 28 |
+| Cause d'un problème et « non vérifiée » au centre, chiffres de l'anneau, jours de la semaine, heures d'une plage, nom au centre du cadran, refus | SemiBold 22 |
+| « Aujourd'hui », confirmation, « Début » et « Fin » au centre du cadran | SemiBold 28 |
+| Bandeau qui propose d'agir | Medium 22 |
+| Bouton du bandeau | Bold 22 |
 | Nom d'une plage | Medium 26, ou 24 à cinq plages |
 | Nom d'une plage choisie | Bold, même taille |
 | Jour affiché | Bold 40 |
@@ -393,7 +445,8 @@ car sa phrase est plus longue.
 | Élément | Mesure |
 |---|---|
 | Marges | 24 |
-| Haut des majuscules | jour 24 ; en haut à droite 24 |
+| Haut des majuscules | jour 24 |
+| Cadre d'un bouton | trait de 4, coins arrondis de 10, 54 de haut, 14 de chaque côté du mot |
 | Batterie | 30 × 16, plus 3 pour la borne, en haut à y = 24 |
 | Souligné de points | carrés de 3 tous les 7, à 17 du milieu de l'heure |
 | Trait sous le jour affiché | 5 d'épaisseur, de la largeur du texte, 10 sous les lettres |
@@ -441,7 +494,15 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 | Un message à côté du chat | Personne ne le voit : pendant la saisie, on regarde ailleurs |
 | Un chat qui dort ou qui chauffe selon l'état de la prise | L'anneau et le semainier le montrent déjà. Quand l'écran affiche un autre jour, on croit que c'est ce jour-là qui chauffe |
 | Le nom « chaudavant » sous le chat « Problème », et la cause en haut à droite | Le nom n'apprend rien à ce moment-là, et la cause est loin du chat qui l'annonce |
-| Une jauge pendant la temporisation | Peu lisible. Le symbole de confirmation annonce la fin |
+| La même action au même endroit pour tous les problèmes, dans l'anneau | Les trois situations n'ont pas la même gravité. Le centre est plein : avec une plage de 4:00 à 8:00, l'action touche le 6 |
+| Un disque noir au centre quand la prise est allumée au bouton | Se voit de loin, mais lourd. Un toucher distrait sur l'heure éteindrait la prise |
+| L'action au bout d'un trait qui part d'aujourd'hui, dans le semainier | Dit bien « maintenant », mais touche les heures des plages du bas. Le bandeau est dans la même zone, avec des règles déjà connues |
+| Un bouton « Ignorer » à côté de l'action | On risque de toucher le mauvais. Toucher ailleurs suffit |
+| Un message ignoré rangé en haut à droite, qui rouvre le bandeau | On passe du bas au haut de l'écran. Le rouvrir à chaque réveil suffit |
+| Une action soulignée d'un trait dans le bandeau | Le bouton de MMD est plus soigné, et le trait marque déjà un état dans le semainier |
+| Une jauge pendant la temporisation | Peu lisible, et mal placée. Les trois points sur la prise la remplacent |
+| Dans le bandeau, « Enregistré dans 10 s » avec « Annuler » | Cacherait le semainier après chaque choix, alors qu'un deuxième appui annule |
+| « À envoyer », « Prise à jour » | « Envoyer » n'est pas clair pour l'utilisateur |
 | Confirmer l'envoi par un V simple | Ressemble aux aiguilles d'une horloge |
 | Une coche écrite sur la prise, à la plume ou au stylo | Le trait à la main marque un choix de l'utilisateur. Le disque coché confirme déjà dans le bandeau |
 | Une disquette, ou une flèche vers un bac | Ressemblent à un bouton « Enregistrer » ou « Télécharger », alors qu'il n'y a rien à enregistrer (`SAI-03`) |
@@ -460,8 +521,14 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 - **Traces de l'image précédente.** L'écran ne redessine que ce qui change. Il faudra un dessin complet de
   temps en temps. C'est un sujet à part, pas une question de dessin.
 - **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
-- **Les messages de la prise.** Le bandeau pourrait annoncer le début d'un envoi, et dire que la prise a été allumée
-  ou éteinte au bouton. À étudier dans [#27](https://github.com/psol/chaudavant/issues/27).
+- **Le début d'un envoi.** « Enregistrement… » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
+  [#27](https://github.com/psol/chaudavant/issues/27).
+- **Une prise qui répond mais ne contient pas ce qui est attendu,** si le contrôleur n'arrive pas à la corriger. Le texte
+  du bandeau dépend de [#22](https://github.com/psol/chaudavant/issues/22).
+- **L'heure jamais lue depuis le démarrage** (`AFF-04`). Sans elle, on ne sait pas quel jour est demain : le message
+  « Heure non vérifiée » ne convient pas.
+- **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
+  bouton n'a rien fait.
 - **Annuler plusieurs actions** (`SAI-04`). Le bandeau n'annule que le dernier réglage d'une heure. Prévu dans
   [#19](https://github.com/psol/chaudavant/issues/19).
 - **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières

@@ -339,6 +339,24 @@ jour et le journal actif.
 **Vérification :** banc, par une mesure de consommation sur 24 heures, ramenée à la capacité
 de la batterie.
 
+### NRJ-02 Batterie faible signalée à temps
+
+Le contrôleur signale que sa batterie est faible assez tôt pour qu'on la recharge avant qu'il ne s'arrête.
+
+**Justification :** un contrôleur qui ne peut plus se réveiller ne modifie plus la programmation. La prise répète alors
+la même journée (`EXE-03`), sans que rien ne le signale. Avec 30 jours entre deux charges (`NRJ-01`), on n'y pense pas.
+
+**Critère de satisfaction :**
+
+1. Après le début de l'alerte, le contrôleur continue à se réveiller et à programmer la prise pendant un délai suffisant
+   pour réagir. Ce délai et le niveau de batterie qui le garantit seront fixés au banc.
+2. L'alerte apparaît au plus tard au réveil périodique (`EXE-04`) qui suit, même si personne n'utilise le contrôleur.
+3. Elle ne clignote pas : une petite variation de la mesure ne la retire pas.
+
+L'affichage est décrit dans `AFF-04`.
+
+**Vérification :** banc, par une décharge complète.
+
 ### JRN-01 Journal sur microSD
 
 Si une carte microSD est présente, le contrôleur y tient un journal.
@@ -366,7 +384,7 @@ Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
 - **Commande manuelle.** Un bouton allume ou éteint la prise. L'allumage suspend les plages
   jusqu'à l'extinction manuelle, même plusieurs jours. Éteindre pendant une plage n'annule
   que celle-ci. La façon de le proposer reste à essayer : « 1 heure », « jusqu'à
-  l'extinction ».
+  l'extinction ». La v1 permet seulement de corriger un appui sur le bouton de la prise (`AFF-13`).
 - **Préchauffage.** Pour un chauffage : quelques minutes avant l'heure, si la pièce est trop
   froide, l'allumage est avancé.
 - **Lever et coucher du soleil.** Pour un éclairage : l'extinction du matin et l'allumage du

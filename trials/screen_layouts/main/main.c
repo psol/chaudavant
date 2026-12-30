@@ -20,7 +20,9 @@
 // Réglages.
 #define CLEAN_DELAY_US 600000     // Repos avant d'effacer les traces.
 #define MESSAGE_US 5000000
-#define SENDING_US 1200000        // Durée simulée d'un envoi à la prise.
+#define SENDING_US 4000000        // Durée simulée d'un envoi à la prise.
+#define TRYING_US 3000000         // Durée simulée d'une action du bandeau.
+#define FAILED_TRIES 1            // « Réessayer » échoue d'abord, pour voir les deux résultats.
 #define CONFIRM_US 10000000      // Durée de la confirmation (AFF-12).
 #define SLEEP_US 120000000        // Sans action, repos simulé : jour prévu (AFF-11) et logo (AFF-05).
 #define DIAL_OPEN_US 2000000      // Le cadran reste ouvert après le dernier dessin.
@@ -47,7 +49,7 @@ static const span_t first_slots[][MAX_SLOTS] = {
 
 static view_t view = {
     .trial = {.control = CONTROL_DIAL, .choice = CHOICE_AROUND, .slot_count = 4, .delay_s = 10, .today = 1,
-              .clock = 20 * 60 + 30, .plug_answers = 1, .time_checked = 1},
+              .clock = 20 * 60 + 30, .plug = PLUG_ANSWERS, .time_checked = 1, .battery = 82},
 };
 static const struct {
     int *value;
@@ -61,8 +63,9 @@ static const struct {
     {&view.trial.delay_s, {0, 5, 10, 20}, 4, false},
     {&view.trial.today, {0, 1}, 2, true},
     {&view.trial.clock, {20 * 60 + 30, 7 * 60 + 30, 8 * 60, 10 * 60}, 4, true},
-    {&view.trial.plug_answers, {0, 1}, 2, false},
+    {&view.trial.plug, {PLUG_ANSWERS, PLUG_UNREACHABLE, PLUG_SWITCHED}, 3, false},
     {&view.trial.time_checked, {0, 1}, 2, false},
+    {&view.trial.battery, {82, LOW_BATTERY}, 2, false},
 };
 
 static plan_t undo[UNDO_COUNT];
@@ -71,6 +74,9 @@ static bool needs_clean;
 static int64_t touched_us;   // Dernière action de l'utilisateur.
 static int64_t message_us;
 static int64_t confirm_us;
+static int64_t trying_us;    // Début de l'action du bandeau.
+static notice_t tried;       // Ce que l'action en cours doit résoudre, même si le bandeau est fermé.
+static int failed_tries;
 
 // Mesures, pour savoir si une lenteur vient du tactile ou du dessin.
 static struct {
@@ -124,6 +130,33 @@ static void redraw_all(void)
 
 // Plages et prise ------------------------------------------------------------------------
 
+// Vrai si la programmation contenue dans la prise l'allume en ce moment.
+static bool plug_should_be_on(void)
+{
+    for (int slot = 0; slot < view.applied.count; slot++) {
+        if (plan_is_running(&view.applied, slot, view.trial.clock)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Une situation à la fois, la plus importante d'abord. Le bouton de la prise ne compte que s'il contredit la
+// programmation en ce moment, quel que soit le jour affiché (AFF-13).
+static notice_t find_notice(void)
+{
+    if (view.trial.plug == PLUG_UNREACHABLE) {
+        return NOTICE_PLUG;
+    }
+    if (view.trial.plug == PLUG_SWITCHED && view.plug_on != plug_should_be_on()) {
+        return NOTICE_BUTTON;
+    }
+    if (view.trial.battery <= LOW_BATTERY) {
+        return NOTICE_BATTERY;
+    }
+    return view.trial.time_checked ? NOTICE_NONE : NOTICE_TIME;
+}
+
 static void restart_trial(void)
 {
     plan_t plan = {.count = view.trial.slot_count, .today_frozen = !view.trial.today};
@@ -139,7 +172,10 @@ static void restart_trial(void)
     view.day = plan_shown_day(&plan, view.trial.clock);
     view.confirm = CONFIRM_NONE;
     view.message[0] = 0;
-    view.sync = view.trial.plug_answers ? SYNC_DONE : SYNC_FAILED;
+    view.sync = view.trial.plug == PLUG_UNREACHABLE ? SYNC_FAILED : SYNC_DONE;
+    view.plug_on = !plug_should_be_on();
+    view.trying = false;
+    view.notice = find_notice();
 }
 
 // Vrai si la prise contient déjà ce que les choix demandent.
@@ -435,17 +471,22 @@ static void change_option(int index)
 static void log_page(void)
 {
     const trial_t *trial = &view.trial;
-    printf("PAGE choice %d count %d control %d slots %d delay %d today %d clock %d plug %d time %d\n", trial->choice,
+    printf("PAGE choice %d count %d control %d slots %d delay %d today %d clock %d plug %d time %d battery %d\n", trial->choice,
            trial->slot_count, trial->control, trial->slot_set, trial->delay_s, trial->today, trial->clock,
-           trial->plug_answers, trial->time_checked);
+           trial->plug, trial->time_checked, trial->battery);
 }
 
 static void close_menu(void)
 {
     view.in_menu = false;
-    if (!view.trial.plug_answers) {
+    view.trying = false;
+    failed_tries = 0;
+    view.plug_on = !plug_should_be_on();
+    view.notice = find_notice();
+    if (view.trial.plug == PLUG_UNREACHABLE) {
         view.sync = SYNC_FAILED;
         view.confirm = CONFIRM_NONE;
+        view.message[0] = 0;
     } else if (view.sync == SYNC_FAILED) {
         // La prise répond de nouveau : on n'envoie que si un choix l'attendait.
         view.sync = SYNC_DONE;
@@ -457,12 +498,72 @@ static void close_menu(void)
     redraw_all();
 }
 
+static void confirm(confirm_t what)
+{
+    view.confirm = what;
+    redraw();
+    confirm_us = esp_timer_get_time();
+}
+
+static void start_action(void)
+{
+    view.trying = true;
+    view.confirm = CONFIRM_NONE;
+    tried = view.notice;
+    trying_us = esp_timer_get_time();
+    printf("TRY %d\n", tried);
+}
+
+// Fin simulée de l'action du bandeau.
+static void finish_action(void)
+{
+    view.trying = false;
+    if (tried != NOTICE_BUTTON && failed_tries++ < FAILED_TRIES) {
+        printf("TRY failed\n");
+        redraw();
+        return;
+    }
+    failed_tries = 0;
+    printf("TRY done\n");
+    if (tried == NOTICE_TIME) {
+        view.trial.time_checked = 1;
+    } else {
+        view.trial.plug = PLUG_ANSWERS;
+    }
+    // Un bandeau que l'utilisateur a fermé ne revient pas de lui-même.
+    view.notice = view.notice ? find_notice() : NOTICE_NONE;
+    if (tried == NOTICE_PLUG) {
+        view.sync = SYNC_DONE;
+        if (!plug_is_current()) {
+            start_sync();
+            redraw();
+        } else {
+            confirm(CONFIRM_ANSWERS);
+        }
+    } else if (tried == NOTICE_BUTTON) {
+        confirm(view.plug_on ? CONFIRM_OFF : CONFIRM_ON);
+    } else {
+        redraw();
+    }
+}
+
 static void handle_touch(touch_sample_t *sample)
 {
-    bool needs_redraw = view.message[0] || view.asleep;
-    view.asleep = false;
-    view.message[0] = 0;
+    if (view.asleep) {
+        // En veille, le toucher ne répond pas : seule la molette réveille.
+        while (sample->down && next_touch(sample, 200)) {
+        }
+        return;
+    }
     target_t target = view_find_target(sample->x, sample->y);
+    // Ignorer une situation, c'est toucher ailleurs que son bouton. Sauf si la prise est inaccessible.
+    bool ignores = view.notice && view.notice != NOTICE_PLUG && target.kind != TARGET_ACT && !view.in_menu;
+    bool needs_redraw = view.message[0] || ignores;
+    view.message[0] = 0;
+    if (ignores) {
+        view.notice = NOTICE_NONE;
+        printf("IGNORED\n");
+    }
     int64_t down_us = sample->at_us;
     int x = sample->x, y = sample->y, kind = target.kind;
     memset(&stats, 0, sizeof(stats));
@@ -470,6 +571,7 @@ static void handle_touch(touch_sample_t *sample)
     stats.samples = 1;
     switch (target.kind) {
     case TARGET_NONE:
+    case TARGET_BAND:
         if (needs_redraw) {
             redraw();
         }
@@ -488,6 +590,10 @@ static void handle_touch(touch_sample_t *sample)
         break;
     case TARGET_UNDO:
         undo_last();
+        redraw();
+        break;
+    case TARGET_ACT:
+        start_action();
         redraw();
         break;
     case TARGET_DAY:
@@ -546,6 +652,7 @@ static void handle_wheel(int pin)
     if (view.asleep) {
         // Comme sur le vrai contrôleur, la molette réveille d'abord.
         view.asleep = false;
+        view.notice = find_notice();
         redraw();
         return;
     }
@@ -576,10 +683,11 @@ static void tick(int64_t now)
     } else if (view.sync == SYNC_SENDING && now - sync_us >= SENDING_US) {
         view.applied = view.plan;
         view.sync = SYNC_DONE;
-        view.confirm = view.only_reads ? CONFIRM_ANSWERS : CONFIRM_UPDATED;
         printf("%s\n", view.only_reads ? "READ" : "SENT");
-        redraw();
-        confirm_us = esp_timer_get_time();
+        confirm(view.only_reads ? CONFIRM_ANSWERS : CONFIRM_SAVED);
+    }
+    if (view.trying && now - trying_us >= TRYING_US) {
+        finish_action();
     }
     if (view.confirm && now - confirm_us >= CONFIRM_US) {
         view.confirm = CONFIRM_NONE;
@@ -589,6 +697,8 @@ static void tick(int64_t now)
     if (!view.asleep && now - touched_us >= SLEEP_US) {
         view.day = day;
         view.asleep = true;
+        view.notice = NOTICE_NONE;
+        view.confirm = CONFIRM_NONE;
         printf("ASLEEP\n");
         redraw();
     }

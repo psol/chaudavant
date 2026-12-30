@@ -10,14 +10,19 @@ stored calibration, and the gestures of `time_controls`.
   afternoon slots outside, with the same area per hour. A chosen slot is solid. Slots that overlap
   share the thickness. A slot that passes noon crosses the line in one shape.
 - **Middle of the ring:** the time while the controller is awake, in the style of the logo name. The logo
-  comes back at rest. There is no status bar: a problem replaces it, with the worried cat and the cause below.
+  comes back at rest. There is no status bar.
 - **Slots:** 3 to 6 names, in time order (`AFF-09`). Touch a name to choose the slot. The times appear only
   under a chosen slot: touch one to change it. The middle of the dial says whether it is the start or the end. The
   chosen look has names on arcs, above and below the ring. Two rejected looks stay in the settings: the same, all below
   the ring; and words in a grid. A chosen name
   has a line as thick as the ring.
 - **Week:** one small ring per day. Touch a day to show it.
-- **Message:** a band at the bottom confirms a new time for 5 seconds and offers to undo it (`AFF-08`).
+- **Message:** a band at the bottom confirms a new time for 5 seconds and offers to undo it (`AFF-08`). On waking, it
+  also offers an action: retry when the plug or the time server does not answer (`AFF-04`), or switch the plug when its
+  own button contradicts the schedule (`AFF-13`). It also warns of a low battery, with no action. Touch anywhere else to ignore it. An unreachable plug cannot be
+  ignored, and blocks the screen.
+- **Signs:** at rest, the signs of an action disappear, such as the dots under the times. Those of a state stay
+  (`AFF-05`).
 
 Press the wheel to open the settings.
 
@@ -30,17 +35,21 @@ Press the wheel to open the settings.
 | Delay before sending | None, 5, 10 or 20 s (`SAI-03`) |
 | Act on today | Yes (`SAI-09`) or no. With yes, a running slot is protected (`HYP-09`) |
 | Simulated time | 20:30, 7:30 (a slot is running), 8:00 (it has just ended) or 10:00. The clock does not move |
-| Plug | Answers, or does not (`AFF-04`) |
+| Plug | Answers, unreachable (`AFF-04`), or switched with its button, against the schedule (`AFF-13`) |
 | Controller time | Checked, or not checked for 24 hours (`AFF-04`) |
+| Battery | 82 %, or 10 %, which counts as low (`NRJ-02`). The real battery is not measured |
 
 The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day is not
 sent, only confirmed. Changing the number of slots, the first slots, today or the time restarts the trial. Settings
 are lost when the controller restarts.
 
-The logo changes when the plug does not answer or the time is not checked. After a change, the plug symbol
-confirms for 10 seconds (`AFF-12`): "Prise à jour" when the change was sent, "La prise répond" when it was
-for a day the plug does not hold. The controller never sleeps here. After 2 minutes without a touch, the screen
-shows what it would show at rest: the planned day (`AFF-11`) and the logo. A touch or the wheel wakes it.
+Leaving the settings counts as waking the controller: the band opens if there is something to say. The first retry
+fails and the second succeeds, to show both.
+
+After a change, the plug symbol shows three dots with "Modifié", then "Enregistrement…", then a check mark with
+"Enregistré" for 10 seconds (`AFF-12`). It only shows "La prise répond" when the change is for a day the plug does not
+hold. The controller never sleeps here. After 2 minutes without a touch, the screen
+shows what it would show at rest: the planned day (`AFF-11`) and the logo. Only the wheel wakes it, as on the real controller.
 
 Known defects, found by reading the code:
 

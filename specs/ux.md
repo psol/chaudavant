@@ -97,7 +97,9 @@ jours à l'avance.
 - La date n'est pas affichée. On choisit un jour de la semaine, que montrent le jour affiché et le semainier.
 - Le logo s'affiche normalement sans modification. Une variante, ou un autre dessin, ne le remplace que pour une
   information que le reste de l'écran ne montre pas, comme un problème (`AFF-04`).
-- Les confirmations et les refus ont leur propre place, voir `AFF-08`.
+- L'anneau et son centre montrent, ils ne se touchent pas. Une action se trouve ailleurs, sur les plages ou dans le
+  bandeau.
+- Les confirmations, les refus et les actions proposées ont leur propre place, voir `AFF-08`.
 - La place de chaque zone est dans [screen_design.md](screen_design.md#les-zones).
 
 ### AFF-03 État lu sur la prise
@@ -119,25 +121,44 @@ envoyée.
 **Note :** la prise ne contient qu'une journée (`EXE-03`). Les choix des autres jours viennent
 de la mémoire du contrôleur.
 
-### AFF-04 Problème toujours visible
+### AFF-04 Visibilité d'un problème
 
-Un problème reste affiché jusqu'à sa résolution, avec l'heure à laquelle il a commencé.
+L'écran indique un problème de communication ou d'énergie, et ce que l'utilisateur peut faire. Un problème bloquant reste
+affiché jusqu'à sa résolution. Un problème non bloquant est affiché au réveil, mais l'utilisateur peut l'ignorer.
 
-**Justification :** donne confiance. L'écran eInk garde une alerte sans consommer.
+**Justification :** donne confiance. L'écran eInk garde une alerte sans consommer. Après avoir rebranché la prise ou s'en
+être rapproché, l'utilisateur veut savoir tout de suite si le problème est résolu.
 
 **Critère de satisfaction :**
 
-1. Si la prise est injoignable, l'écran indique depuis quand.
+1. Si la prise est inaccessible, l'écran indique depuis quand.
 2. L'alerte reste visible contrôleur éteint.
 3. Elle disparaît quand le problème est résolu, sans action de l'utilisateur.
 4. Si le contrôleur n'a pas pu vérifier son heure depuis 24 heures, l'écran l'indique, et depuis quand.
 5. Si le contrôleur n'a jamais lu l'heure depuis son démarrage, l'écran l'indique tout de suite et n'affiche
    pas l'heure.
+6. Contrôleur réveillé, un appui sur « Réessayer » relance la communication. L'écran montre que l'essai est en cours,
+   puis son résultat.
+7. Prise inaccessible, le message ne peut pas être fermé, et seul « Réessayer » réagit au toucher. On ne peut ni choisir
+   ni régler une plage. Un choix fait juste avant est gardé, et envoyé quand la prise répond.
+8. Heure non vérifiée, l'utilisateur peut ignorer le message et programmer la prise. Au réveil suivant par
+   l'utilisateur, l'écran propose de nouveau de réessayer.
+9. Si la batterie du contrôleur est faible (`NRJ-02`), l'écran l'indique et demande de la recharger. L'utilisateur peut
+   ignorer le message et programmer la prise. Le message revient à chaque réveil par l'utilisateur.
+10. En veille, la batterie faible reste affichée, même si la prise est inaccessible en même temps.
 
 **Vérification :** hôte pour l'état affiché, humain pour la lisibilité.
 
 **Notes :**
 
+- **Bloquant :** la prise est inaccessible, donc rien ne peut être programmé. **Non bloquant :** l'heure n'est pas
+  vérifiée, ou la batterie est faible. On peut encore programmer la prise, et cela reste la priorité.
+- La batterie faible n'a pas de bouton : la seule réponse est de brancher le contrôleur.
+- Elle mérite le chat « Problème » : si l'utilisateur ne réagit pas, le contrôleur s'arrête et la prise n'est plus
+  programmée.
+- Une prise allumée ou éteinte au bouton est une information, pas un problème, voir `AFF-13`.
+- Le contrôleur réessaie aussi seul. Il n'y a donc pas de commande pour retrouver un message ignoré avant le réveil
+  suivant.
 - Le délai de 24 heures évite une alerte à chaque courte panne du réseau.
 - Le logo change et un texte dit la cause. Une icône seule est souvent mal comprise, voir la
   [thèse sur les thermostats](https://carleton.scholaris.ca/server/api/core/bitstreams/d53e6b05-1153-4ec0-bd6a-5ecdecdb31f3/content),
@@ -145,39 +166,45 @@ Un problème reste affiché jusqu'à sa résolution, avec l'heure à laquelle il
 
 ### AFF-05 Écran au repos
 
-En veille profonde ou contrôleur éteint, l'écran garde le dernier état stable et masque ce
-qui deviendrait faux.
+En veille profonde ou contrôleur éteint, l'écran garde le dernier état stable. Il masque ce qui deviendrait faux et ce
+qui invite à toucher.
 
-**Justification :** une information périmée fait perdre confiance dans tout l'écran.
+**Justification :** une information périmée fait perdre confiance dans tout l'écran. Un bouton visible qui ne réagit pas
+fait croire à une panne.
 
 **Critère de satisfaction :**
 
 1. En veille profonde, l'heure actuelle n'est plus affichée.
-2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus.
+2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus. L'alerte de batterie faible reste (`AFF-04`).
+3. En veille profonde, aucun signe d'action n'est affiché : ni bouton, ni souligné de points sous les heures. De même,
+   prise inaccessible, seul « Réessayer » est affiché (`AFF-04`).
+4. Les signes d'état restent, comme le trait et le gras d'une plage choisie ou le trait sous le jour affiché.
 
 **Vérification :** hôte.
 
-### AFF-08 Message temporaire en bas de l'écran
+### AFF-08 Message en bas de l'écran
 
-Un message temporaire, comme une confirmation ou un refus, s'affiche dans un bandeau en bas de
-l'écran.
+Une confirmation, un refus, un problème ou une action proposée s'affiche dans un bandeau en bas de l'écran.
 
-**Justification :** à côté du logo, il passe inaperçu : pendant la saisie, on regarde ailleurs. C'est ce
-qu'un essai sur le M5Paper a montré.
+**Justification :** à côté du logo, un message passe inaperçu : pendant la saisie, on regarde ailleurs. C'est ce
+qu'un essai sur le M5Paper a montré. Une seule place pour toutes les actions proposées s'apprend une fois.
 
 **Critère de satisfaction :**
 
 1. L'utilisateur remarque le message sans qu'on le lui signale.
-2. Le message disparaît seul. L'utilisateur n'a rien à fermer.
+2. Une confirmation ou un refus disparaît seul. L'utilisateur n'a rien à fermer.
 3. Si le message suit une action annulable (`SAI-04`), le bandeau permet de l'annuler.
-4. Il répond toujours à une action de l'utilisateur, jamais à un événement du système.
+4. Un problème ou une action proposée ne s'ouvre qu'après un geste de l'utilisateur : une action, ou le réveil du contrôleur. Il
+   n'interrompt jamais une saisie.
+5. Ignorer un problème ou une action proposée ne demande pas de bouton : on touche ailleurs, et ce toucher garde son effet normal. Seul
+   le message de la prise inaccessible ne se ferme pas (`AFF-04`).
 
 **Vérification :** humain.
 
 **Note :** le modèle est le [snackbar](https://zeroheight.com/956ff055a/p/238872-snackbar) de MMD : toute
 la largeur, une seule ligne de texte, une seule action. Son dessin est dans
-[screen_design.md](screen_design.md#le-bandeau-de-message). Un problème qui dure n'est pas un message
-temporaire, voir `AFF-04`.
+[screen_design.md](screen_design.md#le-bandeau-de-message). MMD déconseille d'y mettre une alerte du système. On s'en
+écarte pour les problèmes : une seule place pour les actions vaut mieux qu'un signe de plus.
 
 ### AFF-09 Plages dans l'ordre du temps
 
@@ -240,18 +267,22 @@ ne programme demain qu'une fois la programmation du jour exécutée.
 
 ### AFF-12 Confirmation de la prise
 
-Après un changement fait par l'utilisateur, l'écran confirme que la communication avec la prise est bonne.
+Après un changement fait par l'utilisateur, l'écran montre qu'il n'est pas encore enregistré dans la prise, puis
+confirme qu'il l'est.
 
-**Justification :** l'utilisateur sait que la prise est branchée et répond, sans attendre le lendemain.
+**Justification :** l'utilisateur sait que la prise est branchée et répond, sans attendre le lendemain. Pendant la
+temporisation (`SAI-03`), il ne croit pas que tout est déjà fait.
 
 **Critère de satisfaction :**
 
-1. Si la prise a reçu une nouvelle programmation, la confirmation dit qu'elle est à jour. Elle n'apparaît
-   qu'après relecture (`AFF-03`).
-2. Si le changement concerne un jour que la prise ne contient pas encore (`EXE-03`), la confirmation dit
-   seulement que la prise répond. Elle ne dit pas qu'elle est à jour.
+1. Dès le changement, l'écran indique que la programmation est modifiée, puis qu'elle s'enregistre, puis qu'elle est
+   enregistrée. La confirmation n'apparaît qu'après relecture de la prise (`AFF-03`).
+2. Si le changement concerne un jour que la prise ne contient pas encore (`EXE-03`), il n'y a rien à y enregistrer. Après
+   la même temporisation, le contrôleur contacte quand même la prise et la relit, pour vérifier qu'elle est accessible.
+   Pendant ce temps, l'écran n'indique rien. La confirmation dit seulement que la prise répond, pas que le changement y
+   est enregistré.
 3. Elle disparaît seule.
-4. Si la prise est injoignable ou ne contient pas la programmation attendue, l'écran affiche un problème
+4. Si la prise est inaccessible ou ne contient pas la programmation attendue, l'écran affiche un problème
    (`AFF-04`), avec la variante « Problème » du logo, et pas de confirmation.
 5. L'[envoi du lendemain](design.md#envoi-du-lendemain-dès-le-soir), que le contrôleur fait seul en fin de
    programmation, n'affiche pas de confirmation. Un échec s'affiche comme au point 4.
@@ -260,6 +291,35 @@ Après un changement fait par l'utilisateur, l'écran confirme que la communicat
 
 **Note :** ce n'est pas un message temporaire (`AFF-08`), car elle ne répond pas directement à un geste. Son
 dessin est dans [screen_design.md](screen_design.md#le-centre-de-lanneau).
+
+### AFF-13 Prise commandée au bouton
+
+Si le bouton de la prise a mis celle-ci dans un état contraire à la programmation, l'écran le dit au réveil et propose de
+l'éteindre ou de la rallumer. C'est une information, pas un problème : le chat « Problème » n'apparaît pas.
+
+**Justification :** un chauffage allumé à la main s'oublie. L'écran évite d'aller jusqu'à la prise. Mais le geste était
+volontaire, et souvent de la même personne.
+
+**Critère de satisfaction :**
+
+1. Prise allumée au bouton alors qu'aucune plage n'est en cours : l'écran propose « Éteindre ».
+2. Prise éteinte au bouton pendant une plage : l'écran propose « Rallumer ».
+3. Si le bouton a mis la prise dans l'état prévu par la programmation, l'écran ne dit rien.
+4. La comparaison se fait avec le moment présent, même si l'écran montre un autre jour.
+5. L'utilisateur peut ignorer le message (`AFF-08`). Rien ne le rappelle avant le réveil suivant. Si l'état est toujours
+   contraire à ce moment-là, le message revient.
+6. Le message disparaît seul quand l'état n'est plus contraire.
+7. En veille profonde, l'écran n'en dit rien.
+8. La programmation ne change pas, et la plage suivante s'exécute normalement.
+9. Après un appui sur « Éteindre » ou « Rallumer », l'écran indique que l'action est en cours, puis confirme le nouvel état.
+
+**Vérification :** hôte pour l'état affiché, banc pour la prise.
+
+**Notes :**
+
+- Un état contraire à la programmation qui ne vient pas du bouton est un problème (`AFF-04`). La prise
+  [donne l'origine](hardware.md#appui-sur-le-bouton-pendant-une-plage) de son dernier changement.
+- Si on ferme le message par erreur, il reste le bouton de la prise.
 
 ## Saisie
 
@@ -301,9 +361,9 @@ affichés. L'utilisateur relâche sur 10:00 et obtient 11:00.
 l'utilisateur croyait avoir fini. La cause probable est le dessin en cours au relâchement, que le
 critère 1 accepte. Une piste est de garder la valeur du dessin précédent.
 
-### SAI-03 Pas de confirmation
+### SAI-03 Pas de demande de confirmation
 
-Un choix s'applique sans confirmation, tout de suite ou après une courte temporisation.
+Un choix s'applique sans demande de confirmation, tout de suite ou après une courte temporisation.
 
 **Justification :** confirmer chaque action est une friction. La temporisation laisse le temps
 de corriger avant l'envoi à la prise.
@@ -319,7 +379,7 @@ de corriger avant l'envoi à la prise.
 
 L'utilisateur peut annuler ses dernières actions.
 
-**Justification :** remplace la confirmation : on corrige après coup, au lieu de valider à
+**Justification :** remplace la demande de confirmation : on corrige après coup, au lieu de valider à
 chaque fois.
 
 **Critère de satisfaction :**
@@ -459,19 +519,6 @@ convient.
 
 ## Hypothèses
 
-### HYP-07 Bouton de la prise
-
-L'utilisateur se sert rarement du bouton de la prise. Il suffit d'écrire l'état réel en haut à droite,
-comme « Allumée au bouton », sans modifier la programmation. Ce n'est pas un problème : le logo ne change pas.
-Cette place est provisoire, voir [#27](https://github.com/psol/chaudavant/issues/27).
-
-**Essai :** appuyer sur le bouton pendant une plage, puis regarder le contrôleur après le réveil
-périodique suivant (`EXE-04`).
-
-**Critère de satisfaction :** l'utilisateur comprend l'état de la prise sans explication.
-
-**Comportements liés :** la suite de la programmation s'exécute normalement.
-
 ### HYP-08 Rallumer à la molette
 
 Rallumer le contrôleur à la molette ne gêne pas, car on ne le règle normalement qu'une fois par
@@ -520,6 +567,7 @@ On peut étendre le principe à une programmation multi-prises.
 Une limite est de présenter clairement à l'utilisateur l'effet de son geste. Sur un écran
 classique, on animerait le passage d'un écran à l'autre avec un défilement horizontal.
 L'animation n'est pas une option sur un écran eInk.
+Voir aussi [Bottom sheets](https://zeroheight.com/956ff055a/p/62f39e-bottom-sheets) dans MMD.
 
 **Essai :** humain
 

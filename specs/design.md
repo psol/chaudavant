@@ -244,6 +244,11 @@ contrôleur bogué pourrait perturber la prise. La dérive normale de l'horloge 
 éteinte ([constat](hardware.md#reprise-après-une-coupure-de-courant)). Il reste à définir comment
 l'utilisateur la remet en route une fois l'erreur affichée.
 
+**Hypothèse retenue pour dessiner l'écran :** quand le contrôleur retrouve la prise, seul ou après « Réessayer », il fait
+tout ce qu'il faut sans poser de question : heure, programmation et état. Il ne défait pas de lui-même un appui sur le
+bouton de la prise (`AFF-13`). Cela contredit la règle ci-dessus, à revoir dans
+[#22](https://github.com/psol/chaudavant/issues/22). S'il fallait poser une question, un écran serait à ajouter.
+
 **Évolution possible,** après des tests de fiabilité de l'intégration entre le contrôleur et la
 prise :
 

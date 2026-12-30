@@ -30,6 +30,16 @@ Contrôleur éteint, il faut appuyer environ 2 secondes sur la molette. Un appui
 **Certitude :** observé une fois, conforme à la
 [fiche technique](https://docs.m5stack.com/en/core/Paper_v1.1).
 
+### Mesure de la batterie
+
+Le M5Paper peut mesurer la tension de sa batterie, sur GPIO35, à travers un pont qui la divise par deux. Il ne sait pas si
+elle est en charge, ni quel courant elle fournit. Le niveau en % se calcule donc à partir de la tension.
+
+**Source :** [documentation de M5Stack](https://docs.m5stack.com/en/arduino/m5paper/battery) et code de
+[M5EPD](https://github.com/m5stack/M5EPD/blob/main/src/M5EPD.cpp).
+
+**Certitude :** documenté, pas encore essayé. À mesurer au banc : la tension à laquelle le contrôleur ne se réveille plus.
+
 ### Vitesse de l'écran
 
 La durée d'un dessin dépend du mode, presque pas de la taille de la zone : un petit repère prend

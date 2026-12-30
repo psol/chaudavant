@@ -15,3 +15,4 @@ Un identifiant de cette liste n'est jamais réutilisé, ni cité dans le code ou
 | `HYP-04` | Contrôles existants | 2026-12-29 | Confirmée : Curve Dial, avec un effet Vernier, convient. Il n'est pas retenu, car le cadran est plus rapide et suit la logique de l'anneau, voir [time_control_trials.md](time_control_trials.md). | `SAI-10` |
 | `HYP-05` | Contrôles conçus pour l'eInk | 2026-12-29 | Confirmée et retenue : le cadran à trois anneaux. | `SAI-10` |
 | `HYP-06` | Toucher et molette combinés | 2026-12-29 | Écartée : plus lente pour les grands écarts. La molette reste libre pour `HYP-13`. | `SAI-10` |
+| `HYP-07` | Bouton de la prise | 2026-12-30 | Tranchée en discussion et sur dessins, sans essai. Écrire l'état ne suffit pas : l'écran propose aussi d'éteindre ou de rallumer. Le texte n'est plus en haut à droite, mais dans le bandeau. | `AFF-13` |

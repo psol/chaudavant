@@ -33,6 +33,7 @@
 #define WORDS_PITCH 104
 #define WEEK_Y 864            // Centre des petits anneaux.
 #define BAND_HEIGHT 96        // Bandeau de message.
+#define BAND_MARGIN 20
 
 const char *const slot_names[MAX_SLOTS] = {"Tigre", "Glacier", "Objectif",
                                               "Long", "Musique", "Balai"};
@@ -151,9 +152,22 @@ void view_format_time(char *text, int size, int minutes)
 
 // Haut de l'écran ------------------------------------------------------------------------
 
-static bool has_problem(const view_t *view)
+// Rien ne réagit au toucher en veille, ni quand la prise est inaccessible, sauf « Réessayer ». Les signes
+// d'action disparaissent alors, ceux de l'état restent (AFF-04, AFF-05).
+static bool is_blocked(const view_t *view)
 {
-    return view->sync == SYNC_FAILED || !view->trial.time_checked;
+    return view->asleep || view->sync == SYNC_FAILED;
+}
+
+// En veille, seul le bandeau de la prise inaccessible reste, sans bouton.
+static notice_t shown_notice(const view_t *view)
+{
+    return view->asleep ? view->sync == SYNC_FAILED ? NOTICE_PLUG : NOTICE_NONE : view->notice;
+}
+
+static bool has_band(const view_t *view)
+{
+    return view->message[0] || shown_notice(view);
 }
 
 static void draw_battery(int percent)
@@ -356,8 +370,17 @@ static void draw_done(int x, int y, int radius)
     }
 }
 
-// Prise de courant cochée. Les mesures viennent de specs/images/plug-ok.svg.
-static void draw_confirm(confirm_t confirm)
+// Disque noir avec trois points : le changement n'est pas encore dans la prise.
+static void draw_waiting(int x, int y, int radius)
+{
+    paint_disc(x, y, radius, true);
+    for (int i = -1; i <= 1; i++) {
+        paint_disc(x + i * 11, y, 4, false);
+    }
+}
+
+// Prise de courant cochée, ou en attente. Les mesures viennent de specs/images/plug-ok.svg.
+static void draw_plug(const char *text, bool done)
 {
     int x = RING_X, y = ring_y - 32;
     paint_box((epd_rect_t){x - 61, y - 53, 107, 107}, 21, 7);
@@ -365,9 +388,8 @@ static void draw_confirm(confirm_t confirm)
     paint_disc(x - 20, y + 2, 6, true);
     paint_disc(x + 4, y + 2, 6, true);
     paint_disc(x + 42, y + 44, 29, false);
-    draw_done(x + 42, y + 44, 23);
-    paint_text(&font_medium, confirm == CONFIRM_UPDATED ? "Prise à jour" : "La prise répond", RING_X,
-               ring_y + 52, ALIGN_CENTER, true);
+    (done ? draw_done : draw_waiting)(x + 42, y + 44, 23);
+    paint_text(&font_medium, text, RING_X, ring_y + 52, ALIGN_CENTER, true);
 }
 
 // L'heure, dans le style du nom du logo : chaque caractère est plus gras que le précédent. Le zéro devant,
@@ -391,32 +413,50 @@ static void draw_clock(int minutes)
     }
 }
 
-// Le chat, puis la cause du problème et son début (AFF-04).
-static void draw_problem(const view_t *view)
+// Le chat « Problème », avec sa cause dessous si le bandeau ne la dit pas.
+static void draw_alert(const char *cause, const char *detail)
 {
-    char text[TEXT_SIZE], time[16];
-    bool plug = view->sync == SYNC_FAILED;
-    view_format_time(time, sizeof(time), view->trial.clock);
-    snprintf(text, sizeof(text), "depuis %s", plug ? time : "hier");
-    paint_bits(cat_bits[CAT_ALERT], CAT_WIDTH, ALERT_HEIGHT, RING_X - ALERT_MIDDLE_X, ring_y - 98);
-    paint_text(&font_small, plug ? "Prise injoignable" : "Heure non vérifiée", RING_X, ring_y + 52,
-               ALIGN_CENTER, true);
-    paint_text(&font_small, text, RING_X, ring_y + 80, ALIGN_CENTER, true);
+    int y = cause ? ring_y - 98 : ring_y - 65;
+    paint_bits(cat_bits[CAT_ALERT], CAT_WIDTH, ALERT_HEIGHT, RING_X - ALERT_MIDDLE_X, y);
+    if (cause) {
+        paint_text(&font_small, cause, RING_X, ring_y + 52, ALIGN_CENTER, true);
+        paint_text(&font_small, detail, RING_X, ring_y + 80, ALIGN_CENTER, true);
+    }
+}
+
+// Du plus prioritaire au moins prioritaire, voir specs/screen_design.md.
+static void draw_state(const view_t *view)
+{
+    static const char *const confirmed[] = {
+        [CONFIRM_SAVED] = "Enregistré", [CONFIRM_ANSWERS] = "La prise répond",
+        [CONFIRM_ON] = "Prise allumée", [CONFIRM_OFF] = "Prise éteinte",
+    };
+    bool pending = (view->sync == SYNC_WAITING || view->sync == SYNC_SENDING) && !view->only_reads;
+    bool low_battery = view->trial.battery <= LOW_BATTERY;
+    if (low_battery && (view->asleep || view->sync == SYNC_FAILED)) {
+        draw_alert("Batterie faible", "à recharger");
+    } else if (view->sync == SYNC_FAILED) {
+        draw_alert(NULL, NULL);  // La cause est dans le bandeau.
+    } else if (pending) {
+        draw_plug(view->sync == SYNC_WAITING ? "Modifié" : "Enregistrement…", false);
+    } else if (view->confirm) {
+        draw_plug(confirmed[view->confirm], true);
+    } else if (!view->asleep) {
+        draw_clock(view->trial.clock);
+        if (!view->trial.time_checked) {
+            paint_text(&font_small, "non vérifiée", RING_X, ring_y + 52, ALIGN_CENTER, true);
+        }
+    } else if (!view->trial.time_checked) {
+        draw_alert("Heure non vérifiée", "depuis hier");
+    } else {
+        paint_bits(cat_bits[CAT_MAIN], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_MIDDLE_X, ring_y - CAT_MIDDLE_Y);
+    }
 }
 
 static void draw_center(const view_t *view, const plan_t *plan)
 {
     if (!view->editing) {
-        if (has_problem(view)) {
-            draw_problem(view);
-        } else if (view->confirm) {
-            draw_confirm(view->confirm);
-        } else if (view->asleep) {
-            paint_bits(cat_bits[CAT_MAIN], CAT_WIDTH, CAT_HEIGHT, RING_X - CAT_MIDDLE_X,
-                       ring_y - CAT_MIDDLE_Y);
-        } else {
-            draw_clock(view->trial.clock);
-        }
+        draw_state(view);
         return;
     }
     if (view->dial_open) {
@@ -628,7 +668,7 @@ static void draw_below(const view_t *view, const plan_t *plan, const int *order,
 static void draw_choice(const view_t *view, const plan_t *plan)
 {
     int order[MAX_SLOTS];
-    bool locked = view->day == 0 && !view->trial.today;
+    bool locked = is_blocked(view) || (view->day == 0 && !view->trial.today);
     // Pendant un réglage, l'ordre d'avant reste : le nom ne bouge pas sous le doigt.
     plan_order(&view->plan, view->day, order);
     if (view->trial.choice == CHOICE_WORDS) {
@@ -641,7 +681,7 @@ static void draw_choice(const view_t *view, const plan_t *plan)
 static void draw_week(const view_t *view, const plan_t *plan)
 {
     const int half = DAY_END / 2, radius = 19, step = 72;
-    int bottom = paint_height() - (view->message[0] ? BAND_HEIGHT : 0);
+    int bottom = paint_height() - (has_band(view) ? BAND_HEIGHT : 0);
     for (int day = 0; day < DAY_COUNT; day++) {
         int x = MARGIN + 30 + day * step;
         schedule_t schedule = plan_union(plan, day);
@@ -663,31 +703,79 @@ static void draw_week(const view_t *view, const plan_t *plan)
             paint_solid((epd_rect_t){x - width / 2, WEEK_Y + 42 + font_small.cap_height + 10, width, 5}, 2);
         }
         int top = WEEK_Y - 30;
-        add_target(TARGET_DAY, (epd_rect_t){x - step / 2, top, step, bottom - top}, day, 0);
+        if (!is_blocked(view)) {
+            add_target(TARGET_DAY, (epd_rect_t){x - step / 2, top, step, bottom - top}, day, 0);
+        }
     }
 }
 
-// Message temporaire, en bas (AFF-08) ----------------------------------------------------
+// Bandeau, en bas (AFF-08) ----------------------------------------------------------------
 
-static void draw_message(const view_t *view)
+// Un mot en gras dans un cadre arrondi, à droite du bandeau.
+static void draw_button(const char *text, target_kind_t kind)
 {
+    const int height = 54, padding = 14, thickness = 4;
     int top = paint_height() - BAND_HEIGHT, middle = top + BAND_HEIGHT / 2 + 3;
-    int y = middle - font_medium.cap_height / 2, right = paint_width() - MARGIN;
-    paint_fill((epd_rect_t){0, top, paint_width(), BAND_HEIGHT}, false);
-    paint_fill((epd_rect_t){0, top, paint_width(), 6}, true);
+    int width = paint_text_width(&font_button, text) + 2 * (padding + thickness);
+    epd_rect_t frame = {paint_width() - BAND_MARGIN - width, middle - height / 2, width, height};
+    paint_box(frame, RADIUS, thickness);
+    paint_label(&font_button, text, frame, true);
+    add_target(kind, (epd_rect_t){frame.x - 8, top, paint_width() - frame.x + 8, BAND_HEIGHT}, 0, 0);
+}
+
+// Résultat d'une action, ou refus.
+static void draw_message(const view_t *view, int middle)
+{
+    int y = middle - font_medium.cap_height / 2;
     if (view->can_undo) {
         draw_done(MARGIN + 20, middle, 20);
-        int width = paint_text_width(&font_medium, "Annuler");
-        paint_text(&font_medium, "Annuler", right, y, ALIGN_RIGHT, true);
-        paint_fill((epd_rect_t){right - width, y + font_medium.cap_height + 7, width, 3}, true);
-        add_target(TARGET_UNDO, (epd_rect_t){right - width - 20, top, width + 44, BAND_HEIGHT}, 0,
-                   0);
+        draw_button("Annuler", TARGET_UNDO);
     } else {
         paint_disc(MARGIN + 20, middle, 20, true);
         paint_text(&font_medium, "!", MARGIN + 20, y, ALIGN_CENTER, false);
     }
     paint_text(view->can_undo ? &font_medium : &font_small, view->message, MARGIN + 54, y,
                ALIGN_LEFT, true);
+}
+
+// Une situation, et ce que l'on peut y faire (AFF-04, AFF-13).
+static void draw_notice(const view_t *view, notice_t notice, int middle)
+{
+    char text[TEXT_SIZE], time[16];
+    const char *action = "Réessayer", *trying = "Essai en cours…";
+    view_format_time(time, sizeof(time), view->trial.clock);
+    if (notice == NOTICE_PLUG) {
+        snprintf(text, sizeof(text), "Prise inaccessible depuis %s", time);
+    } else if (notice == NOTICE_TIME) {
+        snprintf(text, sizeof(text), "Heure non vérifiée depuis hier");
+    } else if (notice == NOTICE_BATTERY) {
+        snprintf(text, sizeof(text), "Batterie faible, à recharger");
+        action = NULL;  // Rien à toucher : il faut brancher le contrôleur.
+    } else {
+        snprintf(text, sizeof(text), "Prise %s au bouton", view->plug_on ? "allumée" : "éteinte");
+        action = view->plug_on ? "Éteindre" : "Rallumer";
+        trying = view->plug_on ? "Extinction en cours…" : "Allumage en cours…";
+    }
+    bool busy = view->trying && !view->asleep;
+    paint_text(&font_notice, busy ? trying : text, BAND_MARGIN, middle - font_notice.cap_height / 2, ALIGN_LEFT,
+               true);
+    if (action && !busy && !view->asleep) {
+        draw_button(action, TARGET_ACT);
+    }
+}
+
+static void draw_band(const view_t *view)
+{
+    int top = paint_height() - BAND_HEIGHT, middle = top + BAND_HEIGHT / 2 + 3;
+    paint_fill((epd_rect_t){0, top, paint_width(), BAND_HEIGHT}, false);
+    paint_fill((epd_rect_t){0, top, paint_width(), 6}, true);
+    if (view->message[0]) {
+        draw_message(view, middle);
+    } else {
+        draw_notice(view, shown_notice(view), middle);
+    }
+    // Après le bouton : à distance égale, la première zone gagne.
+    add_target(TARGET_BAND, (epd_rect_t){0, top, paint_width(), BAND_HEIGHT}, 0, 0);
 }
 
 // Cadran ---------------------------------------------------------------------------------
@@ -737,7 +825,7 @@ static void describe_option(const trial_t *trial, int option, const char **name,
 {
     static const char *const names[OPTION_COUNT] = {
         "Choix des plages", "Nombre de plages", "Réglage de l'heure", "Plages de départ", "Attente avant l'envoi",
-        "Agir sur aujourd'hui", "Heure simulée", "Prise", "Heure du contrôleur",
+        "Agir sur aujourd'hui", "Heure simulée", "Prise", "Heure du contrôleur", "Batterie",
     };
     char time[16];
     const char *text = time;
@@ -755,15 +843,18 @@ static void describe_option(const trial_t *trial, int option, const char **name,
         break;
     case 5: text = trial->today ? "oui" : "non"; break;
     case 6: break;
-    case 7: text = trial->plug_answers ? "répond" : "ne répond pas"; break;
-    default: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
+    case 7: text = trial->plug == PLUG_ANSWERS       ? "répond"
+                   : trial->plug == PLUG_UNREACHABLE ? "inaccessible"
+                                                     : "à son bouton"; break;
+    case 8: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
+    default: snprintf(time, sizeof(time), "%d %%", trial->battery); break;
     }
     snprintf(value, TEXT_SIZE, "%s", text);
 }
 
 static void draw_menu(const view_t *view)
 {
-    const int top = 80, height = 76;
+    const int top = 80, height = 70;
     paint_text(&font_large, "Réglages de l'essai", MARGIN, 28, ALIGN_LEFT, true);
     for (int i = 0; i <= OPTION_COUNT; i++) {
         epd_rect_t rect = {MARGIN, top + i * height, paint_width() - 2 * MARGIN, height - 12};
@@ -796,12 +887,12 @@ void view_compose(const view_t *view)
     plan_t plan = view_shown_plan(view);
     const font_t *title = view->day ? &font_large : &font_medium;
     paint_text(title, day_names[view->day], MARGIN, TITLE_Y, ALIGN_LEFT, true);
-    draw_battery(82);
+    draw_battery(view->trial.battery);
     draw_ring(view, &plan);
     draw_choice(view, &plan);
     draw_week(view, &plan);
-    if (view->message[0]) {
-        draw_message(view);
+    if (has_band(view)) {
+        draw_band(view);
     }
     if (view->dial_open) {
         draw_dial(view);
