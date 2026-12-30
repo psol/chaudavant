@@ -38,7 +38,8 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 | Forme pleine | Anneau | Plage choisie | Reste |
 | Forme vide, au bord noir | Anneau | Plage non choisie | Reste |
 | Case noire, chiffres blancs | Cadran, heures d'une plage | La valeur en cours de réglage | Sans objet |
-| Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message ou de la feuille | Reste si la prise est inaccessible |
+| Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message ou de la feuille | Reste pour le bandeau si la prise est inaccessible. Disparaît avec la feuille |
+| Petite batterie, plus ou moins pleine | En haut à droite | La charge du contrôleur | Reste, mais disparaît contrôleur éteint (`AFF-05`) |
 
 ## Les zones
 
@@ -147,7 +148,7 @@ l'impression d'un bogue : cinq formes pour quatre plages.
   morceaux, sans bord du côté de midi, pour montrer qu'elles continuent. L'essai montre que cela reste clair :
   la liaison de la première fait comprendre les autres.
 
-Le passage a 10 minutes de large, 5 de chaque côté de midi, même si la plage finit à 12:02.
+Le passage a 10 minutes de large, 5 de chaque côté de midi.
 
 À minuit, il n'y a rien à traverser : une plage tient dans une journée (`PLG-01`).
 
@@ -360,6 +361,8 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 - **Le semainier passe en haut de la feuille.** Une feuille ordinaire l'aurait caché, alors qu'il montre les autres jours. Toucher
   un jour l'affiche, comme d'habitude.
 - Dessous, chaque ligne a un texte à gauche et un bouton à droite. Les lignes ne changent jamais de place.
+- **En veille profonde, la feuille se ferme.** Les noms et les heures des plages reviennent, et l'écran ne dit plus rien d'une
+  prise commandée à la main (`AFF-15`).
 
 | Ligne | Texte | Bouton |
 |---|---|---|
@@ -438,8 +441,6 @@ Son comportement :
 - **Toucher ailleurs** le ferme et garde la valeur. Si c'est une autre heure, elle s'ouvre aussitôt. Sinon, ce
   toucher ne fait rien d'autre : il ne choisit ni plage ni jour.
 - **À minuit :** une fin réglée à 0:00 veut dire 24:00. Le cadran montre alors 0 h, et la plage 24:00.
-- **Une minute hors du pas de 5,** comme 7:03, ne change pas si l'on ne règle que l'heure. Le cadran noircit le
-  multiple de 5 qui précède.
 
 ## Le toucher
 

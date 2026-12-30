@@ -189,6 +189,9 @@ allumage à 13:00 et une plage de 13:30 à 15:00, la prise ne doit pas s'éteind
 Le contrôleur se connecte au WiFi pour lire l'heure sur un serveur NTP, puis règle la prise.
 Le réseau et son mot de passe se saisissent par la console USB.
 
+Ce serveur ne donne pas le fuseau horaire. En v1, c'est une constante du firmware. Ensuite, il se choisit depuis le navigateur
+(`HOR-03`), voir [ci-dessous](#saisie-des-textes-et-mise-en-service).
+
 ### Gestes répétitifs filtrés par la file
 
 Une molette tenue ou un glissé produit des actions bien plus vite que l'écran ne se redessine.
@@ -267,6 +270,7 @@ Le contrôleur n'a pas de clavier. Tout ce qui demande de la saisie ou qui sert 
 | Opération | Ce qu'on saisit ou commande | Ce qu'on voit | Console, v1 | Navigateur, après la v1 |
 |---|---|---|---|---|
 | Relier le contrôleur au WiFi de la maison (`HOR-01`) | Nom du réseau, mot de passe | Connexion réussie ou non, heure lue. Le mot de passe n'est jamais réaffiché (`SEC-03`) | Oui | Oui |
+| Choisir le fuseau horaire (`HOR-03`) | Le fuseau | L'heure locale | Non : fixé dans le firmware | Oui |
 | Ajouter une plage (`PLG-06`) | Nom, début, fin | La liste des plages, ou la raison du refus | Oui | Oui |
 | Renommer ou retirer une plage (`PLG-06`) | La plage, son nouveau nom | La liste des plages | Oui | Oui |
 | Mettre en service ou remplacer une prise (`SRV-01`, `SRV-02`, `SRV-04`) | Lancer, choisir la prise s'il y en a plusieurs à portée | L'étape en cours, puis réussite ou échec | Oui | Oui |

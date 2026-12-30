@@ -58,7 +58,7 @@ hypothèses.
 
 ## Périmètre de la v1
 
-La v1 couvre tous les besoins numérotés, ici et dans `ux.md`. Elle est terminée quand chaque
+La v1 couvre tous les besoins numérotés, ici et dans `ux.md`, sauf `HOR-03`. Elle est terminée quand chaque
 critère est vérifié et que le produit a servi une semaine en usage réel.
 
 La [campagne de fiabilité](testing.md#campagne-de-fiabilité) vient ensuite. Les fonctions repoussées
@@ -74,16 +74,16 @@ Une plage a un nom et un seul intervalle d'allumage, compris dans une journée.
 
 **Critère de satisfaction :**
 
-1. Le début et la fin se règlent à la minute, de 0:00 à 24:00.
+1. Le début et la fin se règlent de 5 en 5 minutes, de 0:00 à 24:00.
 2. La fin d'une plage suit toujours son début.
+3. Une plage dure au moins 15 minutes (`SAI-08`).
 
 **Vérification :** hôte.
 
 **Notes :**
 
 - Ces règles portent sur la plage enregistrée. Pendant la saisie, ce n'est pas une erreur à signaler :
-  l'écran déplace les heures pour les respecter, voir `SAI-07` dans [ux.md](ux.md). La durée minimale est
-  dans `SAI-08`.
+  l'écran déplace les heures pour les respecter, voir `SAI-07` dans [ux.md](ux.md).
 - Le nom se saisit comme le réseau WiFi, voir [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 ### PLG-02 Plusieurs plages le même jour
@@ -232,6 +232,26 @@ chauffage allumé par oubli.
 
 **Note :** la durée d'une heure est à confirmer à l'usage. L'affichage est décrit dans `AFF-15`.
 
+### EXE-06 État inexpliqué
+
+Le contrôleur reconnaît que la programmation de la prise, ou son état, diffère de ce qu'il attend.
+
+**Justification :** la prise exécute ce qu'elle contient, pas ce que l'utilisateur a choisi. Sans ce diagnostic, l'écart
+passerait inaperçu.
+
+**Critère de satisfaction :** le contrôleur diagnostique un état inexpliqué dans chacun de ces cas :
+
+1. Les allumages et les extinctions programmés dans la prise ne sont pas ceux du jour dans le contrôleur.
+2. La prise est allumée alors qu'elle devrait être éteinte, ou l'inverse, sauf si cela vient de son bouton ou d'une commande
+   manuelle du contrôleur (`AFF-15`).
+
+**Vérification :** hôte pour la comparaison, banc pour la lecture de la prise.
+
+**Notes :**
+
+- Ce que fait ensuite le contrôleur reste à définir, dans [#22](https://github.com/psol/chaudavant/issues/22).
+- « Du jour » désigne la journée que la prise doit contenir (`EXE-03`) : celle du lendemain, une fois envoyée.
+
 ### HOR-01 Horloges à l'heure
 
 Le contrôleur et la prise restent à l'heure sans intervention de l'utilisateur.
@@ -261,6 +281,22 @@ deux sens.
 
 **Note :** aucun comportement n'est garanti pour une plage qui touche l'heure supprimée ou
 répétée cette nuit-là.
+
+### HOR-03 Choix du fuseau horaire
+
+L'utilisateur choisit son fuseau horaire, au même endroit que l'accès au réseau WiFi et au serveur de temps.
+
+**Justification :** un serveur de temps donne l'heure universelle. Il ne connaît ni le fuseau, ni l'heure d'été ou d'hiver
+(`HOR-02`).
+
+**Critère de satisfaction :** après un changement de fuseau, sans nouveau firmware :
+
+1. l'heure affichée est l'heure locale du nouveau fuseau ;
+2. une plage de 14:00 à 15:00 allume la prise à 14:00 dans ce fuseau.
+
+**Vérification :** banc.
+
+**Note :** ce besoin vient après la v1. D'ici là, le fuseau est fixe.
 
 ### SRV-01 Sans application
 
