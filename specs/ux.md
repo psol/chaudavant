@@ -323,7 +323,7 @@ volontaire, et souvent de la même personne.
 **Notes :**
 
 - Un état contraire à la programmation qui ne vient ni du bouton ni du contrôleur est un problème (`AFF-04`). La prise
-  [donne l'origine](hardware.md#appui-sur-le-bouton-pendant-une-plage) de son dernier changement.
+  [donne l'origine](hardware.md#origine-du-dernier-ordre) de son dernier changement.
 - La feuille cache les plages : pour en choisir une, il faut d'abord la fermer. Accepté, car ce sera rare.
 
 ### AFF-16 Feuille à la molette

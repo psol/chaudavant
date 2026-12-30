@@ -122,8 +122,11 @@ démarrage, décrite par la
 [documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys), ne s'est pas
 produite.
 
-**Essai :** 14 sessions en 66 minutes, la dernière 1 h 27 après le démarrage de la prise. Puis une
-session après 35 minutes de silence. Un silence de plusieurs heures n'est pas essayé.
+La prise répond aussi après 3 h 14 sans connexion, et plus de 24 heures après son démarrage.
+
+**Essai :** 14 sessions en 66 minutes, puis une session après 35 minutes de silence. Avec
+`trials/plug_schedule`, une session après 3 h 14 de silence, puis des sessions pendant 24 heures, au
+moins toutes les 30 minutes, sans échec de connexion. Un silence d'une nuit ou plus n'est pas essayé.
 
 **Certitude :** mesuré.
 
@@ -142,6 +145,8 @@ jamais avoir rejoint un réseau (`EXE-01`). Le fuseau horaire se règle aussi en
   prise pour simuler les jours. À l'heure réelle, l'essai a duré 24 heures.
 - **Sortie :** effacer ou envoyer des tâches ne change pas l'état de la sortie. Si on efface une
   extinction à venir, la prise reste allumée.
+- **Heure avancée :** régler l'heure ne rattrape pas une tâche sautée. En passant de 10:01 à 10:30, la
+  prise n'exécute pas sa tâche de 10:20.
 
 **Avec ou sans date, au choix :**
 
@@ -179,8 +184,8 @@ Mac confirme la valeur finale. Température non relevée.
 La prise accepte de nouveau les commandes en Bluetooth, sans geste. Son WiFi reste coupé.
 
 - **L'heure est perdue**, même si elle avait été réglée avant la coupure.
-- **Les tâches sont conservées.** Une fois la prise remise à l'heure, elles s'exécutent sans nouvel
-  envoi.
+- **Les tâches et le fuseau horaire sont conservés.** Une fois la prise remise à l'heure, les tâches
+  s'exécutent à l'heure locale, sans nouvel envoi. Celles dont l'heure est passée ne sont pas rattrapées.
 - **La sortie reste éteinte**, même si elle était allumée. Le réglage d'usine `initial_state` vaut
   `match_input`.
 
@@ -193,13 +198,42 @@ inconnue : ce cas n'est pas essayé.
 ### Appui sur le bouton pendant une plage
 
 Un appui bref éteint la prise, sans dérégler son heure. La plage suivante s'exécute normalement. La
-prise indique `button` comme origine de l'extinction, et `loopback` pour une tâche : on peut donc les
-distinguer.
+prise indique `button` comme [origine](#origine-du-dernier-ordre) de l'extinction.
 
 **Essai :** un appui, puis passage à la plage suivante en avançant l'heure. Le reste de la plage
 interrompue n'est pas observé.
 
 **Certitude :** observé une fois.
+
+### Origine du dernier ordre
+
+Le champ `source` de `Switch.GetStatus` donne l'origine du dernier ordre reçu par la sortie, même s'il
+n'a pas changé son état :
+
+| Valeur | Origine |
+|---|---|
+| `init` | Aucun ordre depuis le démarrage de la prise |
+| `GATTS` | Une commande en Bluetooth |
+| `loopback` | Une tâche programmée |
+| `button` | Le bouton de la prise |
+
+On distingue donc le contrôleur, le bouton et la programmation (`AFF-15`).
+
+**Essai :** journaux de `trials/plug_ble` et de `trials/plug_schedule`. L'extinction par `toggle_after`
+et l'allumage au bouton ne sont pas essayés.
+
+**Certitude :** mesuré pour `GATTS` et `loopback`, observé deux fois pour `init`, une fois pour `button`.
+
+### Limites de protection réglées en usine
+
+La configuration de la prise contient une limite de 3000 W, de 13 A et de 280 V
+(`power_limit`, `current_limit`, `voltage_limit`). La reprise automatique après une surtension est
+désactivée (`autorecover_voltage_errors`).
+
+**Essai :** lecture de `Switch.GetConfig`, trois fois. Tous les essais sont faits avec une lampe : le
+comportement près de ces limites et l'échauffement avec un chauffage ne sont pas essayés.
+
+**Certitude :** mesuré pour les réglages, non vérifié pour leur effet.
 
 ### WiFi activé et coupé par le Bluetooth
 

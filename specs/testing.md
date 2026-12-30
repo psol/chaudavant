@@ -98,9 +98,8 @@ au plus.
 Il n'y a qu'un M5Paper. Les échanges Bluetooth avec la prise s'essaient donc d'abord sur le
 Metro, pendant que le M5Paper sert aux essais d'utilisabilité.
 
-- **Pourquoi c'est valable :** la prise se pilote par des messages JSON-RPC, d'après
-  [la documentation de Shelly](https://www.shelly.com/blogs/documentation/kbsa-communicating-with-shelly-devices-via-bluetoo).
-  Le même code peut tourner sur les deux cartes : l'exemple `blecent` d'ESP-IDF prend en
+- **Pourquoi c'est valable :** la prise se pilote par des messages JSON-RPC
+  ([constat](hardware.md#pilotage-en-bluetooth-sans-appairage)). Le même code peut tourner sur les deux cartes : l'exemple `blecent` d'ESP-IDF prend en
   charge l'ESP32 et l'ESP32-S3.
 - **Condition :** le code d'essai se limite au Bluetooth 4.2. Le Metro (ESP32-S3) gère aussi
   le Bluetooth 5, mais pas le M5Paper (ESP32).
