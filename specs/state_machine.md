@@ -61,7 +61,7 @@ On enregistre seulement ce qu'on ne peut pas retrouver autrement. Le reste se ca
 | Valeur calculée | Se déduit de |
 |---|---|
 | Jour affiché | Le jour choisi. S'il est automatique, la journée que contient la prise, ou aujourd'hui si elle est passée |
-| Heure vérifiée ou non | La dernière lecture réussie du serveur |
+| Heure vérifiée ou non | La dernière lecture réussie du serveur. Elle ne l'est pas non plus si la prise la contredit encore après un échange (`HOR-01`) |
 | Prise inaccessible, et depuis quand | Le résultat du dernier essai, le dernier contact |
 | État inexpliqué | Les causes trouvées au moment du rapport. Les recalculer plus tard serait faux : l'heure a avancé |
 | Prise allumée ou éteinte maintenant | Le dernier rapport, avec la durée d'allumage qui reste, la programmation et l'heure : la prise change seule entre deux lectures |
@@ -168,6 +168,7 @@ En v1, un mode technique passe par la console. Il laisse donc l'écran verrouill
 - Aucun échange ne commence pendant ce mode. Un changement en attente part avec l'échange de la fin du mode.
 - Un échange déjà en cours se termine, et la console attend sa fin avant d'agir.
 - Le mode finit seul après 30 minutes sans commande. Le WiFi de la prise se coupe à la demande, ou après 30 minutes (`SRV-04`).
+- L'échange de la fin du mode coupe ce WiFi. Après un redémarrage, le mode reprend pour le temps qui reste.
 
 Après la v1, la saisie depuis un navigateur montre un QR code dans la feuille, écran déverrouillé. Pendant ce temps, le seul geste permis
 est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
@@ -186,7 +187,7 @@ est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
 | Tous | Écran verrouillé | | Aucun |
 
 - Quelle que soit la façon dont le cadran se ferme, l'heure réglée est gardée.
-- Les 2 secondes partent du dernier toucher ou, s'il est plus tardif, du « dessin terminé » qui le montre. Le doigt posé les suspend.
+- Les 2 secondes partent du dernier toucher ou, s'il est plus tardif, du dernier « dessin terminé ». Le doigt posé les suspend.
 - Si la feuille s'ouvre sous le doigt, le geste en cours n'a plus d'effet. Il faut lever le doigt.
 - Si la prise devient inaccessible, le cadran déjà ouvert le reste. Le message s'affiche à sa fermeture.
 
@@ -234,8 +235,8 @@ jamais deux à la fois.
   fonction de transition juge ensuite le rapport final, avec le même programme.
 - **Avant la première commande à la prise,** « correction commencée » demande de noter en flash qu'un envoi commence. L'échange attend que
   ce soit fait. Sinon, une coupure ressemblerait à une prise modifiée par quelqu'un d'autre.
-- **La confirmation** dit « Prise allumée » ou « Prise éteinte » si l'échange a changé la sortie, sinon « Enregistré » s'il a envoyé des
-  tâches, sinon « La prise répond ».
+- **La confirmation** dit « Prise allumée » ou « Prise éteinte » si l'échange a changé la sortie ou exécuté une commande manuelle, sinon
+  « Enregistré » s'il a envoyé des tâches, sinon « La prise répond ».
 - **« Réessayer »** lit aussi le serveur de temps, même si le dernier essai a moins d'une heure. Il n'impose l'état prévu que si l'état
   est inexpliqué : une prise allumée au bouton le reste.
 - **Aucune prise mise en service :** l'échange lit seulement le serveur de temps, s'il est temps de le faire.
