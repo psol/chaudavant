@@ -28,7 +28,7 @@ void scene_do(action_t action)
     }
     if (scene.effects.start_exchange) {
         TEST_ASSERT_FALSE_MESSAGE(scene.pending, "Deux échanges à la fois");
-        scene.request = scene.effects.request;
+        scene.request = app_exchange_request(&scene.state);
         scene.pending = true;
         scene.exchanges++;
     }

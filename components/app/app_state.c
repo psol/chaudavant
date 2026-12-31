@@ -25,6 +25,24 @@ app_saved_t app_saved(const app_state_t *state)
     };
 }
 
+exchange_request_t app_exchange_request(const app_state_t *state)
+{
+    const plug_state_t *plug = &state->plug;
+    const exchange_state_t *exchange = &state->exchange;
+    return (exchange_request_t){
+        .number = exchange->number,
+        .ask_server = exchange->ask_server,
+        .plug = plug->provisioned,
+        .cut_wifi = plug->wifi_until,
+        .correct_unexplained = exchange->correct_unexplained,
+        .order = exchange->order,
+        .program = exchange->program,
+        .accepted = plug->accepted,
+        .record = plug->record,
+        .clock = state->clock,
+    };
+}
+
 app_state_t app_state_start(const app_saved_t *saved, instant_t now, bool clock_known, int charge)
 {
     app_state_t state = {

@@ -67,7 +67,9 @@ typedef struct {
     bool at_wake_up;    // C'est l'échange du réveil par l'utilisateur.
     bool by_gesture;    // Un geste l'a demandé.
     bool correcting;    // Il corrige la prise.
-    program_t program;  // Ce qu'il a reçu.
+    bool ask_server, correct_unexplained; // Comme dans exchange_request_t.
+    order_t order;
+    program_t program;  // Une copie : l'utilisateur peut changer le programme entre-temps.
     // Confirmé.
     confirmation_t confirmation;
 } exchange_state_t;
@@ -141,6 +143,9 @@ typedef struct {
 } app_saved_t;
 
 app_saved_t app_saved(const app_state_t *state);
+
+// Ce que doit faire l'échange qui commence. À appeler juste après la transition qui le demande.
+exchange_request_t app_exchange_request(const app_state_t *state);
 
 // L'état au démarrage, avant l'action de réveil : écran verrouillé, aucun échange. La boucle lui donne ensuite
 // ACTION_WOKEN_BY_WHEEL ou ACTION_WOKEN_BY_CLOCK. `clock_known` et `charge` se lisent sur le matériel.

@@ -463,22 +463,13 @@ static void start_exchange(step_t *step, bool by_gesture, bool retry)
         .until_ms = state->now.ms + EXCHANGE_MAX_MS,
         .at_wake_up = step->woken,
         .by_gesture = by_gesture,
-        .program = state->program,
-    };
-    step->effects->start_exchange = true;
-    step->effects->request = (exchange_request_t){
-        .number = exchange->number,
         .ask_server = ask_server,
-        .plug = plug->provisioned,
-        .cut_wifi = plug->wifi_until,
         .correct_unexplained =
             app_is_modified(state) || (retry && plug_result(plug->causes) == PLUG_UNEXPLAINED),
         .order = plug->order,
         .program = state->program,
-        .accepted = plug->accepted,
-        .record = plug->record,
-        .clock = state->clock,
     };
+    step->effects->start_exchange = true;
     plug->order = ORDER_NONE;
 }
 

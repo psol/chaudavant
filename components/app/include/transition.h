@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
-// La fonction de transition, seule à modifier l'état d'application. Elle est pure : elle ne lit que ses
-// paramètres, et rend des effets sans les exécuter. Ses tables sont dans specs/state_machine.md.
+// La fonction de transition, seule à modifier l'état d'application. Elle le modifie sur place, sans le copier. Partout
+// ailleurs, il est en lecture seule. Elle ne lit que ses paramètres, et rend des effets sans les exécuter. Ses tables
+// sont dans specs/state_machine.md.
 
 #include "app_state.h"
 
@@ -13,8 +14,7 @@ typedef struct {
     bool correct;     // Laisser l'échange corriger la prise. Après `save`, même s'il échoue : une coupure pendant la
                       // correction se reconnaît ainsi.
     bool abandon_exchange;
-    bool start_exchange;
-    exchange_request_t request;
+    bool start_exchange; // Avec app_exchange_request().
     bool reply;       // Répondre à la console, qui a demandé un changement de plage.
     slot_result_t result;
     bool console_ready; // Un mode technique est commencé et aucun échange n'est en cours : la console peut agir.
