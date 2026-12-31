@@ -45,6 +45,9 @@ slot_result_t slot_set_active(program_t *program, int slot, int day, bool active
 // Faux si cette plage ou ce jour n'existe pas.
 bool slot_is_active(const program_t *program, int slot, int day);
 
+// Vrai pour les mêmes plages et les mêmes choix. La date ne compte pas.
+bool program_equal(const program_t *a, const program_t *b);
+
 // Place des plages dans l'ordre du temps (AFF-09) : par début, puis par fin, puis par création.
 void slot_order(const program_t *program, int order[SLOT_MAX]);
 

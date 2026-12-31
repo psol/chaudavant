@@ -57,6 +57,22 @@ bool summer_time_started_today(int64_t utc)
     return local_tm(utc).tm_isdst > 0 && local_tm(midnight).tm_isdst == 0;
 }
 
+int64_t summer_time_start(int64_t from, int64_t to)
+{
+    if (local_tm(from).tm_isdst > 0 || local_tm(to).tm_isdst <= 0) {
+        return 0;
+    }
+    while (to - from > 1) {
+        int64_t middle = from + (to - from) / 2;
+        if (local_tm(middle).tm_isdst > 0) {
+            to = middle;
+        } else {
+            from = middle;
+        }
+    }
+    return to;
+}
+
 int day_of_month(int32_t date)
 {
     return date_tm(date).tm_mday;

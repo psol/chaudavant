@@ -47,6 +47,16 @@ static void test_HOR_02_day_of_the_summer_change(void)
     TEST_ASSERT_FALSE(summer_time_started_today(sim_paris_winter_start_s(2027) + HOUR));
 }
 
+static void test_HOR_02_instant_of_the_summer_change(void)
+{
+    int64_t change = sim_paris_summer_start_s(2027), winter = sim_paris_winter_start_s(2027);
+    TEST_ASSERT_EQUAL_INT64(change, summer_time_start(change - 1800, change));
+    TEST_ASSERT_EQUAL_INT64(change, summer_time_start(change - 1, change + 1799));
+    TEST_ASSERT_EQUAL_INT64(0, summer_time_start(change - 1800, change - 1));
+    TEST_ASSERT_EQUAL_INT64(0, summer_time_start(change, change + 1800)); // Déjà passé.
+    TEST_ASSERT_EQUAL_INT64(0, summer_time_start(winter - 900, winter + 900));
+}
+
 static void test_HOR_02_every_hour_of_ten_years(void)
 {
     int64_t end = sim_paris_ms(2036, 1, 1, 0, 0, 0) / 1000;
@@ -71,6 +81,7 @@ int main(void)
     RUN_TEST(test_HOR_02_slot_keeps_its_hour_in_spring);
     RUN_TEST(test_HOR_02_slot_keeps_its_hour_in_autumn);
     RUN_TEST(test_HOR_02_day_of_the_summer_change);
+    RUN_TEST(test_HOR_02_instant_of_the_summer_change);
     RUN_TEST(test_HOR_02_every_hour_of_ten_years);
     RUN_TEST(test_HOR_02_midnight_at_the_end_of_a_day);
     return UNITY_END();
