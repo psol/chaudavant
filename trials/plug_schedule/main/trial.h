@@ -5,6 +5,7 @@
 // vérifie donc sur l'hôte avec une prise simulée.
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "plug_link.h"
@@ -37,6 +38,11 @@ typedef struct {
     bool (*clock_is_exact)(void);  // Heure reçue d'un serveur de temps.
     void (*save_state)(const long_state_t *state);
     void (*save_record)(const record_t *record);
+    // Réseau WiFi temporaire du Metro. share écrit les paramètres de WiFi.SetConfig, mot de passe
+    // compris : ne jamais les afficher (SEC-03).
+    bool (*share)(char *params, size_t size);
+    bool (*wait_guest)(int timeout_ms);
+    void (*unshare)(void);
 } trial_port_t;
 
 void trial_init(const trial_port_t *port, const plug_address_t *target);

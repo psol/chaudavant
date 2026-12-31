@@ -105,8 +105,9 @@ coupure de courant, bouton pressé, horloge qui dérive.
 - **Le test compare la sortie de la prise à ce que montre l'écran,** pas seulement les messages envoyés.
 - **Limite :** le modèle ne vaut que ce qu'on sait de la vraie prise. Les mêmes essais tournent donc aussi au banc, avec elle. Un écart
   corrige le modèle et `hardware.md`.
-- **À essayer avant de l'écrire dans le modèle :** ce que devient [l'allumage d'une heure](design.md#allumage-manuel-dune-heure)
-  si une tâche s'exécute avant la fin.
+- **Défauts à reproduire :** après le passage à l'heure d'été, la prise
+  [manque ses tâches](hardware.md#heure-dété--plages-manquées-si-la-prise-passe-seule-le-changement). Sans heure, elle les exécute sur
+  une [horloge interne fausse](hardware.md#reprise-après-une-coupure-de-courant).
 
 ### Les écrans de référence
 

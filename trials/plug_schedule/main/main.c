@@ -23,7 +23,7 @@
 
 // Réglages.
 #define SCAN_MS 10000
-#define JOURNAL_LINES 400
+#define JOURNAL_LINES 500
 #define LINE_SIZE 160
 #define TIME_WAIT_MS 20000
 #define WORKER_STACK 8192
@@ -149,6 +149,7 @@ static void load_long(void)
 
 static const trial_port_t PORT = {
     .set_now = set_now, .clock_is_exact = network_has_time, .save_state = save_state, .save_record = save_record,
+    .share = network_share, .wait_guest = network_wait_guest, .unshare = network_unshare,
     .now_ms = now_ms, .wait_ms = wait_ms, .stopped = stopped, .say = say};
 
 static void work(void *argument)

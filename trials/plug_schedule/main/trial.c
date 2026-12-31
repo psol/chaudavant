@@ -33,6 +33,8 @@ typedef struct {
     int64_t uptime;
     int64_t read_ms;   // Heure simulée au moment où l'état a été lu.
     char source[24];
+    char time[8];      // Heure locale annoncée par la prise.
+    int64_t timer_s;   // Durée de toggle_after en cours, ou 0.
 } sample_t;
 
 static const trial_port_t *port;
@@ -145,11 +147,13 @@ static bool read_state(sample_t *sample)
     sample->read_ms = plan_ms();
     sample->on = strstr(response, "\"output\":true") != NULL;
     text("source", sample->source, sizeof(sample->source));
+    sample->timer_s = number("timer_duration", 0);
     if (call("Sys.GetStatus", NULL) != ESP_OK) {
         return false;
     }
     sample->unixtime = number("unixtime", 0);
     sample->uptime = number("uptime", -1);
+    text("time", sample->time, sizeof(sample->time));
     return true;
 }
 
@@ -583,14 +587,19 @@ static void run_partial(int argument)
     finish(title);
 }
 
+#define WIFI_OFF \
+    "{\"config\":{\"ap\":{\"enable\":false},\"sta\":{\"enable\":false},\"sta1\":{\"enable\":false}}}"
+
 static void clean(void)
 {
     shift_ms = 0;
     bool done = connect() && call("Schedule.DeleteAll", NULL) == ESP_OK;
+    done = plug_link_is_connected() && call("WiFi.SetConfig", WIFI_OFF) == ESP_OK && done;
+    port->unshare();
     // On éteint même si l'effacement a échoué.
     done = plug_link_is_connected() && set_switch(false) && done && set_time();
     plug_link_disconnect();
-    port->say("Remise au propre (tâches effacées, prise éteinte, à l'heure) : %s",
+    port->say("Remise au propre (tâches effacées, prise éteinte, WiFi coupé, à l'heure) : %s",
               done ? "OK" : "ÉCHEC");
 }
 
@@ -616,9 +625,11 @@ static void run_quick(int argument)
 
 static void say_state(const char *moment, const sample_t *sample)
 {
-    port->say("%s : %s, source %s, démarrée depuis %" PRId64 " s, heure %s", moment,
-              sample->on ? "ALLUMÉE" : "ÉTEINTE", sample->source, sample->uptime,
-              sample->unixtime ? clock_text(sample->unixtime * 1000) : "INCONNUE");
+    port->say("%s : %s, source %s, durée %" PRId64 " s, démarrée depuis %" PRId64
+              " s, heure %s (%s)",
+              moment, sample->on ? "ALLUMÉE" : "ÉTEINTE", sample->source, sample->timer_s,
+              sample->uptime,
+              sample->unixtime ? clock_text(sample->unixtime * 1000) : "INCONNUE", sample->time);
 }
 
 static void say_answer(const char *method, const char *params)
@@ -719,6 +730,544 @@ static void run_button(int argument)
         port->say("ÉCHEC : aucun appui vu");
     }
     finish(title);
+}
+
+// Ticket 31 ------------------------------------------------------------------------------
+
+static bool command(const char *method, const char *params)
+{
+    bool done = connect() && call(method, params) == ESP_OK;
+    plug_link_disconnect();
+    if (!done) {
+        failures++;
+        port->say("ÉCHEC : %s", method);
+    }
+    return done;
+}
+
+static bool light_for(int seconds)
+{
+    char params[64];
+    snprintf(params, sizeof(params), "{\"id\":0,\"on\":true,\"toggle_after\":%d}", seconds);
+    return command("Switch.Set", params);
+}
+
+// Attend une heure du jour simulé.
+static bool until(int hour, int minute, int second)
+{
+    int64_t now = plan_ms();
+    return wait_until(now - now % 1000 +
+                      (hour * 3600 + minute * 60 + second - second_of_day(now)) * 1000LL);
+}
+
+static bool look(const char *moment, sample_t *sample)
+{
+    if (!take_sample(sample)) {
+        unreachable++;
+        port->say("%s : prise injoignable", moment);
+        return false;
+    }
+    say_state(moment, sample);
+    return true;
+}
+
+static void expect(const char *moment, bool on)
+{
+    sample_t sample;
+    if (look(moment, &sample)) {
+        checks++;
+        failures += sample.on != on;
+        port->say("  prévu %s : %s", on ? "allumée" : "éteinte", sample.on == on ? "OK" : "ÉCHEC");
+    }
+}
+
+static void run_timer_end(void)
+{
+    const char *title = "timer_end : la prise s'éteint à la fin de la durée (EXE-05)";
+    begin(title);
+    if (prepare(NULL, 0, 0, 10, 0, 0) && light_for(60)) {
+        int64_t start = plan_ms();
+        if (wait_until(start + 35000)) expect("Pendant la durée", true);
+        if (wait_until(start + 70000)) expect("Après la durée", false);
+    }
+    finish(title);
+}
+
+// L'allumage d'une plage tombe pendant la durée : la plage doit aller jusqu'au bout.
+static void run_timer_on_job(void)
+{
+    static const slot_t SLOTS[] = {{AT(10, 2), AT(10, 5)}};
+    const char *title = "timer_on_job : une plage commence pendant la durée (EXE-05)";
+    begin(title);
+    if (prepare(SLOTS, COUNT(SLOTS), 0, 10, 0, 20) && light_for(180)) {
+        if (until(10, 1, 30)) expect("Avant la plage", true);
+        if (until(10, 2, 15)) expect("Début de la plage", true);
+        if (until(10, 4, 10)) expect("Après la durée, dans la plage", true);
+        if (until(10, 5, 15)) expect("Après la plage", false);
+    }
+    finish(title);
+}
+
+// L'extinction d'une plage tombe pendant la durée : la fin de la durée ne doit pas rallumer.
+static void run_timer_off_job(void)
+{
+    static const slot_t SLOTS[] = {{AT(9, 0), AT(10, 2)}};
+    const char *title = "timer_off_job : une plage finit pendant la durée";
+    begin(title);
+    if (prepare(SLOTS, COUNT(SLOTS), 0, 10, 0, 20) && light_for(180)) {
+        if (until(10, 1, 30)) expect("Avant la fin de la plage", true);
+        if (until(10, 2, 15)) expect("Après la fin de la plage", false);
+        if (until(10, 4, 10)) expect("Après la durée", false);
+    }
+    finish(title);
+}
+
+static void run_timer_commands(void)
+{
+    const char *title = "timer_commands : ordre en Bluetooth pendant la durée (EXE-05)";
+    begin(title);
+    if (prepare(NULL, 0, 0, 10, 0, 0) && light_for(90)) {
+        int64_t start = plan_ms();
+        if (wait_until(start + 25000) && command("Switch.Set", "{\"id\":0,\"on\":false}")) {
+            expect("Éteinte avant la fin", false);
+            if (wait_until(start + 105000)) expect("Après la durée", false);
+        }
+    }
+    if (!port->stopped() && light_for(60)) {
+        int64_t start = plan_ms();
+        if (wait_until(start + 20000) && command("Switch.Set", "{\"id\":0,\"on\":true}")) {
+            expect("Allumage simple pendant la durée", true);
+            if (wait_until(start + 75000)) expect("Après la durée", true);
+        }
+    }
+    finish(title);
+}
+
+static void run_timers(int argument)
+{
+    void (*const SERIES[])(void) = {run_timer_end, run_timer_on_job, run_timer_off_job,
+                                    run_timer_commands};
+    for (int i = 0; i < COUNT(SERIES) && !port->stopped(); i++) {
+        SERIES[i]();
+    }
+}
+
+// Une tâche allume la prise à chaque minute. Si la sortie s'allume alors que l'heure est inconnue,
+// une tâche s'exécute sans heure.
+#define EVERY_MINUTE \
+    "{\"enable\":true,\"timespec\":\"0 * * * * *\",\"calls\":[{\"method\":\"Switch.Set\"," \
+    "\"params\":{\"id\":0,\"on\":true}}]}"
+
+// L'heure de la prise est inconnue. Deux tâches quotidiennes disent si son horloge interne part de
+// 0:00 en heure locale, ou de 0:00 UTC, soit 1:00 en hiver.
+static void find_hidden_clock(void)
+{
+    static const int MINUTES[] = {AT(1, 8), AT(0, 11)};
+    sample_t sample = {0};
+    bool ready = command("Schedule.DeleteAll", NULL);
+    for (int i = 0; ready && i < COUNT(MINUTES); i++) {
+        ready = connect() && create_job(MINUTES[i], true);
+        plug_link_disconnect();
+    }
+    port->say("Tâches à 1:08 et à 0:11, heure %s", ready ? "inconnue" : "NON ENVOYÉES");
+    while (ready && !port->stopped() && sample.uptime < 13 * 60) {
+        if (take_sample(&sample) && sample.on) {
+            say_state("Une tâche quotidienne s'est exécutée", &sample);
+            command("Switch.Set", "{\"id\":0,\"on\":false}");
+        }
+        port->wait_ms(8000);
+    }
+    say_state("Fin des tâches quotidiennes", &sample);
+}
+
+static void run_after_restart(const char *title, bool manual)
+{
+    sample_t sample = {0};
+    begin(title);
+    bool ready = prepare(NULL, 0, 0, 10, 0, 5) &&
+                 command("Schedule.Create", EVERY_MINUTE) &&
+                 until(10, 1, 15);
+    if (ready) expect("La tâche s'exécute, prise à l'heure", true);
+    ready = ready && command("Switch.Set", "{\"id\":0,\"on\":false}") && take_sample(&sample);
+    int64_t before = sample.uptime;
+    if (ready && manual) {
+        port->say(">>> DÉBRANCHER LA PRISE, ATTENDRE 10 S, LA REBRANCHER");
+    } else if (ready) {
+        ready = command("Shelly.Reboot", "{\"delay_ms\":1000}");
+    }
+    bool restarted = false;
+    int64_t limit = plan_ms() + MANUAL_TIMEOUT_S * 1000LL;
+    while (ready && !restarted && plan_ms() < limit && !port->stopped()) {
+        port->wait_ms(2000);
+        restarted = take_sample(&sample) && sample.uptime < before;
+    }
+    if (!restarted) {
+        failures++;
+        port->say("ÉCHEC : aucun redémarrage vu");
+        finish(title);
+        return;
+    }
+    say_state("Après le redémarrage", &sample);
+    int runs = 0;
+    limit = plan_ms() + 200 * 1000LL;
+    while (plan_ms() < limit && !port->stopped()) {
+        if (take_sample(&sample) && sample.on) {
+            runs++;
+            say_state("La tâche s'est exécutée", &sample);
+            command("Switch.Set", "{\"id\":0,\"on\":false}");
+        }
+        port->wait_ms(8000);
+    }
+    say_state("Fin de l'observation", &sample);
+    port->say("%d exécutions en 200 s, heure %s", runs, sample.unixtime ? "CONNUE" : "INCONNUE");
+    if (manual && sample.unixtime == 0 && !port->stopped()) {
+        find_hidden_clock();
+        command("Schedule.DeleteAll", NULL);
+        command("Schedule.Create", EVERY_MINUTE);
+    }
+    if (command("Switch.Set", "{\"id\":0,\"on\":false}") && jump(0, 11, 0, 5) && until(11, 1, 15)) {
+        expect("Une fois remise à l'heure", true);
+    }
+    command("Schedule.DeleteAll", NULL);
+    finish(title);
+}
+
+static void run_reboot(int argument)
+{
+    run_after_restart("reboot : tâches après un redémarrage demandé en Bluetooth", false);
+}
+
+static void run_blind(int argument)
+{
+    run_after_restart("blind : tâches après une coupure de courant", true);
+    clean();
+}
+
+// Un champ de l'heure interne, trouvé en une ou deux minutes : chaque tâche allume la prise avec une
+// durée différente, et la durée en cours dit quelle tâche s'est exécutée. pattern reçoit une valeur
+// de first à last. Rend -1 si aucune tâche ne s'exécute.
+static int find_field(const char *name, const char *pattern, int first, int last)
+{
+    sample_t sample = {0};
+    for (int start = first; start <= last && !port->stopped(); start += JOB_MAX) {
+        bool ready = connect() && call("Schedule.DeleteAll", NULL) == ESP_OK && set_switch(false);
+        for (int i = start; ready && i <= last && i < start + JOB_MAX; i++) {
+            char spec[32], params[220];
+            snprintf(spec, sizeof(spec), pattern, i);
+            snprintf(params, sizeof(params),
+                     "{\"enable\":true,\"timespec\":\"%s\",\"calls\":[{\"method\":\"Switch.Set\","
+                     "\"params\":{\"id\":0,\"on\":true,\"toggle_after\":%d}}]}",
+                     spec, 1000 + i);
+            ready = call("Schedule.Create", params) == ESP_OK;
+        }
+        plug_link_disconnect();
+        if (!ready) {
+            failures++;
+            port->say("ÉCHEC : tâches non envoyées, %s", name);
+            return -1;
+        }
+        int64_t end = plan_ms() + 70000;
+        while (plan_ms() < end && !port->stopped()) {
+            if (take_sample(&sample) && sample.on) {
+                int value = sample.timer_s - 1000;
+                say_state("Tâche exécutée", &sample);
+                port->say("Heure interne, %s : %d", name, value);
+                return value;
+            }
+            port->wait_ms(4000);
+        }
+    }
+    port->say("Heure interne, %s : aucune tâche exécutée", name);
+    return -1;
+}
+
+// Quelle heure interne suit une prise qui dit ne pas connaître l'heure ? Une tâche datée d'aujourd'hui
+// s'exécute-t-elle quand même ?
+static void run_hidden(int argument)
+{
+    const char *title = "hidden : heure interne après un redémarrage demandé en Bluetooth";
+    sample_t sample = {0};
+    begin(title);
+    shift_ms = 0;
+    bool ready = prepare(NULL, 0, 0, 10, 0, 0) &&
+                 command("Shelly.Reboot", "{\"delay_ms\":1000}");
+    port->wait_ms(15000);
+    if (ready && look("Après le redémarrage", &sample)) {
+        struct tm today = local(port->now_ms());
+        char pattern[32];
+        snprintf(pattern, sizeof(pattern), "0 * * %d %%d *", today.tm_mday);
+        int month = today.tm_mon + 1;
+        find_field("tâche datée d'aujourd'hui, mois", pattern, month, month);
+        find_field("heure", "0 * %d * * *", 0, 23);
+        find_field("jour", "0 * * %d * *", 1, 31);
+        find_field("mois", "0 * * * %d *", 1, 12);
+        find_field("minute", "0 %d * * * *", 0, 59);
+        look("Fin", &sample);
+    }
+    finish(title);
+    clean();
+}
+
+// Changements d'heure en Europe, à 1:00 UTC.
+#define SPRING_2027 1806195600LL  // 28 mars.
+#define AUTUMN_2027 1824944400LL  // 31 octobre.
+
+static bool jump_to(int64_t unixtime)
+{
+    bool done = connect();
+    shift_ms = unixtime * 1000 - port->now_ms();
+    done = done && set_time();
+    plug_link_disconnect();
+    failures += !done;
+    port->say("%s : %s", done ? "Prise mise au" : "ÉCHEC, heure non réglée pour le",
+              clock_text(plan_ms()));
+    return done;
+}
+
+static int64_t local_unixtime(int64_t day, int hour, int minute, int second)
+{
+    struct tm parts = local(day * 1000);
+    parts.tm_hour = hour;
+    parts.tm_min = minute;
+    parts.tm_sec = second;
+    parts.tm_isdst = -1;
+    return mktime(&parts);
+}
+
+static void run_dst_days(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(14, 0), AT(15, 0)}};
+    static const int64_t CHANGES[] = {SPRING_2027, AUTUMN_2027};
+    const char *title = "dst_days : plage de 14:00 à 15:00 autour du changement (HOR-02)";
+    begin(title);
+    bool going = prepare(SLOTS, COUNT(SLOTS), 0, 10, 0, 0);
+    for (int i = 0; going && i < 6; i++) {
+        // Midi, pour ne pas changer de jour en ajoutant 24 heures.
+        int64_t day = local_unixtime(CHANGES[i / 3], 12, 0, 0) + (i % 3 - 1) * DAY_S;
+        going = jump_to(local_unixtime(day, 13, 59, 30)) && observe_for(SLOTS, 1, 60) &&
+                jump_to(local_unixtime(day, 14, 59, 30)) && observe_for(SLOTS, 1, 60);
+    }
+    finish(title);
+}
+
+// La prise passe le changement d'heure seule, sans nouveau réglage.
+// reset_s : remise à l'heure de la prise, tant de secondes après le changement. 0 : aucune.
+static void cross(const char *title, const slot_t *slots, int count, int64_t change, int before,
+                  int reset_s, int seconds, int period)
+{
+    begin(title);
+    if (prepare(slots, count, 0, 0, 0, 0) && jump_to(change - before)) {
+        int64_t end = plan_ms() + seconds * 1000LL;
+        if (reset_s && observe(slots, count, (change + reset_s) * 1000, GUARD_S, period)) {
+            jump_to(plan_ms() / 1000);
+        }
+        observe(slots, count, end, GUARD_S, period);
+        sample_t sample;
+        look("Fin", &sample);
+    }
+    finish(title);
+}
+
+static void run_spring(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(3, 5), AT(3, 7)}};
+    cross("spring : passage à l'heure d'été (HOR-02)", SLOTS, COUNT(SLOTS), SPRING_2027, 90,
+          0, 90 + 8 * 60, 30);
+}
+
+// Même essai, mais le contrôleur remet la prise à l'heure une minute après le changement.
+static void run_spring_reset(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(3, 5), AT(3, 7)}};
+    cross("spring_reset : heure d'été, prise remise à l'heure après", SLOTS, COUNT(SLOTS),
+          SPRING_2027, 90, 60, 90 + 8 * 60, 30);
+}
+
+// Sans remise à l'heure, une plage oubliée s'exécute-t-elle une heure plus tard, à 4:05 ?
+static void run_spring_late(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(3, 5), AT(3, 7)}};
+    cross("spring_late : heure d'été, jusqu'à 4:09", SLOTS, COUNT(SLOTS), SPRING_2027, 90, 0,
+          90 + 69 * 60, 45);
+}
+
+// Le 28 mars, 2:30 n'existe pas. On note quand la prise s'éteint, sans juger.
+static void run_spring_gap(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(1, 59), AT(2, 30)}};
+    const char *title = "spring_gap : extinction prévue à 2:30 le 28 mars, à lire sans juger";
+    begin(title);
+    if (prepare(SLOTS, COUNT(SLOTS), 0, 0, 0, 0) && jump_to(SPRING_2027 - 90)) {
+        int64_t end = plan_ms() + 36 * 60 * 1000LL;
+        bool on = false;
+        sample_t sample;
+        while (plan_ms() < end && !port->stopped()) {
+            if (take_sample(&sample)) {
+                checks++;
+                if (sample.on != on) {
+                    say_state("Changement", &sample);
+                    on = sample.on;
+                }
+            }
+            wait_until(plan_ms() + 20000);
+        }
+        look("Fin", &sample);
+    }
+    finish(title);
+}
+
+// Une plage commencée avant le changement : son extinction est-elle manquée aussi ?
+static void run_spring_off(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(1, 59), AT(3, 5)}};
+    cross("spring_off : heure d'été, extinction à 3:05", SLOTS, COUNT(SLOTS), SPRING_2027, 90, 0,
+          90 + 8 * 60, 30);
+    clean();
+}
+
+// Filet de sécurité : l'allumage d'une plage porte sa durée. La prise s'éteint-elle à 3:05 ?
+static void run_spring_net(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(1, 59), AT(3, 5)}};
+    const char *title = "spring_net : heure d'été, allumage programmé avec sa durée";
+    begin(title);
+    if (prepare(NULL, 0, 0, 0, 0, 0) &&
+        command("Schedule.Create",
+                "{\"enable\":true,\"timespec\":\"0 59 1 * * *\",\"calls\":[{\"method\":"
+                "\"Switch.Set\",\"params\":{\"id\":0,\"on\":true,\"toggle_after\":360}}]}") &&
+        command("Schedule.Create",
+                "{\"enable\":true,\"timespec\":\"0 5 3 * * *\",\"calls\":[{\"method\":"
+                "\"Switch.Set\",\"params\":{\"id\":0,\"on\":false}}]}") &&
+        jump_to(SPRING_2027 - 90)) {
+        observe_for(SLOTS, COUNT(SLOTS), 90 + 6 * 60);
+    }
+    finish(title);
+    clean();
+}
+
+// Les plages plus tard dans la journée sont-elles manquées aussi ?
+static void run_spring_day(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(4, 5), AT(4, 7)}, {AT(5, 5), AT(5, 7)}};
+    cross("spring_day : heure d'été, plages de 4:05 et de 5:05", SLOTS, COUNT(SLOTS), SPRING_2027,
+          90, 0, 90 + 128 * 60, 45);
+    clean();
+}
+
+// Une seule plage, à 3:05 : si la prise se trompe d'une heure, elle s'allume à 2:05.
+static const slot_t AUTUMN_SLOTS[] = {{AT(3, 5), AT(3, 7)}};
+
+static void run_autumn(int argument)
+{
+    cross("autumn : passage à l'heure d'hiver (HOR-02)", AUTUMN_SLOTS, COUNT(AUTUMN_SLOTS),
+          AUTUMN_2027, 60, 0, 60 + 68 * 60 + 30, 45);
+}
+
+static void run_autumn_reset(int argument)
+{
+    cross("autumn_reset : heure d'hiver, prise remise à l'heure après", AUTUMN_SLOTS,
+          COUNT(AUTUMN_SLOTS), AUTUMN_2027, 60, 60, 60 + 68 * 60 + 30, 45);
+}
+
+static void run_wifi_jobs(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(10, 1), AT(10, 2)}, {AT(10, 3), AT(10, 4)}};
+    const char *title = "wifi_jobs : tâches avec le WiFi de la prise actif (SRV-04)";
+    static char params[200];
+    begin(title);
+    if (command("WiFi.SetConfig", "{\"config\":{\"ap\":{\"enable\":true}}}") &&
+        prepare(SLOTS, COUNT(SLOTS), 0, 10, 0, 20)) {
+        port->say("Point d'accès de la prise actif");
+        if (connect()) say_answer("WiFi.GetStatus", NULL);
+        plug_link_disconnect();
+        observe_for(SLOTS, COUNT(SLOTS), 240);
+    }
+    if (!port->stopped()) {
+        bool joined = port->share(params, sizeof(params)) && command("WiFi.SetConfig", params) &&
+                      port->wait_guest(60000);
+        memset(params, 0, sizeof(params));
+        port->say("Prise sur le réseau du Metro : %s", joined ? "OK" : "ÉCHEC");
+        failures += !joined;
+        if (joined && prepare(SLOTS, COUNT(SLOTS), 0, 10, 0, 20)) {
+            if (connect()) say_answer("WiFi.GetStatus", NULL);
+            plug_link_disconnect();
+            observe_for(SLOTS, COUNT(SLOTS), 240);
+        }
+    }
+    command("WiFi.SetConfig", WIFI_OFF);
+    port->unshare();
+    if (connect()) say_answer("WiFi.GetStatus", NULL);
+    plug_link_disconnect();
+    finish(title);
+}
+
+static bool wait_press(const char *order, bool on)
+{
+    sample_t sample = {0};
+    port->say(">>> %s", order);
+    int64_t limit = plan_ms() + MANUAL_TIMEOUT_S * 1000LL;
+    while (plan_ms() < limit && !port->stopped()) {
+        if (take_sample(&sample) && sample.on == on) {
+            say_state("Après l'appui", &sample);
+            return true;
+        }
+        port->wait_ms(1000);
+    }
+    failures++;
+    port->say("ÉCHEC : aucun appui vu");
+    return false;
+}
+
+static void run_presses(int argument)
+{
+    static const slot_t SLOTS[] = {{AT(10, 1), AT(10, 4)}, {AT(10, 5), AT(10, 6)}};
+    const char *title = "presses : bouton hors plage, dans une plage, pendant une durée (AFF-15)";
+    begin(title);
+    if (prepare(NULL, 0, 0, 10, 0, 0) &&
+        wait_press("HORS PLAGE : APPUYER UNE FOIS, LA LAMPE S'ALLUME", true)) {
+        port->wait_ms(10000);
+        expect("10 s plus tard", true);
+    }
+    if (!port->stopped() && command("Switch.Set", "{\"id\":0,\"on\":false}") && light_for(60)) {
+        int64_t start = plan_ms();
+        if (wait_press("PENDANT UNE DURÉE : APPUYER UNE FOIS, LA LAMPE S'ÉTEINT", false) &&
+            wait_until(start + 75000)) {
+            expect("Après la durée", false);
+        }
+    }
+    if (!port->stopped() && prepare(SLOTS, COUNT(SLOTS), 0, 10, 0, 40) && until(10, 1, 15)) {
+        expect("Plage commencée", true);
+        if (wait_press("DANS UNE PLAGE : APPUYER UNE FOIS, LA LAMPE S'ÉTEINT", false)) {
+            port->say(">>> PLUS AUCUN GESTE");
+            if (until(10, 3, 40)) expect("Avant la fin de la plage", false);
+            if (until(10, 4, 15)) expect("Après la fin de la plage", false);
+            if (until(10, 5, 15)) expect("Plage suivante", true);
+            if (until(10, 6, 15)) expect("Après la plage suivante", false);
+        }
+    }
+    finish(title);
+}
+
+static void run_series(void (*const series[])(int), int count)
+{
+    for (int i = 0; i < count && !port->stopped(); i++) {
+        series[i](0);
+    }
+    clean();
+    port->say("=== Série %s", port->stopped() ? "arrêtée" : "terminée");
+}
+
+static void run_dst(int argument)
+{
+    void (*const SERIES[])(int) = {run_spring_reset, run_spring_late, run_autumn, run_autumn_reset};
+    run_series(SERIES, COUNT(SERIES));
+}
+
+static void run_night(int argument)
+{
+    void (*const SERIES[])(int) = {run_timers, run_reboot,     run_dst_days, run_spring,
+                                   run_wifi_jobs, run_spring_gap, run_autumn};
+    run_series(SERIES, COUNT(SERIES));
 }
 
 // Essai long -----------------------------------------------------------------------------
@@ -847,6 +1396,24 @@ const trial_t TRIALS[] = {
     {"partial", "Lendemain changé tâche par tâche, 13 minutes", run_partial},
     {"outage", "Coupure de courant, avec un geste", run_outage},
     {"button", "Appui sur le bouton, avec un geste", run_button},
+    {"night", "Ticket 31 sans geste : timers à wifi, puis clean, environ 2 h 30", run_night},
+    {"timers", "toggle_after et les tâches, 15 minutes", run_timers},
+    {"reboot", "Tâches après un redémarrage demandé en Bluetooth", run_reboot},
+    {"dst_days", "Plage de 14:00, veille, jour et lendemain du changement", run_dst_days},
+    {"spring", "Passage à l'heure d'été en direct, 10 minutes", run_spring},
+    {"spring_reset", "Heure d'été, avec remise à l'heure, 10 minutes", run_spring_reset},
+    {"spring_late", "Heure d'été, sans remise à l'heure, 70 minutes", run_spring_late},
+    {"spring_off", "Heure d'été, extinction après le changement, 10 minutes", run_spring_off},
+    {"spring_day", "Heure d'été, plages suivantes, puis clean, 2 h 10", run_spring_day},
+    {"autumn_reset", "Heure d'hiver, avec remise à l'heure, 70 minutes", run_autumn_reset},
+    {"dst", "Ces trois essais et autumn, puis clean, environ 3 h 45", run_dst},
+    {"spring_gap", "Extinction prévue à une heure qui n'existe pas, 35 minutes", run_spring_gap},
+    {"autumn", "Passage à l'heure d'hiver en direct, 70 minutes", run_autumn},
+    {"wifi_jobs", "Tâches avec le WiFi de la prise actif", run_wifi_jobs},
+    {"blind", "Tâches après une coupure de courant, avec un geste", run_blind},
+    {"hidden", "Heure interne de la prise après un redémarrage, 10 minutes", run_hidden},
+    {"spring_net", "Heure d'été, durée ajoutée à l'allumage, 9 minutes", run_spring_net},
+    {"presses", "Trois cas d'appui sur le bouton, avec des gestes", run_presses},
     {"long", "long <heures> : dérive, à l'heure réelle", run_long},
     {"gap", "Écart d'heure entre la prise et le Metro", run_gap},
     {"clean", "Efface les tâches, éteint la prise et la met à l'heure", run_clean},

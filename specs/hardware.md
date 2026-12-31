@@ -217,22 +217,74 @@ La prise accepte de nouveau les commandes en Bluetooth, sans geste. Son WiFi res
   s'exécutent à l'heure locale, sans nouvel envoi. Celles dont l'heure est passée ne sont pas rattrapées.
 - **La sortie reste éteinte**, même si elle était allumée. Le réglage d'usine `initial_state` vaut
   `match_input`.
+- **Des tâches s'exécutent alors que l'heure est inconnue.** La prise annonce une heure inconnue, mais une horloge interne tourne.
+  Elle repart à chaque démarrage du 9 décembre 2025, 8:06:25, heure locale. C'est la date de fabrication de son firmware, lue dans `fw_id` :
+  `20251209-070625`, en UTC. Une mise à jour changerait donc ce départ. Après une panne, un allumage prévu à 8:15 s'exécute 9 minutes
+  après le retour du courant, quelle que soit l'heure réelle.
+- **Une tâche datée** d'un autre jour ne s'exécute pas dans ce cas.
 
 **Essai :** coupures d'une dizaine de secondes, l'une lampe éteinte avec `trials/plug_ble`, l'autre au
-milieu d'une plage avec `trials/plug_schedule`. Aucune tâche n'était prévue tant que l'heure était
-inconnue : ce cas n'est pas essayé.
+milieu d'une plage avec `trials/plug_schedule`. Le 2026-12-31, une troisième coupure, avec une tâche répétée chaque minute : elle
+s'exécute dès la première minute. L'horloge interne est lue après un redémarrage demandé en Bluetooth (`Shelly.Reboot`), avec des
+tâches de durées différentes, une par heure, jour, mois et minute possibles.
 
-**Certitude :** observé deux fois pour l'heure et la sortie, une fois pour les tâches.
+**Certitude :** observé trois fois pour l'heure et la sortie, une fois pour les tâches conservées, deux fois pour leur exécution sans
+heure. Le point de départ de l'horloge interne est observé une fois. Après une vraie coupure, seule la seconde de départ est
+vérifiée : elle est la même.
 
-### Appui sur le bouton pendant une plage
+### Allumage avec une durée
 
-Un appui bref éteint la prise, sans dérégler son heure. La plage suivante s'exécute normalement. La
-prise indique `button` comme [origine](#origine-du-dernier-ordre) de l'extinction.
+`Switch.Set` avec `toggle_after` allume la prise, puis elle s'éteint seule à la fin de la durée. **Tout nouvel ordre annule la
+durée,** quelle que soit son origine :
 
-**Essai :** un appui, puis passage à la plage suivante en avançant l'heure. Le reste de la plage
-interrompue n'est pas observé.
+| Pendant la durée | Ensuite |
+|---|---|
+| Une plage commence | La prise reste allumée jusqu'à la fin de la plage |
+| Une plage finit | La prise s'éteint et ne se rallume pas à la fin de la durée |
+| Extinction par le Bluetooth ou au bouton | La prise reste éteinte à la fin de la durée |
+| Allumage sans durée par le Bluetooth | La prise reste allumée sans limite |
 
-**Certitude :** observé une fois.
+`Switch.GetStatus` donne la durée en cours (`timer_duration`), et ne la donne plus une fois qu'elle est annulée.
+
+**Essai :** 2026-12-31, durées de 60 à 180 secondes, firmware `trials/plug_schedule`. Une durée d'une heure n'est pas essayée.
+
+**Certitude :** observé une fois pour chaque cas.
+
+### Heure d'été : plages manquées si la prise passe seule le changement
+
+Le 28 mars, l'heure annoncée par la prise passe bien de 2:00 à 3:00. Mais elle n'exécute pas les plages de 3:05, de 4:05 et de 5:05,
+ni à l'heure prévue, ni une heure plus tard.
+
+- **Remise à l'heure après le changement :** la plage de 3:05 s'exécute. `Sys.SetTime` une minute après suffit, sans renvoyer les
+  tâches.
+- **Plage de 14:00 à 15:00 :** elle s'exécute la veille, le jour même et le lendemain, si la prise est remise à l'heure le jour
+  même (`HOR-02`).
+- **Tâche prévue à 2:30,** une heure qui n'existe pas ce jour-là : elle s'exécute à 3:30.
+- **Les extinctions sont manquées aussi :** une plage commencée à 1:59 et finissant à 3:05 est restée allumée jusqu'à la fin de
+  l'essai, à 3:08.
+- **Allumage programmé avec sa durée :** la prise s'éteint à 3:05, par sa durée et non par la tâche d'extinction. Une tâche peut
+  donc porter `toggle_after`.
+- **Heure d'hiver :** aucun défaut. Une plage de 3:05 s'exécute à l'heure locale, avec ou sans remise à l'heure. Rien ne
+  s'exécute une heure trop tôt.
+
+**Essai :** 2026-12-31, prise mise à l'heure 90 secondes avant le changement de 2027, puis laissée seule jusqu'à 5:08. Les plages de
+l'après-midi, sans remise à l'heure, ne sont pas essayées : elles sont probablement manquées aussi.
+
+**Certitude :** observé deux fois pour l'allumage de 3:05, une fois pour les autres cas.
+
+### Appui sur le bouton
+
+Un appui bref inverse l'état de la prise, sans dérégler son heure. Elle indique `button` comme
+[origine](#origine-du-dernier-ordre).
+
+- **Hors plage :** la prise s'allume et le reste.
+- **Pendant une plage :** elle reste éteinte jusqu'à la plage suivante, qui s'exécute normalement.
+- **Pendant un [allumage avec une durée](#allumage-avec-une-durée) :** elle s'éteint et ne se rallume pas.
+
+**Essai :** 2026-12-29 et 2026-12-31, firmware `trials/plug_schedule`. Allumée hors plage, la prise a été observée une dizaine de
+secondes.
+
+**Certitude :** observé une fois pour chaque cas, deux fois pendant une plage.
 
 ### Origine du dernier ordre
 
@@ -245,13 +297,13 @@ n'a pas changé son état :
 | `GATTS` | Une commande en Bluetooth |
 | `loopback` | Une tâche programmée |
 | `button` | Le bouton de la prise |
+| `timer` | La fin d'une [durée](#allumage-avec-une-durée) |
 
 On distingue donc le contrôleur, le bouton et la programmation (`AFF-15`).
 
-**Essai :** journaux de `trials/plug_ble` et de `trials/plug_schedule`. L'extinction par `toggle_after`
-et l'allumage au bouton ne sont pas essayés.
+**Essai :** journaux de `trials/plug_ble` et de `trials/plug_schedule`.
 
-**Certitude :** mesuré pour `GATTS` et `loopback`, observé deux fois pour `init`, une fois pour `button`.
+**Certitude :** mesuré pour `GATTS` et `loopback`, observé plusieurs fois pour `init`, `button` et `timer`.
 
 ### Limites de protection réglées en usine
 
@@ -269,10 +321,12 @@ comportement près de ces limites et l'échauffement avec un chauffage ne sont p
 Le point d'accès se rallume et se coupe par le Bluetooth, sans redémarrage. Rejoindre un réseau ne
 ferme pas le Bluetooth.
 
-**Essai :** réseau temporaire du Metro, sans internet, avec 5 sessions en 12 minutes. Un réseau relié à
-internet n'est pas essayé.
+La prise exécute ses tâches dans les deux cas : point d'accès actif, ou réseau rejoint (`SRV-04`).
 
-**Certitude :** observé une fois.
+**Essai :** réseau temporaire du Metro, sans internet, avec 5 sessions en 12 minutes. Pour les tâches, le 2026-12-31, deux plages
+dans chaque cas, soit 32 relevés sans échec. Un réseau relié à internet n'est pas essayé.
+
+**Certitude :** observé une fois pour le WiFi, mesuré pour les tâches.
 
 ### Remise à zéro de la prise
 

@@ -10,6 +10,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
+#include "esp_random.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -20,17 +21,21 @@
 static const char *TAG = "network";
 
 #define NVS_NAMESPACE "network"
+#define GUEST_NETWORK "chaudavant-essai"
 #define HOST_NAME "chaudavant-banc"  // http://chaudavant-banc.local
 #define TIME_SERVER "pool.ntp.org"
 #define RETRY_US (15 * 1000 * 1000)  // Plus long qu'une tentative, pour ne pas l'interrompre.
 
-static atomic_bool has_time, connected;
+static atomic_bool has_time, connected, has_guest;
+static bool initialized;
 static esp_netif_t *station;
 
 static void on_event(void *argument, esp_event_base_t base, int32_t id, void *data)
 {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         connected = false;
+    } else if (base == IP_EVENT && id == IP_EVENT_ASSIGNED_IP_TO_CLIENT) {
+        has_guest = true;
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         connected = true;
         network_print_state();
@@ -133,22 +138,81 @@ void network_print_state(void)
     }
 }
 
-static esp_err_t start(wifi_config_t *config, const page_t *pages)
+static esp_err_t initialize(void)
 {
     const wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
-    esp_sntp_config_t time = ESP_NETIF_SNTP_DEFAULT_CONFIG(TIME_SERVER);
-    time.sync_cb = on_time;
+    if (initialized) {
+        return ESP_OK;
+    }
     esp_err_t error = esp_netif_init();
     if (error == ESP_OK) error = esp_event_loop_create_default();
     if (error != ESP_OK) return error;
-    station = esp_netif_create_default_wifi_sta();
-    esp_netif_set_hostname(station, HOST_NAME);
+    esp_netif_create_default_wifi_ap();
     error = esp_wifi_init(&init);
     if (error == ESP_OK) error = esp_wifi_set_storage(WIFI_STORAGE_RAM);
     if (error == ESP_OK)
-        error = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event, NULL);
-    if (error == ESP_OK)
-        error = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, NULL);
+        error = esp_event_handler_register(IP_EVENT, ESP_EVENT_ANY_ID, on_event, NULL);
+    initialized = error == ESP_OK;
+    return error;
+}
+
+bool network_share(char *params, size_t size)
+{
+    char password[17];
+    snprintf(password, sizeof(password), "%08lx%08lx", (unsigned long)esp_random(),
+             (unsigned long)esp_random());
+    wifi_config_t config = {
+        .ap = {.ssid = GUEST_NETWORK, .channel = 1, .authmode = WIFI_AUTH_WPA2_PSK,
+               .max_connection = 1}};
+    memcpy(config.ap.password, password, strlen(password));
+    has_guest = false;
+    esp_err_t error = initialize();
+    // Avec le WiFi de la maison, le réseau temporaire partage son canal.
+    if (error == ESP_OK) error = esp_wifi_set_mode(station ? WIFI_MODE_APSTA : WIFI_MODE_AP);
+    if (error == ESP_OK) error = esp_wifi_set_config(WIFI_IF_AP, &config);
+    if (error == ESP_OK) error = esp_wifi_start();
+    snprintf(params, size,
+             "{\"config\":{\"ap\":{\"enable\":false},\"sta\":{\"ssid\":\"" GUEST_NETWORK
+             "\",\"pass\":\"%s\",\"enable\":true}}}",
+             password);
+    memset(password, 0, sizeof(password));
+    memset(&config, 0, sizeof(config));
+    if (error != ESP_OK) {
+        ESP_LOGE(TAG, "Réseau temporaire : %s", esp_err_to_name(error));
+    }
+    return error == ESP_OK;
+}
+
+bool network_wait_guest(int timeout_ms)
+{
+    for (int waited = 0; waited < timeout_ms && !has_guest; waited += 100) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    return has_guest;
+}
+
+void network_unshare(void)
+{
+    if (!initialized) {
+        return;
+    }
+    if (station) {
+        esp_wifi_set_mode(WIFI_MODE_STA);
+    } else {
+        esp_wifi_stop();
+    }
+    has_guest = false;
+}
+
+static esp_err_t start(wifi_config_t *config, const page_t *pages)
+{
+    esp_sntp_config_t time = ESP_NETIF_SNTP_DEFAULT_CONFIG(TIME_SERVER);
+    time.sync_cb = on_time;
+    esp_err_t error = initialize();
+    if (error != ESP_OK) return error;
+    station = esp_netif_create_default_wifi_sta();
+    esp_netif_set_hostname(station, HOST_NAME);
+    error = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event, NULL);
     if (error == ESP_OK) error = esp_wifi_set_mode(WIFI_MODE_STA);
     if (error == ESP_OK) error = esp_wifi_set_config(WIFI_IF_STA, config);
     if (error == ESP_OK) error = mdns_init();

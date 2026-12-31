@@ -180,8 +180,9 @@ Pour `EXE-05`, la prise s'éteint elle-même : `Switch.Set` accepte une durée, 
 ([documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch)). Une panne du contrôleur ne laisse donc
 pas le chauffage allumé.
 
-**À essayer :** la documentation ne dit pas ce que devient cette durée si une tâche programmée s'exécute avant la fin. Avec un
-allumage à 13:00 et une plage de 13:30 à 15:00, la prise ne doit pas s'éteindre à 14:00.
+Tout nouvel ordre annule la durée, qu'il vienne d'une tâche, du Bluetooth ou du bouton
+([constat](hardware.md#allumage-avec-une-durée)). Avec un allumage à 13:00 et une plage de 13:30 à 15:00, la prise s'éteint donc à
+15:00, sans rien ajouter.
 
 **Écarté :** allumer jusqu'à l'extinction manuelle, même plusieurs jours. Un oubli laisserait un chauffage allumé.
 
@@ -192,6 +193,18 @@ Le réseau et son mot de passe se saisissent par la console USB.
 
 Ce serveur ne donne pas le fuseau horaire. En v1, c'est une constante du firmware. Ensuite, il se choisit depuis le navigateur
 (`HOR-03`), voir [ci-dessous](#saisie-des-textes-et-mise-en-service).
+
+### Passage à l'heure d'été
+
+La prise qui passe seule à l'heure d'été manque ensuite ses tâches, extinctions comprises
+([constat](hardware.md#heure-dété--plages-manquées-si-la-prise-passe-seule-le-changement)). Deux mesures se complètent :
+
+1. **Le contrôleur remet la prise à l'heure après le changement,** dès 3:00, heure d'été. Il prévoit ce réveil en plus du
+   [réveil périodique](requirements.md#exe-04-réveil-périodique). Les plages du jour s'exécutent alors normalement (`HOR-02`).
+2. **Chaque allumage programmé porte la durée de sa plage** (`toggle_after`). Si le contrôleur est éteint cette nuit-là, une plage
+   commencée avant 2:00 s'arrête quand même. La tâche d'extinction reste : elle sert si la plage est raccourcie.
+
+**Limite :** contrôleur éteint cette nuit-là, la prise manque des plages, probablement toutes celles de la journée.
 
 ### Gestes répétitifs filtrés par la file
 
@@ -322,6 +335,14 @@ de la programmation.
 **À analyser :** après une coupure de courant, la prise garde ses tâches, mais perd l'heure et reste
 éteinte ([constat](hardware.md#reprise-après-une-coupure-de-courant)). Il reste à définir comment
 l'utilisateur la remet en route une fois l'erreur affichée.
+
+**Risque à traiter dans [#22](https://github.com/psol/chaudavant/issues/22) :** sans heure, la prise suit une horloge interne fausse,
+qui repart vers 8:06. Elle peut donc allumer un chauffage au mauvais moment, jusqu'à sa remise à l'heure. Deux pistes :
+
+- **Remettre l'heure dès que la prise répond,** sans question, ce que suppose déjà l'écran. Il reste un risque pour les plages qui
+  commencent peu après 8:06, le temps du [réveil périodique](requirements.md#exe-04-réveil-périodique).
+- **Dater les tâches,** jour et mois : elles ne s'exécutent pas tant que l'heure est inconnue. Mais la journée ne se répète plus si le
+  contrôleur est éteint (`EXE-03`).
 
 **Hypothèse retenue pour dessiner l'écran :** quand le contrôleur retrouve la prise, seul ou après « Réessayer », il fait
 tout ce qu'il faut sans poser de question : heure, programmation et état. Il ne défait pas de lui-même un appui sur le

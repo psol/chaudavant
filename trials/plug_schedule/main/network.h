@@ -5,6 +5,7 @@
 // enregistré, le WiFi reste coupé et les essais fonctionnent quand même.
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "esp_err.h"
 
@@ -20,3 +21,9 @@ void network_start(const page_t *pages, int wait_ms);
 bool network_has_time(void);
 esp_err_t network_save(const char *name, const char *password);
 void network_print_state(void);
+
+// Réseau temporaire que la prise rejoint, sans internet. network_share écrit les paramètres de
+// WiFi.SetConfig : ils contiennent le mot de passe, à ne jamais afficher (SEC-03).
+bool network_share(char *params, size_t size);
+bool network_wait_guest(int timeout_ms);
+void network_unshare(void);
