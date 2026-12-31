@@ -50,6 +50,10 @@ montée avec son antenne.
 | Anneau | ring | Le cercle de 12 heures qui montre les plages d'un jour (`AFF-10`). |
 | Couloir | lane | La part d'épaisseur qu'occupe une plage quand plusieurs se chevauchent dans l'anneau. |
 | Cadran | dial | Le contrôle à trois anneaux de chiffres qui règle une heure. |
+| Action | action | Ce qui peut changer l'état d'application : un geste de l'utilisateur, l'horloge, la prise ou la fin d'un dessin. |
+| File d'actions | action queue | Le composant qui reçoit toutes les actions et les livre au rythme de l'écran. |
+| Répétition | repeated action | Une action produite par un geste répétitif, comme une molette tenue ou un glissé. |
+| Dessin terminé | drawn | L'action qui annonce que l'écran montre la nouvelle image. |
 | Alerte | alert | Un message qui annonce un effet immédiat sur la prise, ou un problème (`AFF-14`). |
 | Bandeau | message band | La partie basse de l'écran qui montre une alerte, avec au plus une action. MMD l'appelle « snackbar ». |
 | Feuille | sheet | La partie de l'écran que la molette ouvre en bas, pour annuler, rétablir et commander la prise (`AFF-16`). MMD l'appelle « bottom sheet ». |

@@ -925,6 +925,7 @@ static void describe_option(const trial_t *trial, int option, const char **name,
     static const char *const names[OPTION_COUNT] = {
         "Choix des plages", "Nombre de plages", "Réglage de l'heure", "Plages de départ", "Attente avant l'envoi",
         "Agir sur aujourd'hui", "Heure simulée", "Prise", "Heure du contrôleur", "Batterie",
+        "Rythme du cadran", "Trait très rapide",
     };
     char time[16];
     const char *text = time;
@@ -946,14 +947,16 @@ static void describe_option(const trial_t *trial, int option, const char **name,
                    : trial->plug == PLUG_UNREACHABLE ? "inaccessible"
                                                      : "allumée ou éteinte à la main"; break;
     case 8: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
-    default: snprintf(time, sizeof(time), "%d %%", trial->battery); break;
+    case 9: snprintf(time, sizeof(time), "%d %%", trial->battery); break;
+    case 10: text = trial->paced ? "avec la file" : "sans file"; break;
+    default: text = trial->keeps_flick ? "garde l'heure visée" : "abandonné"; break;
     }
     snprintf(value, TEXT_SIZE, "%s", text);
 }
 
 static void draw_menu(const view_t *view)
 {
-    const int top = 80, height = 70;
+    const int top = 80, height = 59;
     paint_text(&font_large, "Réglages de l'essai", MARGIN, 28, ALIGN_LEFT, true);
     for (int i = 0; i <= OPTION_COUNT; i++) {
         epd_rect_t rect = {MARGIN, top + i * height, paint_width() - 2 * MARGIN, height - 12};

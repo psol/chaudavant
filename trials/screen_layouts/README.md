@@ -42,6 +42,8 @@ Press the wheel to open the settings.
 | Simulated time | 20:30, 7:30 (a slot is running), 8:00 (it has just ended) or 10:00. The clock does not move |
 | Plug | Answers, unreachable (`AFF-04`), or switched by hand, against the schedule (`AFF-15`) |
 | Controller time | Checked, or not checked for 24 hours (`AFF-04`) |
+| Dial pace | Without the action queue, or with it (`SAI-02`) |
+| Very quick stroke | Keeps the aimed hour, or is dropped, when the finger lifts before any drawing |
 | Battery | 82 %, or 10 %, which counts as low (`NRJ-02`). The real battery is not measured |
 
 The plug is simulated. It holds one day (`EXE-03`), so a choice for a later day is not

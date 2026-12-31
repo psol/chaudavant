@@ -85,6 +85,11 @@ add_host_test(test_local_time
     SOURCES test_local_time.c ${local_time}/local_time.c
     INCLUDES ${local_time}/include)
 
+set(actions ${root}/components/actions)
+add_host_test(test_action_queue
+    SOURCES test_action_queue.c ${actions}/action_queue.c
+    INCLUDES ${actions}/include)
+
 # Exemples et tests des outils --------------------------------------------------------------------
 
 add_host_test(test_tools SOURCES examples/test_tools.c)
@@ -112,9 +117,9 @@ set(gestures ${root}/trials/time_controls/main)
 add_host_test(test_screen_layouts
     SOURCES examples/test_screen_layouts.c
         ${screen_layouts}/main/main.c ${screen_layouts}/main/view.c ${screen_layouts}/main/plan.c
-        ${screen_layouts}/main/paint.c ${screen_layouts}/main/cat.c ${gestures}/gesture.c
+        ${screen_layouts}/main/paint.c ${screen_layouts}/main/cat.c ${gestures}/gesture.c ${actions}/action_queue.c
         ${screen_layouts}/third_party/inter/font_inter.c ${screen_layouts}/third_party/dm_sans/font_dm_sans.c
-    INCLUDES examples/fake_esp ${screen_layouts}/main ${gestures} ${root}/trials/screen_speed/main
+    INCLUDES examples/fake_esp ${screen_layouts}/main ${gestures} ${actions}/include ${root}/trials/screen_speed/main
     OPTIONS -Wno-unused-parameter -Wno-sign-compare)
 
 # Remplace les images de référence par celles que les tests dessinent. À relire avant de commiter.

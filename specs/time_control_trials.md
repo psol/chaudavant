@@ -39,10 +39,15 @@ par défaut, car il a la même logique. Curve Dial reste dans les réglages du f
 - **Premier trait, depuis l'heure touchée :** il part du centre et traverse forcément des heures. La
   règle est donc différente : l'heure se choisit en ralentissant dessus. Un trait rapide vers le bord
   ne change que les minutes.
+- **Ce geste ne se devine pas :** dans les 18 réglages mesurés le 2026-12-31, le mainteneur a toujours ouvert le cadran d'un appui, puis
+  choisi l'heure d'un second geste. Il n'avait pas remarqué, depuis le premier essai, qu'on pouvait garder le doigt posé. Une fois qu'il
+  l'a su, il l'a trouvé « pas mal ». Les deux façons restent possibles.
+- **Trait très rapide :** si rien n'a été dessiné avant le lever, il garde l'heure visée. Le cas ne s'est pas présenté pendant l'essai.
 
 ### À régler
 
 - L'heure bouge parfois encore après le lâcher : voir `SAI-02`.
+- Tirer de l'heure vers les minutes n'est pas encore au point : le geste ne donne pas toujours ce qu'on veut. L'affichage, lui, est juste.
 - Sur le cadran, 15 h touchait 15 min : on s'arrêtait parfois sur l'heure en croyant régler les minutes. Un
   blanc les sépare maintenant et semble suffire, à confirmer à l'usage.
 - De 14 h vers 00, le trait longe l'anneau : l'essai donnait souvent 13 h.

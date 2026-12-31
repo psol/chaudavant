@@ -307,12 +307,64 @@ La prise qui passe seule à l'heure d'été manque ensuite ses tâches, extincti
 ### Gestes répétitifs filtrés par la file
 
 Une molette tenue ou un glissé produit des actions bien plus vite que l'écran ne se redessine.
-La file ne garde qu'une répétition en attente et ne la livre qu'une fois le dessin précédent
-terminé et resté lisible un instant. Elle l'abandonne si l'utilisateur relâche. L'état ne
-dépasse donc pas ce qui est affiché (`SAI-02`). Les appuis distincts, eux, sont tous gardés.
+La file ne garde qu'une répétition en attente, la plus récente, et ne la livre qu'une fois le dessin
+précédent terminé. Elle l'abandonne si l'utilisateur relâche. L'état ne
+dépasse donc pas ce qui est affiché (`SAI-02`). Les autres actions sont toutes gardées, dans l'ordre, et n'attendent
+jamais une répétition : ni les appuis distincts, ni l'horloge, ni la prise.
 
-Ce filtre a fait ses preuves dans [retimer](https://github.com/psol/retimer), avec un délai de
-200 ms après la fin du dessin.
+Pour un glissé, la répétition porte l'heure visée, pas un écart : en abandonner une ne fausse pas la suivante.
+
+La file ne connaît pas l'écran. Elle apprend le début et la fin d'un dessin par deux chemins différents, et c'est voulu :
+
+- **Le début est un appel de fonction.** La boucle principale lance elle-même le dessin : une action serait un message à elle-même, et
+  l'état n'a rien à en apprendre.
+- **La fin est une action,** « dessin terminé ». Elle vient de l'extérieur, comme un appui. Elle réveille la boucle, et l'état s'en sert :
+  le délai de fermeture du cadran part du dernier dessin affiché.
+
+La règle est générale : ce qui arrive de l'extérieur est une action, ce que la boucle fait elle-même est un appel.
+
+**Une action se copie, et reste petite :** 12 octets. L'émetteur peut être une autre tâche, donc une référence vers sa variable ne serait
+plus valable à la lecture. Déposer et retirer une action prend 3 nanosecondes sur l'hôte, contre 145 ms pour une image sur la carte. Des
+données plus grandes, comme les tâches lues dans la prise, restent chez l'émetteur : l'action dit seulement qu'elles sont prêtes.
+
+Ce filtre vient de [retimer](https://github.com/psol/retimer).
+
+#### Faut-il laisser le temps de lire chaque valeur ?
+
+Dans retimer, la file attend encore 200 ms après chaque dessin. Ici, elle n'attend pas. Cela dépend du geste :
+
+| Geste | Pourquoi | Attente après le dessin |
+|---|---|---|
+| **Direct :** le doigt est posé sur la valeur, comme sur le cadran | Le doigt désigne déjà la valeur. Attendre ne fait que ralentir | Aucune |
+| **Indirect et répété :** une molette tenue fait défiler les valeurs | On ne sait quand relâcher qu'en lisant l'écran. Sans attente, la valeur suivante part avant qu'on ait lu | 200 ms dans retimer |
+| **Indirect, sans répétition :** un appui sur la molette | Un appui a un seul effet : il n'y a rien à relâcher à temps | Aucune |
+
+La molette ne répète rien : elle [ouvre et ferme la feuille](screen_design.md#la-feuille), et verrouille l'écran. L'attente n'est donc pas
+dans le code.
+
+**Si un geste indirect et répété revient,** il faut la remettre pour lui seul. La file note l'heure de « dessin terminé », et ne livre la
+répétition que 200 ms plus tard. L'action doit alors dire de quel geste elle vient. Un relâchement pendant l'attente abandonne la
+répétition, comme pendant un dessin. Le code de retimer (`event_queue.c`) fait déjà cela.
+
+**Essai :** au doigt sur le M5Paper, avec le cadran de `trials/screen_layouts`. La simulation joue le même firmware sur l'hôte, avec un
+doigt qui tourne sans s'arrêter. Elle compte les durées mesurées sur la carte : 145 ms de calcul par image, puis le transfert et le dessin.
+
+| Cadran | Au doigt | Une nouvelle image, en simulation |
+|---|---|---|
+| Sans file : l'image se recalcule à chaque mouvement, même pendant le dessin | Fluide | Toutes les 230 ms environ, au plus rapide |
+| Avec la file, sans attente | Aucune différence sentie | Toutes les 305 ms environ |
+| Avec la file, et 200 ms d'attente | Plus lent | Toutes les 505 ms environ, par calcul |
+
+**Limite :** un seul essai, par une seule personne. Un vrai réglage ne montre que quelques images, car le doigt s'arrête.
+
+#### Si le cadran devient trop lent
+
+Le temps passe dans le calcul de l'image, pas dans la file. On commence donc par [ce calcul](#calcul-des-textes-en-courbe) : tout
+l'écran en profite, et le code de la file ne change pas.
+
+**Écarté pour l'instant :** calculer l'image suivante pendant que l'écran dessine. En simulation, une nouvelle image arrive alors toutes
+les 160 ms. Mais la file garde deux répétitions au lieu d'une, et la boucle doit calculer une image sur une copie de l'état, puis la
+jeter si l'utilisateur relâche. L'écart entre 230 et 305 ms ne s'est pas senti au doigt : la clarté du code passe avant.
 
 ### Bluetooth entre le contrôleur et la prise
 
