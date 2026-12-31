@@ -402,22 +402,98 @@ carte n'est que cliente.
 
 **Certitude :** mesuré.
 
-### Prise en firmware 2.x : appairage obligatoire
+### Prise livrée en firmware 2.x
 
-À partir de la version 2.0.0, piloter la prise en Bluetooth demande un appairage, sauf pendant sa mise
-en service. Aucun réglage documenté ne le supprime. Il se fait sans code et n'est pas exclusif : la
-prise mémorise 20 appareils et accepte 4 connexions à la fois. Les appairages survivent à un
-redémarrage, pas à une remise à zéro
-([documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/BLE)).
+Une prise achetée fin décembre 2026 est arrivée en 2.1.99-plugmg3prod1. Un rachat peut donc livrer une 2.x, alors que la
+première était en 1.8.99.
 
-**Hypothèse à valider :** une prise appairée reste accessible au contrôleur après une panne de courant,
-WiFi coupé. La documentation est ambiguë pour une prise qui n'a jamais rejoint de réseau : une
-[autre page](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys) dit que les commandes
-Bluetooth se ferment 15 minutes après le démarrage, sans exception pour un appareil appairé.
+**Conclusion :** un contrôleur appairé la pilote, WiFi coupé en usage normal. Mais il faut l'appairer et lui faire rejoindre une fois
+un réseau. Cette mise en service demande plus de code, plus d'étapes et plus de cas de panne qu'en 1.8.99.
 
-**Essai :** aucun. Lecture de la documentation de la version 2.2.2, le 2026-12-29.
+**Essai :** 2026-12-31, prise neuve, jamais mise en réseau, avec une lampe, pilotée par le Metro. Même matériel et même firmware
+d'essai, `trials/plug_ble`, pour tous les constats sur la 2.x ci-dessous.
 
-**Certitude :** supposé.
+**Certitude :** mesuré sur une seule prise. Les versions 2.2 et suivantes ne sont pas essayées.
+
+### 2.x : une prise jamais mise en réseau se verrouille
+
+Quinze minutes après son démarrage, une prise en 2.x qui n'a jamais rejoint de réseau ferme son pilotage en Bluetooth, **même pour
+un contrôleur appairé**. La connexion s'établit et elle est chiffrée, mais la prise ne présente plus le service de pilotage. Elle
+annonce son état : l'indicateur « locked » passe à 1 dans ses annonces. Une coupure de courant rouvre l'accès, pour 15 minutes.
+
+C'est ce que décrit la [documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys). La prise en 1.8.99,
+elle, [ne se verrouille pas](#pilotage-en-bluetooth-sans-appairage).
+
+**Essai :** trois sessions sur trois réussies avant la limite, aucune après. Deux connexions chiffrées, plus de 40 minutes après le
+démarrage, ne montrent que deux services, sans rapport avec le pilotage.
+
+**Certitude :** observé deux fois.
+
+### 2.x : mise en service qui garde le pilotage
+
+La prise doit obtenir une fois une adresse sur un réseau WiFi. Celui du contrôleur suffit, sans internet. Séquence essayée, sans
+geste sur la prise après son branchement :
+
+1. se connecter sans appairage, dans les 15 minutes qui suivent le démarrage de la prise ;
+2. activer le pilotage (`BLE.SetConfig`), ouvrir l'appairage (`BLE.StartPairing`), puis s'appairer, sans code ;
+3. faire rejoindre à la prise le réseau temporaire du contrôleur (`WiFi.SetConfig`) ;
+4. attendre que `provision` passe de `confirmed` à `complete`, 5 minutes plus tard. La prise ferme alors son Bluetooth ;
+5. le rouvrir par le WiFi (`BLE.SetConfig`). L'effet est immédiat, sans redémarrage, et l'appairage est conservé ;
+6. couper le WiFi de la prise par le Bluetooth.
+
+L'ensemble prend un peu plus de 6 minutes. WiFi coupé, le contrôleur appairé pilote ensuite la prise :
+
+- plus d'une heure après son démarrage ;
+- après une coupure de courant, sans refaire l'appairage ni la mise en service, encore 39 minutes après le retour du courant ;
+- après une remise à zéro, qui efface les appairages, une fois toute la séquence refaite, encore 26 minutes après le démarrage.
+
+**Client inconnu :** une prise mise en service ainsi lui refuse la lecture, l'écriture et l'appairage.
+
+**Fiabilité :** 39 sessions chiffrées sur 39 avec la dernière version du firmware d'essai, dont 30 à la suite. Avant sa
+[correction](#2x--pièges-de-lappairage-avec-nimble), une session sur quatre échouait au premier essai.
+
+**Certitude :** observé deux fois pour la séquence, dont une en entier, après une remise à zéro. Mesuré pour le pilotage au-delà de 15 minutes,
+une fois pour la coupure de courant et pour le client inconnu.
+
+### 2.x : un appairage perdu bloque le contrôleur
+
+La prise garde ses appairages après une coupure de courant. Si le contrôleur a perdu le sien, elle coupe sa connexion sans appairage,
+même pendant les 15 minutes de mise en service. Deux remèdes ont marché :
+
+- se connecter sous une autre adresse Bluetooth pendant ces 15 minutes, effacer l'ancien appairage (`BLE.DeletePairedDevice`), puis
+  refaire l'appairage sous la première adresse ;
+- remettre la prise à zéro.
+
+**Certitude :** refus observé une fois pendant la mise en service et plusieurs fois ensuite. Chaque remède a servi une fois.
+
+### 2.x : pièges de l'appairage avec NimBLE
+
+- **La prise demande souvent le chiffrement la première.** `ble_gap_security_initiate` répond alors `BLE_HS_EALREADY`, ce qui n'est
+  pas un échec. La fin du chiffrement peut aussi échapper au programme : il faut relire l'état de la connexion.
+- **Un échec peut effacer l'appairage du contrôleur.** C'est le réglage par défaut de NimBLE. Il faut désactiver
+  `CONFIG_BT_NIMBLE_SMP_REMOVE_BOND_ON_PAIR_FAIL_AS_CENTRAL`, car la prise n'accepte un nouvel appairage que sur demande.
+- **Une même carte ne doit pas jouer un client inconnu** pendant un essai : elle partage ses appairages avec lui. Un appairage est
+  devenu inutilisable juste après. La cause n'est pas prouvée.
+
+**Certitude :** mesuré pour le premier point : 5 échecs au premier essai sur 22 sessions, puis aucun sur 39 après la correction.
+Le deuxième vient de la lecture du code de NimBLE.
+
+### 2.x : horloge interne
+
+À froid, la prise en 2.1.99 fait partir son horloge interne du 24 juillet 2026, 9:12:54 UTC. C'est la date de son firmware, lue dans
+`fw_id`, comme en [1.8.99](#reprise-après-une-coupure-de-courant). Écarter les tâches par leur année, à partir de 2026, ne
+protégerait donc pas cette version.
+
+**Essai :** lecture de `Sys.GetStatus` et de la date des appairages. L'exécution des tâches n'est pas essayée en 2.x.
+
+**Certitude :** observé deux fois pour l'horloge, supposé pour les tâches.
+
+### 2.x : écart avec la documentation
+
+La documentation annonce qu'une prise livrée en 2.0.0 ou plus impose HTTPS (`enhanced_security`), sans pouvoir le retirer. Sur cette
+prise, `enhanced_security` vaut `false`, et les commandes passent en HTTP simple. Une autre livraison peut différer.
+
+**Certitude :** observé sur une prise.
 
 ### Mise à jour vers la 2.x : à considérer comme définitive
 

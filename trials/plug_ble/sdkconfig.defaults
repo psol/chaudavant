@@ -15,6 +15,10 @@ CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
 # L'appairage survit au redémarrage de la carte.
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
 
+# Un échec de chiffrement ne doit pas effacer l'appairage : la prise n'en accepte un nouveau que si on le
+# lui demande.
+CONFIG_BT_NIMBLE_SMP_REMOVE_BOND_ON_PAIR_FAIL_AS_CENTRAL=n
+
 CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144

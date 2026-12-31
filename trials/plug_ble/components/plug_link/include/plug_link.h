@@ -34,6 +34,15 @@ typedef enum {
     PLUG_LINK_STRANGER,  // Sans chiffrement et sous une autre adresse, pour vérifier qu'il est refusé.
 } plug_link_mode_t;
 
+// Première erreur depuis la dernière connexion demandée, pour le diagnostic.
+typedef struct {
+    char step;              // c : connexion, s : chiffrement, d : découverte, e : envoi, r : réponse,
+                            // a : pilotage absent.
+    int status;             // Code de NimBLE, 0 sans erreur. Pour « a », nombre de services présents,
+                            // plus 0x100 si la liaison est chiffrée.
+    int disconnect_reason;  // Code de la dernière déconnexion, 0 si aucune.
+} plug_failure_t;
+
 typedef void (*plug_advert_cb_t)(const plug_advert_t *advert);
 
 esp_err_t plug_link_init(void);
@@ -51,6 +60,7 @@ esp_err_t plug_link_secure(bool fresh);
 
 void plug_link_disconnect(void);
 bool plug_link_is_connected(void);
+plug_failure_t plug_link_failure(void);
 
 // Envoie une requête et attend sa réponse JSON complète, terminée par un zéro.
 // params est un objet JSON, ou NULL. ESP_ERR_NOT_ALLOWED : la prise exige l'appairage.

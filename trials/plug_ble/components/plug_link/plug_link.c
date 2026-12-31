@@ -26,6 +26,7 @@ static const char *TAG = "plug_link";
 #define CONNECT_TIMEOUT_MS 15000
 #define OPERATION_TIMEOUT_MS 10000
 #define SECURITY_TIMEOUT_MS 35000  // Le protocole d'appairage abandonne seul après 30 s.
+#define SECURITY_POLL_MS 100
 #define RESPONSE_POLL_MS 100
 #define RESPONSE_POLL_COUNT 100
 #define EMPTY_READ_MAX 20
@@ -64,6 +65,7 @@ static struct {
     portMUX_TYPE lock;
     uint32_t id;
     bool pending;
+    bool security;  // L'opération attend la fin du chiffrement.
     int status;
 } operation = {.lock = portMUX_INITIALIZER_UNLOCKED};
 
@@ -73,10 +75,12 @@ static struct {
     uint8_t own_address_type;
     plug_advert_cb_t on_advert;
     uint16_t service_start, service_end;
+    int service_count;
     uint16_t data, tx_length, rx_length;
     uint8_t chunk[BLE_ATT_ATTR_MAX_LEN];
     uint16_t chunk_size;
     uint32_t next_request;
+    plug_failure_t failure;
 } plug_link = {.connection = BLE_HS_CONN_HANDLE_NONE};
 
 static void *operation_begin(void)
@@ -85,6 +89,7 @@ static void *operation_begin(void)
     taskENTER_CRITICAL(&operation.lock);
     uint32_t id = ++operation.id;
     operation.pending = true;
+    operation.security = false;
     taskEXIT_CRITICAL(&operation.lock);
     return (void *)(uintptr_t)id;
 }
@@ -123,6 +128,21 @@ static int operation_wait(void *id, int started, uint32_t timeout_ms)
         return BLE_HS_ETIMEOUT;
     }
     return operation.status;
+}
+
+// Garde la première erreur d'une session : les suivantes en découlent souvent.
+static int keep_failure(char step, int status)
+{
+    if (status != 0 && plug_link.failure.status == 0) {
+        plug_link.failure.step = step;
+        plug_link.failure.status = status;
+    }
+    return status;
+}
+
+plug_failure_t plug_link_failure(void)
+{
+    return plug_link.failure;
 }
 
 static esp_err_t to_esp_error(int status)
@@ -196,12 +216,16 @@ static int on_gap_event(struct ble_gap_event *event, void *id)
     case BLE_GAP_EVENT_DISCONNECT:
         ESP_LOGI(TAG, "Déconnexion, raison %d", event->disconnect.reason);
         plug_link.connection = BLE_HS_CONN_HANDLE_NONE;
+        plug_link.failure.disconnect_reason = event->disconnect.reason;
         // L'opération en cours, quelle qu'elle soit, ne se terminera plus.
         operation_end((void *)(uintptr_t)operation.id, BLE_HS_ENOTCONN);
         break;
     case BLE_GAP_EVENT_ENC_CHANGE:
-        // L'événement porte l'identifiant de la connexion, pas celui de l'opération.
-        operation_end((void *)(uintptr_t)operation.id, event->enc_change.status);
+        // L'événement porte l'identifiant de la connexion, pas celui de l'opération. La prise peut aussi
+        // demander le chiffrement d'elle-même : il ne termine que l'opération qui l'attend.
+        if (operation.security) {
+            operation_end((void *)(uintptr_t)operation.id, event->enc_change.status);
+        }
         break;
     case BLE_GAP_EVENT_REPEAT_PAIRING: {
         struct ble_gap_conn_desc description;
@@ -238,6 +262,36 @@ static int on_service(uint16_t connection, const struct ble_gatt_error *error,
     }
     operation_end(id, error->status == BLE_HS_EDONE ? 0 : error->status);
     return 0;
+}
+
+static int on_any_service(uint16_t connection, const struct ble_gatt_error *error,
+                          const struct ble_gatt_svc *service, void *id)
+{
+    if (error->status == 0) {
+        char uuid[BLE_UUID_STR_LEN];
+        ESP_LOGI(TAG, "Service présent : %s", ble_uuid_to_str(&service->uuid.u, uuid));
+        plug_link.service_count++;
+        return 0;
+    }
+    operation_end(id, error->status == BLE_HS_EDONE ? 0 : error->status);
+    return 0;
+}
+
+// Preuve de l'absence du service de pilotage : les autres services répondent-ils, et la liaison est-elle
+// chiffrée ? Codé 0x1NN si elle l'est, NN étant le nombre de services.
+static void note_missing_service(void)
+{
+    plug_link.service_count = 0;
+    void *id = operation_begin();
+    int status = operation_wait(
+        id, ble_gattc_disc_all_svcs(plug_link.connection, on_any_service, id), OPERATION_TIMEOUT_MS);
+    struct ble_gap_conn_desc current;
+    bool encrypted = ble_gap_conn_find(plug_link.connection, &current) == 0 &&
+                     current.sec_state.encrypted;
+    ESP_LOGW(TAG, "Pilotage absent, %d services, chiffré : %d, code %d", plug_link.service_count,
+             encrypted, status);
+    keep_failure('d', status);
+    keep_failure('a', plug_link.service_count | (encrypted ? 0x100 : 0));
 }
 
 static int on_characteristic(uint16_t connection, const struct ble_gatt_error *error,
@@ -307,10 +361,11 @@ static esp_err_t discover(void)
         id,
         ble_gattc_disc_svc_by_uuid(plug_link.connection, &SERVICE_UUID.u, on_service, id),
         OPERATION_TIMEOUT_MS);
-    if (status != 0) {
+    if (keep_failure('d', status) != 0) {
         return to_esp_error(status);
     }
     if (plug_link.service_start == 0) {
+        note_missing_service();
         return ESP_ERR_NOT_FOUND;
     }
     id = operation_begin();
@@ -319,7 +374,7 @@ static esp_err_t discover(void)
                                                     plug_link.service_start,
                                                     plug_link.service_end, on_characteristic, id),
                             OPERATION_TIMEOUT_MS);
-    if (status != 0) {
+    if (keep_failure('d', status) != 0) {
         return to_esp_error(status);
     }
     bool complete = plug_link.data != 0 && plug_link.tx_length != 0 && plug_link.rx_length != 0;
@@ -356,11 +411,32 @@ esp_err_t plug_link_secure(bool fresh)
     if (!plug_link_is_connected()) {
         return ESP_ERR_INVALID_STATE;
     }
+    struct ble_gap_conn_desc current;
+    if (!fresh && ble_gap_conn_find(plug_link.connection, &current) == 0 &&
+        current.sec_state.encrypted) {
+        ESP_LOGI(TAG, "Déjà chiffré, à la demande de la prise");
+        return ESP_OK;
+    }
     void *id = operation_begin();
+    operation.security = true;
     int started = fresh ? ble_gap_pair_initiate(plug_link.connection)
                         : ble_gap_security_initiate(plug_link.connection);
-    int status = operation_wait(id, started, SECURITY_TIMEOUT_MS);
-    if (status != 0) {
+    // La prise demande parfois le chiffrement la première, et NimBLE l'a déjà lancé : on attend sa fin.
+    if (started == BLE_HS_EALREADY) {
+        started = 0;
+    }
+    // Quand la prise demande le chiffrement au même moment, sa fin peut nous échapper : on relit aussi
+    // l'état de la connexion.
+    for (int waited = 0; started == 0 && !fresh && waited < SECURITY_TIMEOUT_MS && operation.pending;
+         waited += SECURITY_POLL_MS) {
+        if (ble_gap_conn_find(plug_link.connection, &current) == 0 && current.sec_state.encrypted) {
+            operation_end(id, 0);
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(SECURITY_POLL_MS));
+    }
+    int status = operation_wait(id, started, SECURITY_POLL_MS + (fresh ? SECURITY_TIMEOUT_MS : 0));
+    if (keep_failure('s', status) != 0) {
         ESP_LOGW(TAG, "Chiffrement refusé, code NimBLE %d (0x%x)", status, status);
         return status == BLE_HS_ETIMEOUT ? ESP_ERR_TIMEOUT : ESP_ERR_NOT_ALLOWED;
     }
@@ -376,6 +452,7 @@ esp_err_t plug_link_secure(bool fresh)
 esp_err_t plug_link_connect(const plug_address_t *address, plug_link_mode_t mode)
 {
     plug_link_disconnect();
+    memset(&plug_link.failure, 0, sizeof(plug_link.failure));
 
     uint8_t own_type = plug_link.own_address_type;
     if (mode == PLUG_LINK_STRANGER) {
@@ -395,7 +472,7 @@ esp_err_t plug_link_connect(const plug_address_t *address, plug_link_mode_t mode
     void *id = operation_begin();
     int started = ble_gap_connect(own_type, &peer, CONNECT_TIMEOUT_MS, NULL, on_gap_event, id);
     int status = operation_wait(id, started, CONNECT_TIMEOUT_MS + OPERATION_TIMEOUT_MS);
-    if (status != 0) {
+    if (keep_failure('c', status) != 0) {
         ble_gap_conn_cancel();
         ESP_LOGW(TAG, "Connexion impossible, code NimBLE %d", status);
         return to_esp_error(status);
@@ -425,7 +502,10 @@ void plug_link_disconnect(void)
     }
     void *id = operation_begin();
     int started = ble_gap_terminate(plug_link.connection, BLE_ERR_REM_USER_CONN_TERM);
-    operation_wait(id, started, OPERATION_TIMEOUT_MS);
+    // L'événement de déconnexion remet la connexion à zéro. S'il manque, on l'oublie quand même.
+    if (operation_wait(id, started, OPERATION_TIMEOUT_MS) == BLE_HS_ETIMEOUT) {
+        ESP_LOGW(TAG, "Déconnexion sans réponse");
+    }
     plug_link.connection = BLE_HS_CONN_HANDLE_NONE;
 }
 
@@ -450,7 +530,7 @@ static esp_err_t receive_response(char *response, size_t size)
 {
     uint32_t expected = 0;
     for (int attempt = 0; expected == 0 && attempt < RESPONSE_POLL_COUNT; attempt++) {
-        int status = read_value(plug_link.rx_length);
+        int status = keep_failure('r', read_value(plug_link.rx_length));
         if (status != 0) {
             return to_esp_error(status);
         }
@@ -473,7 +553,7 @@ static esp_err_t receive_response(char *response, size_t size)
 
     size_t received = 0;
     for (int empty = 0; received < expected && empty < EMPTY_READ_MAX;) {
-        int status = read_value(plug_link.data);
+        int status = keep_failure('r', read_value(plug_link.data));
         if (status != 0) {
             return to_esp_error(status);
         }
@@ -506,7 +586,7 @@ esp_err_t plug_link_call(const char *method, const char *params, char *response,
         return ESP_ERR_INVALID_SIZE;
     }
     int status = send_request(request, length);
-    if (status != 0) {
+    if (keep_failure('e', status) != 0) {
         ESP_LOGW(TAG, "Requête refusée, code NimBLE %d (0x%x)", status, status);
         return to_esp_error(status);
     }

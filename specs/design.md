@@ -171,6 +171,7 @@ Chaque intervalle de l'union donne deux tâches, un allumage et une extinction :
 - **Les années commencent après celle de l'horloge interne de la prise,** soit 2026 pour le firmware 1.8.99. Après une coupure de courant, la
   prise se croit en décembre 2025
   ([constat](hardware.md#reprise-après-une-coupure-de-courant)) : aucune tâche ne s'exécute avant sa remise à l'heure (`EXE-07`).
+  À revoir pour une prise en 2.x, dont l'horloge interne [part de 2026](hardware.md#2x--horloge-interne).
 
 La prise refuse « 1-12,14-31 » ([constat](hardware.md#jours-et-années-dune-tâche)). Les jours s'écrivent donc un par un :
 `0 0 14 1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 * * 2026-2199`.
@@ -387,13 +388,15 @@ Ce choix répond à `SEC-01`. La prise accepte ces messages sans appairage, WiFi
 ([constat](hardware.md#pilotage-en-bluetooth-sans-appairage)).
 
 **Condition :** en v1, la prise garde son firmware 1.8.99. La version 2.x
-[impose l'appairage](hardware.md#prise-en-firmware-2x--appairage-obligatoire), et la mise à jour est
+[impose l'appairage](hardware.md#2x--mise-en-service-qui-garde-le-pilotage), et la mise à jour est
 [à considérer comme définitive](hardware.md#mise-à-jour-vers-la-2x--à-considérer-comme-définitive).
 
 **Reporté après la v1 :** la version 2.x et son appairage, voir le
-[ticket #25](https://github.com/psol/chaudavant/issues/25). Il sera nécessaire si une prise de
-remplacement (`SRV-02`) est livrée en 2.x. D'ici là, on se passe de l'appairage : il ajoute une étape
-à la mise en service, pour un risque jugé faible, car un voisin devrait être à portée de Bluetooth.
+[ticket #25](https://github.com/psol/chaudavant/issues/25). Ils seront nécessaires si une prise de
+remplacement (`SRV-02`) est livrée en 2.x, et [c'est déjà arrivé](hardware.md#prise-livrée-en-firmware-2x). L'essai
+montre que c'est possible, WiFi coupé en usage normal, au prix d'une mise en service plus longue : appairage, réseau WiFi
+temporaire du contrôleur et 5 minutes d'attente. D'ici là, on garde la 1.8.99 : sans appairage, il y a moins de code, d'étapes et de
+cas de panne. Le risque est jugé faible, car un voisin devrait être à portée de Bluetooth.
 
 **Écarté :** piloter la prise en WiFi, par le réseau local ou par son point d'accès. Il serait
 actif en permanence : le premier expose une prise rarement mise à jour, le second porte jusque
