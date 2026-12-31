@@ -189,17 +189,21 @@ jour. S'il n'y arrive pas, par exemple avec une batterie vide, la prise répète
 journée.
 
 **Justification :** si le contrôleur tombe en panne, on sait ce que fait la prise : elle
-exécute la programmation restée affichée à l'écran. Avec plusieurs jours d'avance, on ne
-saurait pas où elle en est.
+exécute la programmation restée affichée à l'écran. L'écran eInk garde cet affichage même en panne : on voit donc
+encore à quelles heures la prise s'allumera. Avec plusieurs jours d'avance, on ne saurait pas où elle en est.
 
 **Critère de satisfaction :**
 
 1. Contrôleur éteint, la prise s'allume et s'éteint aux mêmes heures trois jours de suite.
 2. Après un remplacement, aucun allumage ni aucune extinction de l'ancienne programmation
    n'est exécuté.
+3. Une journée envoyée la veille ne s'exécute pas avant son jour. Avec 8:00–9:00 mercredi et 14:00–15:00 jeudi, jeudi est
+   envoyé mercredi avant 10:00, et la prise reste éteinte mercredi à 14:00.
 
 **Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise, avec des jours
 simulés en avançant son heure.
+
+**Note :** la répétition a des [limites acceptées](design.md#limites-acceptées).
 
 ### EXE-04 Réveil périodique
 
@@ -212,7 +216,8 @@ tâches économise la batterie, et le délai se règle à un seul endroit.
 **Critère de satisfaction :**
 
 1. Sans utilisation, deux réveils sont espacés de 30 minutes au plus.
-2. À chaque réveil, le contrôleur relit l'heure, la programmation et l'état de la prise (`EXE-06`), puis met à jour l'écran.
+2. À chaque réveil périodique, le contrôleur se synchronise avec la prise (`EXE-08`) et tient le journal (`JRN-01`).
+3. S'il reste réveillé, deux synchronisations sont espacées de 30 minutes au plus.
 
 **Vérification :** hôte pour la date du prochain réveil et ce que le contrôleur y fait, banc pour le réveil lui-même.
 
@@ -245,10 +250,12 @@ Soit les plages 9:00–10:00, 9:30–11:00 et 18:00–19:00, actives aujourd'hui
 
 ### EXE-06 État inexpliqué
 
-Le contrôleur reconnaît que la programmation de la prise, son état ou son heure diffère de ce qu'il attend.
+Le contrôleur reconnaît que la programmation de la prise, son état ou son heure diffère de ce qu'il attend. S'il en connaît la
+cause, il termine son travail sans rien demander. Sinon, il signale un problème et ne corrige rien de lui-même.
 
 **Justification :** la prise exécute ce qu'elle contient, pas ce que l'utilisateur a choisi. Sans ce diagnostic, l'écart
-passerait inaperçu.
+passerait inaperçu. Reprendre un envoi interrompu ne demande aucune décision. Mais corriger en silence un écart sans cause
+connue cacherait une erreur, peut-être dans la logique du contrôleur.
 
 **Critère de satisfaction :** le contrôleur diagnostique un état inexpliqué dans chacun de ces cas :
 
@@ -257,12 +264,75 @@ passerait inaperçu.
    manuelle du contrôleur (`AFF-15`).
 3. L'heure de la prise s'écarte de celle du contrôleur de plus que la tolérance d'`EXE-02`.
 
-**Vérification :** hôte pour la comparaison, banc pour la lecture de la prise.
+Il réagit ensuite selon la cause :
+
+4. Un envoi interrompu reprend à la synchronisation suivante (`EXE-08`).
+5. Si la prise contient encore la dernière programmation envoyée, alors que le jour a changé, il la remplace par celle du jour
+   et le note au journal. Par exemple, la batterie du contrôleur est restée vide trois jours.
+6. Après le passage à l'heure d'été, il remet la prise à l'heure et dans l'état prévu.
+7. Une coupure de courant suit `EXE-07`, une heure différente suit `HOR-01`. Dans tous les cas de cause connue,
+   l'écran montre la correction en cours (`AFF-12`), mais ne signale pas de problème.
+8. Dans tous les autres cas, l'écran signale le problème (`AFF-04`), et la prise ne reçoit aucun ordre du contrôleur tant que
+   l'utilisateur ne le demande pas. La seule exception est l'envoi normal de la journée suivante (`AFF-11`).
+9. « Réessayer », ou un changement qui concerne la journée que la prise contient, renvoie toute la programmation et remet la
+   prise dans l'état prévu.
+
+**Vérification :** hôte pour la comparaison et la réaction à chaque cause, avec la [prise simulée](testing.md#la-prise-simulée).
+Banc pour la lecture de la prise.
 
 **Notes :**
 
-- Ce que fait ensuite le contrôleur reste à définir, dans [#22](https://github.com/psol/chaudavant/issues/22).
+- Une erreur dans la logique du contrôleur ne se détecte pas toujours, et ne se corrige pas d'elle-même. Le journal
+  (`JRN-01`) et les incidents gardés (`JRN-02`) permettent d'en chercher la cause après coup.
+- Les causes connues sont dans [design.md](design.md#contrôle-de-la-prise).
 - « Du jour » désigne la journée que la prise doit contenir (`EXE-03`) : celle du lendemain, une fois envoyée.
+
+### EXE-07 Reprise après une coupure de courant
+
+Quand le courant revient, la prise reprend la programmation sans l'aide de l'utilisateur.
+
+**Justification :** la panne est finie, et l'utilisateur n'a rien à décider. Mais une prise éteinte au bouton l'a été exprès.
+
+**Critère de satisfaction :** une plage va de 8:00 à 10:00, et le contrôleur est à portée. La prise reprend à la
+première synchronisation (`EXE-08`) après le retour du courant.
+
+1. Le courant est coupé à 8:30 et revient à 8:40. La prise se rallume au plus tard à 9:10, au réveil
+   périodique (`EXE-04`), et s'éteint à 10:00. Si l'utilisateur réveille le contrôleur à 8:42, elle se rallume aussitôt.
+2. Le courant est coupé à 7:00 et revient à 7:10. La prise s'allume à 8:00.
+3. La prise est éteinte au bouton à 8:15, et le contrôleur l'a constaté avant la coupure de 8:30. Elle reste éteinte
+   (`AFF-15`).
+4. Tant qu'elle ne connaît pas l'heure, la prise n'exécute aucun allumage programmé.
+5. L'écran ne signale un problème que si la prise est inaccessible (`AFF-04`).
+
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
+
+**Note :** si le contrôleur n'a pas constaté l'appui avant la coupure, la prise se rallume : le redémarrage a effacé la trace de
+cet appui.
+
+### EXE-08 Synchronisation à chaque réveil
+
+Chaque fois que le contrôleur se réveille, il compare la prise à ce qu'il attend. Il corrige ou signale les différences.
+
+**Justification :** celui qui réveille le contrôleur, par exemple après une panne de courant, veut savoir tout de suite où en est la
+prise. Attendre le réveil périodique lui montrerait un écran faux.
+
+**Critère de satisfaction :**
+
+1. La synchronisation est la même à tous les réveils, quelle que soit leur cause : horloge, utilisateur ou autre.
+2. Elle commence dès le réveil, sans autre geste.
+3. Un changement de l'utilisateur, après sa temporisation (`SAI-03`), et « Réessayer » (`AFF-04`) déclenchent aussi une synchronisation.
+4. Le contrôleur relit l'heure, la programmation et l'état de la prise. Chaque résultat a sa suite :
+
+| Résultat | Suite |
+|---|---|
+| Tout est conforme | Rien à faire, rien à signaler |
+| Différence à corriger : la journée a changé (`AFF-11`), l'utilisateur a fait un changement, ou l'écart a une cause connue (`EXE-06`, `EXE-07`, `HOR-01`) | Le contrôleur corrige, et l'écran le montre (`AFF-12`) |
+| Différence acceptée : prise allumée ou éteinte à la main | Le contrôleur ne corrige pas, et l'écran le dit si c'est l'utilisateur qui l'a réveillé (`AFF-15`) |
+| Différence sans cause connue | L'écran signale un problème (`EXE-06`, `AFF-04`) |
+| La prise ne répond pas | L'écran signale un problème (`AFF-04`) |
+
+**Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), chaque résultat pour chaque sorte de réveil. Banc pour les
+réveils eux-mêmes.
 
 ### HOR-01 Horloges à l'heure
 
@@ -274,11 +344,21 @@ deux minutes en une semaine et dix minutes en un mois.
 **Critère de satisfaction :** après 30 jours sans réglage manuel, `EXE-02` est toujours
 respecté, et l'horloge du contrôleur est à moins de 60 secondes de l'heure exacte.
 
+**En cas de conflit d'heure :** les deux horloges n'ont jamais exactement la même heure. Il y a conflit quand l'écart dépasse la
+tolérance d'`EXE-02`, soit 60 secondes.
+
+1. Le contrôleur lit d'abord l'heure exacte à une source extérieure. L'horloge qui se trompe est corrigée, que ce soit celle
+   de la prise ou celle du contrôleur.
+2. Si cette source ne répond pas, il ne touche pas à l'heure de la prise, et l'écran indique que l'heure n'est pas
+   vérifiée (`AFF-04`).
+3. Si la prise n'a plus d'heure, il lui donne la sienne, même non vérifiée.
+4. Un écart de 60 secondes ou moins est normal : l'écran n'en dit rien.
+
 **Vérification :** hôte pour la correction, sur 30 jours simulés avec des horloges qui dérivent. Banc pour les vraies
 horloges, avec une dérive provoquée pour ne pas attendre 30 jours.
 
-**Note :** la remise à l'heure de la prise après une coupure de courant reste à analyser, voir
-[design.md](design.md#contrôle-de-la-prise).
+**Note :** avec deux horloges qui se contredisent, on ne sait pas laquelle se trompe. Il en faut une troisième. La solution est
+dans [design.md](design.md#heure-fournie-par-un-serveur-de-temps).
 
 ### HOR-02 Heure d'été et heure d'hiver
 
@@ -453,28 +533,64 @@ qui reste, par une décharge complète, accélérée pour tenir en une journée.
 
 ### JRN-01 Journal sur microSD
 
-Si une carte microSD est présente, le contrôleur y tient un journal.
+Si une carte microSD est présente, le contrôleur y tient un journal détaillé.
 
 **Justification :** permettre une analyse après coup, par exemple de la température de la
-pièce ou d'un allumage manqué.
+pièce ou d'un allumage manqué. Une erreur dans la logique du contrôleur ne se comprend qu'ainsi : il ne peut pas la
+reconnaître lui-même.
 
 **Critère de satisfaction :**
 
 1. À chaque réveil périodique (`EXE-04`), une ligne donne la date, l'heure, la température et la
    charge de la batterie.
 2. Chaque envoi à la prise, chaque erreur et chaque correction d'horloge ajoute une ligne.
-3. Le fichier s'ouvre dans un tableur.
-4. Sans carte microSD, ou si elle est pleine, le reste du produit fonctionne normalement.
+3. Chaque synchronisation (`EXE-08`), même sans différence, note ce que le contrôleur attendait, ce qu'il a lu, ce qu'il a décidé et
+   pourquoi. Cela comprend l'heure, la programmation, l'état et l'origine du dernier ordre.
+4. À partir du seul journal, on retrouve la cause d'un écart provoqué dans un essai.
+5. Le journal s'ouvre dans un tableur.
+6. Quand la carte est pleine, les lignes les plus anciennes laissent la place aux nouvelles. Le contrôleur n'efface que son
+   propre journal.
+7. Sans carte microSD, le reste du produit fonctionne normalement.
 
-**Vérification :** hôte pour les lignes écrites, le format du fichier et une carte absente ou pleine. Banc pour la vraie
+**Vérification :** hôte pour les lignes écrites, le format et une carte absente ou pleine. Banc pour la vraie
 carte.
+
+### JRN-02 Incidents gardés sans carte
+
+Le contrôleur garde lui-même la trace des derniers incidents, avec ou sans carte microSD.
+
+**Justification :** un incident rare arrive souvent le jour où il n'y a pas de carte. Sans trace, on ne peut plus en chercher la cause.
+Une différence que le contrôleur a su corriger compte aussi : il a pu se tromper en la détectant ou en choisissant sa cause.
+
+**Critère de satisfaction :**
+
+1. Un incident est gardé dans chacun de ces cas :
+   - une synchronisation (`EXE-08`) trouve une différence imprévue, corrigée ou non : cause connue ou inconnue (`EXE-06`), coupure de
+     courant (`EXE-07`) ou conflit d'heure (`HOR-01`) ;
+   - la prise devient inaccessible (`AFF-04`) ;
+   - le firmware redémarre à cause d'une erreur.
+2. Il contient les mêmes informations que le journal (`JRN-01`, critère 3), dont la cause retenue, avec la date et l'heure.
+3. Il survit à une extinction du contrôleur et à une batterie vide.
+4. Les 20 derniers au moins sont gardés. Un nouvel incident remplace le plus ancien.
+5. Un même incident qui se répète n'occupe qu'une place, avec le nombre de fois, la première et la dernière date.
+6. L'utilisateur peut les lire sans carte microSD et sans ouvrir le boîtier.
+
+**Vérification :** hôte pour ce qui est gardé et remplacé, banc pour la mémoire du contrôleur.
+
+**Notes :**
+
+- Ne sont pas des incidents : le passage au jour suivant (`AFF-11`), un changement de l'utilisateur et une prise commandée à la
+  main (`AFF-15`). Ils sont prévus.
+- Une différence que le contrôleur ne voit pas ne laisse pas d'incident. Seul le journal de la carte microSD permet de la trouver, car il
+  note chaque synchronisation (`JRN-01`).
+- La façon de lire les incidents est dans [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 ## Après la v1
 
 Des idées à reprendre, sans identifiant. Aucune n'est un besoin.
 
 - **Campagne de fiabilité.** Sept jours d'essais sur le banc, avec des pannes provoquées. Elle
-  décide si le contrôleur peut corriger la prise lui-même, voir
+  décide si le contrôleur peut corriger seul un écart sans cause connue, voir
   [design.md](design.md#contrôle-de-la-prise).
 - **Préchauffage.** Pour un chauffage : quelques minutes avant l'heure, si la pièce est trop
   froide, l'allumage est avancé.

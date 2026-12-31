@@ -43,6 +43,7 @@ montée avec son antenne.
 | Repère | guideline | Une indication pour concevoir l'écran. Contrairement à un besoin, on peut s'en écarter avec une bonne raison. |
 | Semainier | week | La rangée de sept petits anneaux en bas de l'écran, d'aujourd'hui aux six jours suivants. Toucher un jour l'affiche en grand. |
 | Jour affiché | shown day | Le jour que montrent l'anneau et les plages autour (`AFF-11`). |
+| Journée à envoyer | day to send | La journée que la prise doit contenir maintenant : aujourd'hui, puis demain une fois le programme du jour fini (`AFF-11`). |
 | Envoi du lendemain | next-day sending | L'envoi que le contrôleur fait seul une fois la programmation du jour exécutée, sans action de l'utilisateur. |
 | Plage choisie | chosen slot | Sur l'écran, une plage active le jour affiché. |
 | Anneau | ring | Le cercle de 12 heures qui montre les plages d'un jour (`AFF-10`). |
@@ -53,6 +54,10 @@ montée avec son antenne.
 | Feuille | sheet | La partie de l'écran que la molette ouvre en bas, pour annuler, rétablir et commander la prise (`AFF-16`). MMD l'appelle « bottom sheet ». |
 | Manuellement | manually | Se dit d'une prise dont l'état contredit la programmation après un geste, sur son bouton ou sur le contrôleur (`AFF-15`). |
 | État inexpliqué | unexplained state | La programmation de la prise, son état ou son heure n'est pas ce que le contrôleur attend, sans qu'un geste l'explique (`EXE-06`). |
+| Conflit d'heure | clock conflict | L'heure de la prise et celle du contrôleur diffèrent de plus de 60 secondes (`HOR-01`). |
+| Bogue | bug | Une erreur dans la logique du contrôleur. Il ne peut pas la reconnaître lui-même : on l'analyse avec le journal (`JRN-01`). |
+| Réveil | wake-up | Le passage du contrôleur de la veille profonde ou de l'extinction à la marche, quelle qu'en soit la cause. « Allumage » se dit de la prise. |
+| Synchronisation | sync | L'échange où le contrôleur relit la prise, la compare à ce qu'il attend, puis corrige ou signale les différences (`EXE-08`). |
 | Réveil périodique | periodic wake-up | Le réveil du contrôleur à intervalle régulier, sans l'utilisateur, pour vérifier la prise et tenir le journal (`EXE-04`). |
 | Mise en service | provisioning | Les étapes qui rendent une prise neuve utilisable par le contrôleur. |
 | Bluetooth | ble | Toujours le Bluetooth Low Energy (BLE), jamais le Bluetooth classique. |

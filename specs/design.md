@@ -91,10 +91,11 @@ qu'une fois par jour. L'écran eInk reste affiché dans les trois cas.
 L'horloge RTC rallume aussi le contrôleur, qui s'éteint dès la tâche finie. On limite le nombre de réveils : un seul réveil,
 le réveil périodique (`EXE-04`), fait tout ce qui est prévu à ce moment-là.
 
-- **À chaque fois,** il relit la prise et tient le journal.
-- **Quand le jour affiché change** (`AFF-11`), il envoie aussi la journée du lendemain, voir
-  [l'algorithme à affiner](#envoi-du-lendemain-dès-le-soir). Si ce moment tombe avant le prochain réveil, on avance ce réveil au lieu
-  d'en ajouter un.
+- **À chaque fois,** il se synchronise avec la prise (`EXE-08`) et tient le journal.
+- **Au premier réveil après la fin de la dernière plage** (`AFF-11`), il envoie aussi la journée du lendemain, voir
+  [l'algorithme](#envoi-du-lendemain-dès-le-soir). Aucun réveil n'est ajouté pour cela.
+- **À minuit,** il faut un réveil à l'heure juste seulement si la prise contient encore la journée qui finit. On avance pour cela le
+  réveil suivant, au lieu d'en ajouter un.
 
 **À améliorer :** il faut appuyer 2 secondes sur la molette pour rallumer le contrôleur
 ([constat](hardware.md#appui-long-pour-allumer-le-contrôleur)). L'appui sera peut-être plus court si
@@ -131,48 +132,131 @@ sait plus quel jour la prise exécute.
 Le contrôleur envoie la journée du lendemain au moment fixé par `AFF-11`, le plus souvent avant minuit. Si
 l'envoi échoue, l'utilisateur a des chances de le voir avant de se coucher.
 
-**Conséquence :** si une plage finit à 24:00 et qu'une autre commence à 0:00 le lendemain,
-l'envoi se fait avant minuit et supprime l'extinction de 24:00 (`PLG-03`).
+L'algorithme a deux étapes. Ce sont des fonctions pures : elles ne dépendent que des plages, de la date et de l'heure. Elles
+servent aussi à comparer la prise à ce qui est attendu (`EXE-06`).
 
-**Écarté :** l'envoi toujours à minuit. Un échec ne se verrait que le matin, une fois la pièce froide.
+**Écarté :**
 
-**À analyser :** ce principe n'est pas encore un algorithme. Cas limites déjà identifiés :
+- **L'envoi toujours à minuit.** Un échec ne se verrait que le matin, une fois la pièce froide.
+- **Des tâches datées du lendemain.** Contrôleur en panne, la journée ne se répète pas (`EXE-03`).
+- **Un envoi en deux fois,** le soir pour ce qui tombe avant l'heure actuelle, à minuit pour le reste. La prise contient alors un
+  mélange de deux jours, que l'écran ne montre pas.
 
-- **Exécution un jour trop tôt.** Plage de 8:00 à 9:00 aujourd'hui, de 14:00 à 15:00 demain.
-  Envoyée à 9:30, la programmation du lendemain allume la prise dès aujourd'hui à 14:00. Des tâches
-  [datées](hardware.md#tâches-exécutées-sans-serveur-de-temps) l'évitent, mais elles ne se répètent pas
-  si le contrôleur tombe en panne (`EXE-03`).
-- **Ajout pour aujourd'hui après l'envoi.** La programmation du lendemain est partie à 9:30. À
-  10:00, l'utilisateur demande un allumage à 12:00 aujourd'hui. Il faut déprogrammer le
-  lendemain, puis le renvoyer plus tard.
-- **Dernière plage qui finit à 24:00.** Si une plage commence à 0:00, l'envoi doit se faire avant minuit, donc
-  avant la fin de la plage, alors que le principe attend minuit.
-- **Jour sans plage.** L'écran montre demain dès minuit. Envoyée à ce moment, la programmation du lendemain s'exécuterait
-  dès aujourd'hui.
-- **Changement pendant une plage en cours.** La prise doit suivre tout de suite (`SAI-11`), voir
-  [ci-dessous](#changement-qui-touche-lheure-actuelle).
+#### 1. Choisir la journée à envoyer
 
-### Changement qui touche l'heure actuelle
+Avec l'union des plages actives aujourd'hui :
 
-Pour `SAI-11`, on ne raisonne pas plage par plage. Le contrôleur compare l'union des plages actives aujourd'hui, à l'heure
-actuelle, avant et après le changement. Il ne commande la sortie que si l'état prévu diffère. Envoyer des tâches ne change
-pas la sortie ([constat](hardware.md#tâches-exécutées-sans-serveur-de-temps)) : il faut donc une commande.
+| Aujourd'hui | Journée à envoyer |
+|---|---|
+| Aucune plage active | Demain |
+| La dernière plage n'est pas finie | Aujourd'hui |
+| La dernière plage est finie | Demain |
 
-**Ordre d'envoi proposé,** à confirmer dans [#22](https://github.com/psol/chaudavant/issues/22) :
+Le contrôleur refait ce calcul à chaque réveil et à chaque changement de l'utilisateur. Il envoie si la journée ou ses tâches ont
+changé. L'envoi part donc au premier réveil qui suit la fin de la dernière plage, ou à minuit si aucun réveil ne tombe avant. Après un
+ajout pour aujourd'hui, la prise peut revenir de demain à aujourd'hui.
 
-1. ajouter les nouvelles extinctions ;
-2. effacer les anciens allumages ;
-3. ajouter les nouveaux allumages ;
-4. effacer les anciennes extinctions ;
-5. comparer à l'heure actuelle, commander la sortie si besoin, puis relire.
+#### 2. En déduire les tâches
 
-Si la liaison coupe en route, il reste toujours une extinction après un allumage. Avec cinq plages au plus, l'ancienne et la
-nouvelle programmation tiennent ensemble dans les 20 tâches. Dans un modèle de la prise, avec 20 000 changements coupés
-après chaque commande, elle n'est jamais restée sans extinction prévue. La prise permet bien d'ajouter et d'effacer une
-seule tâche ([constat](hardware.md#tâches-exécutées-sans-serveur-de-temps)).
+Chaque intervalle de l'union donne deux tâches, un allumage et une extinction :
 
-**Écarté :** tout effacer, puis renvoyer, comme le firmware d'essai. Dans le même modèle, un quart des coupures laisse la
-prise sans extinction prévue, donc peut-être allumée sans fin.
+- **Tous les jours du mois, sauf la veille de la journée envoyée.** La journée ne s'exécute donc pas un jour trop tôt, et elle se répète
+  si le contrôleur tombe en panne.
+- **L'allumage porte la durée de l'intervalle** (`toggle_after`). La prise s'éteint même si l'extinction est manquée.
+- **Si la journée finit à 24:00 et que la suivante commence à 0:00,** le dernier intervalle continue jusqu'à la fin du premier du
+  lendemain. Rien ne s'éteint à minuit (`PLG-03`), et l'envoi peut attendre minuit.
+- **Une extinction à 24:00 ou après** tombe un autre jour. Elle exclut donc tous les jours, du jour envoyé à la veille de l'extinction :
+  le jour envoyé si elle tombe le lendemain, deux jours si elle tombe à la fin du lendemain. On l'omet si la
+  journée est elle-même allumée à cette heure : en se répétant, elle se couperait. La durée suffit alors.
+- **Les années commencent après celle de l'horloge interne de la prise,** soit 2026 pour le firmware 1.8.99. Après une coupure de courant, la
+  prise se croit en décembre 2025
+  ([constat](hardware.md#reprise-après-une-coupure-de-courant)) : aucune tâche ne s'exécute avant sa remise à l'heure (`EXE-07`).
+
+La prise refuse « 1-12,14-31 » ([constat](hardware.md#jours-et-années-dune-tâche)). Les jours s'écrivent donc un par un :
+`0 0 14 1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 * * 2026-2199`.
+
+#### Exemples
+
+Le mercredi est le 13, le jeudi le 14. Ces exemples servent de tests sur l'hôte.
+
+| Cas | Mercredi | Jeudi | Moment | Journée | Tâches |
+|---|---|---|---|---|---|
+| Aujourd'hui | 9:00–10:00, 9:30–11:00, 18:00–19:00 | Aucune plage | 8:00 | Mercredi | 9:00 allumer 2 h, 11:00 éteindre, 18:00 allumer 1 h, 19:00 éteindre, sauf le 12 |
+| Lendemain | 8:00–9:00 | 14:00–15:00 | 8:59 | Mercredi | 8:00 allumer 1 h, 9:00 éteindre, sauf le 12 |
+| Lendemain | 8:00–9:00 | 14:00–15:00 | 9:00 | Jeudi | 14:00 allumer 1 h, 15:00 éteindre, sauf le 13 |
+| Ajout après l'envoi | 8:00–9:00 et 12:00–13:00, ajoutée à 10:00 | 14:00–15:00 | 10:00 | Mercredi | 8:00 allumer 1 h, 9:00 éteindre, 12:00 allumer 1 h, 13:00 éteindre, sauf le 12. Jeudi repart au premier réveil après 13:00 |
+| Jour sans plage | Aucune plage | 14:00–15:00 | 0:00 | Jeudi | 14:00 allumer 1 h, 15:00 éteindre, sauf le 13 |
+| Deux jours sans plage | Aucune plage | Aucune plage | 0:00 | Jeudi | Aucune |
+| Fin à 24:00, sans suite | 22:00–24:00 | 8:00–9:00 | 12:00 | Mercredi | 22:00 allumer 2 h, sauf le 12. 0:00 éteindre, sauf le 13 |
+| Fin à 24:00, avec suite | 22:00–24:00 | 0:00–1:00 | 12:00 | Mercredi | 22:00 allumer 3 h, sauf le 12. 1:00 éteindre, sauf le 13 |
+| Lendemain entier | 22:00–24:00 | 0:00–24:00, puis vendredi sans plage | 12:00 | Mercredi | 22:00 allumer 26 h, sauf le 12. 0:00 éteindre, sauf le 13 et le 14 |
+| Fin à 24:00, avec suite, à minuit | 22:00–24:00 | 0:00–1:00 | Jeudi, 0:00 | Jeudi | 0:00 allumer 1 h, 1:00 éteindre, sauf le 13. La prise est déjà allumée : rien d'autre |
+| Extinction omise | 0:00–1:00 et 22:00–24:00 | Aucune plage | 12:00 | Mercredi | 0:00 allumer 1 h, 1:00 éteindre, 22:00 allumer 2 h, sauf le 12 |
+
+#### Limites acceptées
+
+- **Un jour sauté, si la panne du contrôleur dure un mois.** La prise ne connaît que le numéro du jour. Une journée envoyée le 13
+  pour le 14 se répète jusqu'au 12 du mois suivant, saute le 13, puis reprend. Contrôleur en marche, l'envoi quotidien remplace les
+  tâches bien avant.
+- **Une coupure de courant pendant une panne du contrôleur.** La prise reste éteinte. C'est préférable à des
+  allumages à une heure fausse. Ceux-ci reviennent après 22 jours, quand son horloge interne atteint 2026.
+- **Un envoi à minuit.** Il a lieu si aucun réveil ne tombe entre la fin de la dernière plage et minuit. La prise suit alors la nouvelle
+  journée avec quelques secondes de retard. Avec 22:00–23:45, puis 0:00–1:00, c'est le contrôleur qui allume. Si cet envoi échoue,
+  l'allumage de 0:00 est manqué ou, si l'ancienne journée commençait à 0:00, elle se répète jusqu'à l'envoi suivant.
+
+### Déroulement d'un envoi
+
+1. Noter en flash qu'un envoi commence, et pour quelle journée. Une coupure du contrôleur ou de la liaison se reconnaît ainsi.
+2. Régler l'heure de la prise, selon [ces cas](#heure-fournie-par-un-serveur-de-temps).
+3. Ajouter les nouvelles extinctions.
+4. Effacer les anciens allumages.
+5. Ajouter les nouveaux allumages.
+6. Effacer les anciennes extinctions.
+7. Mettre la sortie dans [l'état prévu](#état-de-la-sortie).
+8. Relire l'heure, les tâches, leur compteur et la sortie. Si tout est conforme, enregistrer le compteur et noter que l'envoi est fini.
+9. Redessiner l'écran (`AFF-03`).
+
+Avant l'étape 1, l'écran indique que la programmation s'enregistre (`AFF-12`). Une tâche identique dans l'ancienne et la nouvelle programmation reste en place. Un changement pour un jour que la prise ne contient
+pas ne demande que l'étape 8 (`AFF-12`).
+
+**Si la liaison coupe,** tout reprend au début au réveil suivant. Entre-temps, une extinction ou une durée suit toujours un
+allumage. Avec cinq plages au plus, l'ancienne et la nouvelle programmation tiennent ensemble dans les 20 tâches.
+
+**Si une coupure arrive entre les étapes 8 et 9,** l'écran indique encore un enregistrement en cours, jusqu'au réveil suivant.
+
+**Écarté :** tout effacer, puis renvoyer, comme le firmware d'essai. Dans un modèle de la prise, avec 20 000 changements coupés après
+chaque commande, un quart des coupures laissait la prise sans extinction prévue. Avec l'ordre ci-dessus, aucune.
+
+### État de la sortie
+
+Envoyer des tâches ne change pas la sortie ([constat](hardware.md#tâches-exécutées-sans-serveur-de-temps)) : il faut une commande.
+L'état prévu est celui de l'union d'aujourd'hui, à l'heure où la prise reçoit l'envoi, même si elle contient déjà demain. Le premier cas
+qui convient s'applique :
+
+| Situation | Action |
+|---|---|
+| Le changement de l'utilisateur modifie l'état prévu (`SAI-11`) | Mettre dans le nouvel état |
+| Sortie conforme, éteinte | Rien |
+| Sortie conforme, allumée | Lire la durée en cours. Si elle ne mène pas à la fin de l'intervalle, la renvoyer |
+| Sortie contraire, après un geste (`AFF-15`) | Rien |
+| Sortie contraire, cause connue | Mettre dans l'état prévu |
+| Sortie contraire, sans cause connue (`EXE-06`) | À l'envoi de la journée suivante ou à la demande de l'utilisateur, mettre dans l'état prévu. Sinon, signaler |
+
+Un allumage porte toujours la durée qui reste jusqu'à la fin de l'intervalle.
+
+**Exemples,** avec une plage active aujourd'hui, à 13:00 :
+
+| Avant | Après | Commande |
+|---|---|---|
+| 11:00–12:00 | 11:00–14:00 | Allumer 1 h |
+| 10:00–15:00 | 14:00–15:00 | Éteindre. La tâche de 14:00 rallume |
+| 12:00–14:00 | 12:00–15:00 | Allumer 2 h : la prise reste allumée, et sa durée change |
+| 12:00–14:00, éteinte au bouton à 12:30 | 12:00–15:00 | Aucune |
+| 12:00–14:00, éteinte par une coupure de courant à 12:30 | Inchangé | Allumer 1 h |
+
+**La durée en cours peut être fausse sans aucun changement de plage.** Mercredi : 0:00–1:45 et 8:05–24:00. Jeudi : 0:00–24:00. À minuit, juste
+avant l'envoi de jeudi, la prise répète l'allumage de mercredi à 0:00, avec 1 h 45. Le contrôleur lit cette durée et la remplace par
+24 h. Sinon, la prise s'éteindrait à 1:45.
 
 ### Allumage manuel d'une heure
 
@@ -190,6 +274,20 @@ Tout nouvel ordre annule la durée, qu'il vienne d'une tâche, du Bluetooth ou d
 
 Le contrôleur se connecte au WiFi pour lire l'heure sur un serveur NTP, puis règle la prise.
 Le réseau et son mot de passe se saisissent par la console USB.
+
+Il tranche aussi un conflit d'heure entre le contrôleur et la prise (`HOR-01`). L'heure du contrôleur est dite vérifiée si elle a été
+lue sur ce serveur depuis moins de 24 heures, comme dans `AFF-04`. Avant de régler la prise, le contrôleur applique ces cas dans
+l'ordre :
+
+| Prise | Heure du contrôleur | Action |
+|---|---|---|
+| Heure inconnue | Vérifiée ou non | Régler la prise |
+| Écart de plus de 60 secondes | Vérifiée ou non | Relire le serveur, puis corriger l'horloge qui se trompe. Sans réponse, ne rien régler |
+| 60 secondes d'écart ou moins | Vérifiée | Régler la prise à l'envoi quotidien : sa [dérive](hardware.md#dérive-de-lhorloge-de-la-prise) ne s'accumule pas |
+| 60 secondes d'écart ou moins | Non vérifiée | Ne rien régler |
+
+**Exemple :** le contrôleur lit 9:30:00, et la prise 9:34:00. Le serveur répond 9:34:01. Le contrôleur corrige sa propre horloge, et ne
+touche pas à la prise.
 
 Ce serveur ne donne pas le fuseau horaire. En v1, c'est une constante du firmware. Ensuite, il se choisit depuis le navigateur
 (`HOR-03`), voir [ci-dessous](#saisie-des-textes-et-mise-en-service).
@@ -294,6 +392,7 @@ Le contrôleur n'a pas de clavier. Tout ce qui demande de la saisie ou qui sert 
 | Renommer ou retirer une plage (`PLG-06`) | La plage, son nouveau nom | La liste des plages | Oui | Oui |
 | Mettre en service ou remplacer une prise (`SRV-01`, `SRV-02`, `SRV-04`) | Lancer, choisir la prise s'il y en a plusieurs à portée | L'étape en cours, puis réussite ou échec | Oui | Oui |
 | Activer ou couper le WiFi de la prise (`SRV-04`) | Activer, couper | Actif ou coupé | Oui | Oui |
+| Lire les incidents (`JRN-02`) | Rien | La liste des incidents gardés | Oui | Oui |
 | Calibrer le toucher, [#28](https://github.com/psol/chaudavant/issues/28) | Lancer. On touche ensuite les croix sur l'écran | Résultat accepté ou refusé | Non : avec le firmware d'essai, comme aujourd'hui | Oui |
 
 **Reste à l'écran :** choisir les plages d'un jour, régler leurs heures, annuler, commander la prise. C'est l'usage quotidien, qui ne
@@ -314,6 +413,24 @@ décalé, tant qu'on peut toucher « QR code ». Sinon, la console doit aussi po
   souvent difficile à rendre fiable avec tous les éditeurs.
 - Un clavier à l'écran. La difficulté est de couvrir tous les caractères d'un mot de passe.
 
+### Journal et incidents
+
+**Sur la carte microSD** (`JRN-01`) : un dossier par année, un dossier par mois, un fichier CSV par jour. Quand la place manque, le contrôleur
+efface le mois le plus ancien. Avec 48 réveils par jour, on estime le journal à moins de 10 Mo par an : une carte de 16 Go ne se remplit
+pas, sauf si elle contient autre chose.
+
+**Dans la mémoire du contrôleur** (`JRN-02`) : les incidents, relus par la console USB en v1, puis par le navigateur.
+
+**Ne pas écrire nous-mêmes ce qui existe.** ESP-IDF n'a pas de journal tournant sur carte. À évaluer dans
+[#17](https://github.com/psol/chaudavant/issues/17), d'après leur documentation, sans essai :
+
+| Composant | Intérêt | Réserve |
+|---|---|---|
+| [idfxx_persistent_log](https://components.espressif.com/components/cleishm/idfxx_persistent_log) | Pour les incidents : garde les dernières lignes et les erreurs en flash, remplace les plus anciennes, résiste à une coupure | Première version, de décembre 2026. En C++, avec sa propre partition plutôt que NVS |
+| [log_router](https://components.espressif.com/components/espressif/log_router), d'Espressif | Copie les messages d'ESP-IDF dans un fichier, sur la carte | Aucune rotation trouvée dans sa documentation |
+
+Si un composant convient avec un autre découpage que celui par mois, on prend le sien.
+
 ### Conservation de l'état
 
 Contrôleur éteint, la mémoire de l'ESP32 est perdue, y compris sa mémoire RTC. Les plages et les
@@ -326,32 +443,38 @@ faudrait passer par la mémoire RTC, qui est conservée
 
 ### Contrôle de la prise
 
-À chaque réveil périodique (`EXE-04`), le contrôleur relit l'heure et la programmation de la
-prise. En cas d'écart, il affiche une erreur (`AFF-04`). Il ne corrige rien de lui-même : un
-contrôleur bogué pourrait perturber la prise. La dérive normale de l'horloge (`HOR-01`),
-[environ 3 secondes par jour](hardware.md#dérive-de-lhorloge-de-la-prise), se corrige à l'envoi quotidien
-de la programmation.
+À chaque synchronisation (`EXE-08`), quel que soit le réveil, le contrôleur relit l'heure, les tâches, la sortie et l'origine du
+dernier ordre. Il relit aussi le
+[compteur](hardware.md#compteur-de-modifications-de-la-programmation) `rev` de la prise, qui augmente à chaque ajout, modification ou
+effacement d'une tâche.
 
-**À analyser :** après une coupure de courant, la prise garde ses tâches, mais perd l'heure et reste
-éteinte ([constat](hardware.md#reprise-après-une-coupure-de-courant)). Il reste à définir comment
-l'utilisateur la remet en route une fois l'erreur affichée.
+En cas d'écart (`EXE-06`), il cherche une cause, dans cet ordre. Plusieurs lignes peuvent s'appliquer, par exemple une coupure de
+courant pendant que le contrôleur était déchargé :
 
-**Risque à traiter dans [#22](https://github.com/psol/chaudavant/issues/22) :** sans heure, la prise suit une horloge interne fausse,
-qui repart vers 8:06. Elle peut donc allumer un chauffage au mauvais moment, jusqu'à sa remise à l'heure. Deux pistes :
+| Ce qu'il lit | Cause | Ce qu'il fait |
+|---|---|---|
+| Il a noté un envoi commencé et pas fini | Envoi interrompu | Il recommence l'envoi |
+| Les tâches du dernier envoi confirmé, alors que la journée a changé | Envoi en retard : contrôleur déchargé, ou prise hors de portée | Il envoie la bonne journée, puis règle la sortie |
+| Heure inconnue | Coupure de courant : l'heure est perdue, les tâches sont conservées | Il règle l'heure, puis la sortie (`EXE-07`) |
+| Heure à plus de 60 secondes de la sienne | Conflit d'heure | Il interroge le [serveur de temps](#heure-fournie-par-un-serveur-de-temps) (`HOR-01`) |
+| Heure juste, sortie contraire, le jour du passage à l'heure d'été | Plages manquées | Il règle l'heure, puis la sortie |
+| Sortie contraire, origine `button` ou commande manuelle | Geste de l'utilisateur | Il le propose à l'écran (`AFF-15`) |
+| Tâches inconnues, compteur changé | Prise modifiée ou remise à zéro par quelqu'un d'autre | Il signale un problème |
+| Tâches inconnues, compteur inchangé | Erreur du contrôleur sur ce qu'il attend | Il signale un problème |
+| Autre sortie contraire | Inconnue | Il signale un problème |
 
-- **Remettre l'heure dès que la prise répond,** sans question, ce que suppose déjà l'écran. Il reste un risque pour les plages qui
-  commencent peu après 8:06, le temps du [réveil périodique](requirements.md#exe-04-réveil-périodique).
-- **Dater les tâches,** jour et mois : elles ne s'exécutent pas tant que l'heure est inconnue. Mais la journée ne se répète plus si le
-  contrôleur est éteint (`EXE-03`).
+- **Le dernier envoi confirmé.** Le contrôleur en garde les tâches et le compteur en flash. Il reconnaît ainsi une programmation en
+  retard, même après des semaines d'arrêt.
+- **Un geste avant une coupure de courant.** Le redémarrage remplace l'[origine](hardware.md#origine-du-dernier-ordre) `button` par
+  `init`. Le contrôleur garde donc en mémoire l'extinction manuelle qu'il a vue, jusqu'au prochain allumage prévu.
+- **Le journal** (`JRN-01`) note toutes ces valeurs et la ligne du tableau qui s'applique. Le compteur dit de quel côté chercher.
+- **Si la relecture d'un envoi complet n'est pas conforme,** il recommence au réveil suivant. Au second échec, il signale un problème.
+- **À l'envoi suivant,** les tâches sont remplacées de toute façon. Un écart qui ne se reproduit pas dure donc un jour au plus.
 
-**Hypothèse retenue pour dessiner l'écran :** quand le contrôleur retrouve la prise, seul ou après « Réessayer », il fait
-tout ce qu'il faut sans poser de question : heure, programmation et état. Il ne défait pas de lui-même un appui sur le
-bouton de la prise (`AFF-15`). Cela contredit la règle ci-dessus, à revoir dans
-[#22](https://github.com/psol/chaudavant/issues/22). S'il fallait poser une question, un écran serait à ajouter.
+**Écarté :** corriger seul tous les écarts. Une erreur dans la logique du contrôleur resterait cachée.
 
-**Évolution possible,** après des tests de fiabilité de l'intégration entre le contrôleur et la
-prise :
+**Écarté :** éteindre d'office une prise allumée sans raison connue. On a peut-être besoin du chauffage. L'écran le signale, et
+l'utilisateur décide.
 
-- En cas d'écart, le contrôleur reprogramme, relit, et n'alerte qu'en cas d'échec.
-- Après une coupure de courant, la prise reste éteinte. Le contrôleur remet l'heure, puis
-  rallume si la plage est encore en cours.
+**Écarté :** garder aussi les programmations des deux dernières semaines. Une prise ne revient à une programmation plus ancienne que dans
+des cas très rares, et « Réessayer » suffit alors.

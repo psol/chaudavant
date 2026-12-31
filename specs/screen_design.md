@@ -161,12 +161,13 @@ information que le reste de l'écran ne montre pas.
 | Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
 | Une heure est en cours de réglage | Rien : le cadran cache une moitié de l'anneau et [dit déjà tout](#le-cadran-de-réglage) |
-| Prise inaccessible, ou qui ne contient pas ce qui est attendu (`AFF-04`) | Le chat « Problème », seul. [La cause](#un-problème) est dans le bandeau |
-| Un changement n'est pas encore dans la prise (`AFF-12`) | La prise avec trois points, et « Modifié » ou « Enregistrement… » |
+| Prise inaccessible (`AFF-04`) | Le chat « Problème », seul. [La cause](#un-problème) est dans le bandeau |
+| Un changement ou une correction n'est pas encore dans la prise (`AFF-12`) | La prise avec trois points, et « Modifié » ou « Enregistrement… » |
 | La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Enregistré » ou « La prise répond » |
 | Contrôleur réveillé, heure non vérifiée depuis 24 heures | L'heure, avec « non vérifiée » dessous |
 | Contrôleur réveillé | L'heure |
 | Contrôleur au repos, batterie faible (`AFF-04`) | Le chat « Problème », avec la cause dessous |
+| Contrôleur au repos, état de la prise inexpliqué (`AFF-04`) | Le chat « Problème », avec la cause dessous |
 | Contrôleur au repos, heure non vérifiée depuis 24 heures | Le chat « Problème », avec la cause dessous |
 | Contrôleur au repos, prise allumée ou non | Logo principal |
 
@@ -194,7 +195,7 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
 | Moment | Signe | Texte |
 |---|---|---|
 | Dès le changement, pendant la temporisation | Trois points | « Modifié » |
-| Pendant l'envoi | Trois points | « Enregistrement… » |
+| Pendant l'envoi, demandé par l'utilisateur ou non | Trois points | « Enregistrement… » |
 | Après relecture | Coche | « Enregistré » |
 | Changement pour un jour que la prise ne contient pas encore | Aucun pendant la temporisation et la relecture, puis la coche | L'heure, puis « La prise répond » |
 | Après « Allumer 1 h », « Éteindre » ou « Rallumer » (`EXE-05`, `AFF-15`), ou un changement qui allume ou éteint la prise (`SAI-11`) | Coche | « Prise éteinte » ou « Prise allumée » |
@@ -211,6 +212,8 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
   même de 4:00 à 8:00. « Enregistrement… » est plus long et n'en laisse que 13, pendant quelques secondes.
 - La coche reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
   suite.
+- Si le contrôleur s'est réveillé seul et corrige la prise, « Enregistrement… » s'affiche pendant l'envoi. Il n'y a ensuite pas de
+  coche : l'écran au repos revient tout de suite, pour économiser la batterie.
 - On peut la manquer sans conséquence : si l'envoi échoue, un problème s'affiche et reste.
 
 ### Un problème
@@ -225,8 +228,9 @@ quand rien ne peut être programmé, l'heure reste quand on peut continuer.
 | Prise inaccessible | Le chat | « Prise inaccessible depuis 20:30 », « Réessayer » | Le chat, et le bandeau sans bouton |
 | Heure non vérifiée depuis 24 heures | L'heure, et « non vérifiée » | « Heure non vérifiée depuis hier », « Réessayer » | Le chat, et « Heure non vérifiée », « depuis hier » dessous |
 | Batterie faible | L'heure | « Batterie faible, à recharger », sans bouton | Le chat, et « Batterie faible », « à recharger » dessous |
+| État inexpliqué | L'heure | « Prise déréglée », « Réessayer » | Le chat, et « Prise déréglée » dessous |
 
-- S'il y a plusieurs problèmes, l'ordre est la prise, la batterie, puis l'heure. La prise inaccessible et la batterie faible
+- S'il y a plusieurs problèmes, l'ordre est la prise inaccessible, la batterie, l'état inexpliqué, puis l'heure. La prise inaccessible et la batterie faible
   s'affichent ensemble : l'une dans le bandeau, l'autre sous le chat. L'une peut durer et cacher l'autre jusqu'à l'arrêt du
   contrôleur.
 - Quand le bandeau de la batterie est fermé, la petite batterie presque vide reste en haut à droite.
@@ -324,13 +328,14 @@ Il montre les alertes d'`AFF-14`, sur le modèle du
 
 ### Un problème à signaler
 
-Trois situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur. Quand l'alerte s'affiche, se ferme ou
+Quatre situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur. Quand l'alerte s'affiche, se ferme ou
 revient est dans `AFF-04` et `AFF-14`.
 
 | Situation (`AFF-04`) | Texte | Bouton |
 |---|---|---|
 | Prise inaccessible | « Prise inaccessible depuis 20:30 » | « Réessayer », absent en veille |
 | Batterie faible | « Batterie faible, à recharger » | Aucun |
+| État inexpliqué | « Prise déréglée » | « Réessayer » |
 | Heure non vérifiée | « Heure non vérifiée depuis hier » | « Réessayer » |
 
 - Il n'y a pas de délai : le bandeau attend un geste, la fin du problème ou la veille.
@@ -338,7 +343,7 @@ revient est dans `AFF-04` et `AFF-14`.
   discrètement que le reste de l'écran réagit toujours.
 - Après « Réessayer », « Essai en cours… » remplace le texte et le bouton. S'il réussit, le bandeau se ferme, et la
   [confirmation](#la-confirmation) s'affiche s'il s'agit de la prise. S'il échoue, le premier message revient.
-- S'il y a plusieurs situations : la prise inaccessible, puis la batterie faible, puis l'heure non vérifiée. « Non vérifiée »
+- S'il y a plusieurs situations : la prise inaccessible, la batterie faible, l'état inexpliqué, puis l'heure non vérifiée. « Non vérifiée »
   se lit de toute façon au centre.
 - **Prise inaccessible, l'écran est bloqué,** sauf ce qui permet de se connecter à une prise (`AFF-04`) : « Réessayer », la molette
   pour ouvrir la feuille et, après la v1, « QR code » pour en mettre une autre en service. Les plages ne réagissent plus,
@@ -459,8 +464,8 @@ Son comportement :
 ## L'envoi à la prise
 
 **Suggestion, non validée, à retravailler.** Le firmware d'essai simule l'envoi, sans contacter la
-prise. L'analyse est prévue dans [#22](https://github.com/psol/chaudavant/issues/22), et la temporisation
-(`SAI-03`) dans [#19](https://github.com/psol/chaudavant/issues/19).
+prise. L'algorithme d'envoi est dans [design.md](design.md#envoi-du-lendemain-dès-le-soir). La temporisation (`SAI-03`) est prévue
+dans [#19](https://github.com/psol/chaudavant/issues/19).
 
 - Tout nouveau choix pendant l'attente la fait repartir du début, une annulation aussi.
 - Rien ne part pendant qu'un cadran est ouvert.
@@ -576,8 +581,7 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 - **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
 - **Le début d'un envoi.** « Enregistrement… » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
   [#27](https://github.com/psol/chaudavant/issues/27).
-- **Une prise qui répond mais ne contient pas ce qui est attendu,** si le contrôleur n'arrive pas à la corriger. Le texte
-  du bandeau dépend de [#22](https://github.com/psol/chaudavant/issues/22).
+- **« Prise déréglée ».** Le texte de l'état inexpliqué n'a pas encore été essayé sur l'écran.
 - **L'heure jamais lue depuis le démarrage** (`AFF-04`). Sans elle, on ne sait pas quel jour est demain : le message
   « Heure non vérifiée » ne convient pas.
 - **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
