@@ -5,11 +5,98 @@
 #   cmake -S test/host -B build-host
 #   cmake --build build-host
 #   ctest --test-dir build-host --output-on-failure
+#
+# Un seul test : build-host/test_slots
+# Remplacer les images de référence : cmake --build build-host --target update_references
+#
+# La méthode est dans specs/testing.md, le mode d'emploi des outils dans test/host/README.md.
 cmake_minimum_required(VERSION 3.16)
 project(chaudavant_host_tests C)
 
 enable_testing()
 
-add_executable(test_slots test_slots.c)
-target_compile_options(test_slots PRIVATE -Wall -Wextra -Werror)
-add_test(NAME test_slots COMMAND test_slots)
+get_filename_component(root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+# -ffp-contract=off : sinon, quelques pixels des courbes changent d'un ordinateur à l'autre.
+add_compile_options(-ffp-contract=off -fno-omit-frame-pointer)
+
+# Débordements et calculs indéfinis font échouer le test.
+option(SANITIZE "Détecter les débordements et les calculs indéfinis" ON)
+if(SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+# Code tiers, compilé sans nos avertissements.
+add_library(third_party STATIC support/unity_output.c third_party/unity/unity.c third_party/cjson/cJSON.c third_party/lodepng/lodepng.c)
+target_include_directories(third_party SYSTEM PUBLIC third_party/unity third_party/cjson third_party/lodepng)
+target_compile_definitions(third_party PUBLIC UNITY_SUPPORT_64
+    UNITY_OUTPUT_CHAR=unity_output_char "UNITY_OUTPUT_CHAR_HEADER_DECLARATION=unity_output_char(int c)")
+
+# Outils des tests.
+add_library(host_tools STATIC
+    support/sim_clock.c
+    support/sim_plug.c
+    support/sim_screen.c
+    support/random_runs.c
+    support/reference.c
+    support/scenario.c)
+target_include_directories(host_tools PUBLIC support)
+target_compile_options(host_tools PRIVATE -Wall -Wextra -Werror)
+target_compile_definitions(host_tools PRIVATE
+    REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/references"
+    DIFFERENCE_DIR="${CMAKE_CURRENT_BINARY_DIR}/differences")
+target_link_libraries(host_tools PUBLIC third_party m)
+
+# add_host_test(<nom> SOURCES <fichiers> [INCLUDES <dossiers>] [OPTIONS <options de compilation>])
+#
+# Crée un exécutable avec le test, le code du produit qu'il vérifie et les outils, et l'ajoute à ctest.
+function(add_host_test name)
+    cmake_parse_arguments(ARG "" "" "SOURCES;INCLUDES;OPTIONS" ${ARGN})
+    add_executable(${name} ${ARG_SOURCES})
+    target_include_directories(${name} PRIVATE ${ARG_INCLUDES})
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Werror ${ARG_OPTIONS})
+    target_link_libraries(${name} PRIVATE host_tools)
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+# Tests du produit -----------------------------------------------------------------------------
+
+add_host_test(test_slots SOURCES test_slots.c)
+
+# Exemples et tests des outils --------------------------------------------------------------------
+
+add_host_test(test_tools SOURCES examples/test_tools.c)
+target_compile_definitions(test_tools PRIVATE
+    REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/references"
+    WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/self_test")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/self_test")
+add_host_test(test_sim_plug SOURCES examples/test_sim_plug.c)
+
+# Les essais de la vraie prise, sur la prise simulée. -Wno-unused-parameter : ESP-IDF ne donne pas cet avertissement.
+set(plug_schedule ${root}/trials/plug_schedule/main)
+add_host_test(test_plug_trials
+    SOURCES examples/test_plug_trials.c ${plug_schedule}/trial.c
+    INCLUDES examples/fake_esp ${plug_schedule} ${root}/trials/plug_ble/components/plug_link/include
+    OPTIONS -Wno-unused-parameter)
+
+# Un firmware entier, sans matériel.
+set(screen_layouts ${root}/trials/screen_layouts)
+set(gestures ${root}/trials/time_controls/main)
+add_host_test(test_screen_layouts
+    SOURCES examples/test_screen_layouts.c
+        ${screen_layouts}/main/main.c ${screen_layouts}/main/view.c ${screen_layouts}/main/plan.c
+        ${screen_layouts}/main/paint.c ${screen_layouts}/main/cat.c ${gestures}/gesture.c
+        ${screen_layouts}/third_party/inter/font_inter.c ${screen_layouts}/third_party/dm_sans/font_dm_sans.c
+    INCLUDES examples/fake_esp ${screen_layouts}/main ${gestures} ${root}/trials/screen_speed/main
+    OPTIONS -Wno-unused-parameter -Wno-sign-compare)
+
+# Remplace les images de référence par celles que les tests dessinent. À relire avant de commiter.
+add_custom_target(update_references
+    COMMAND ${CMAKE_COMMAND} -E env UPDATE_REFERENCES=1 ${CMAKE_CTEST_COMMAND} --output-on-failure
+    COMMENT "Remplacement des images de référence"
+    USES_TERMINAL VERBATIM)

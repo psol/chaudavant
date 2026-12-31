@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-#include <stdbool.h>
-#include <stdio.h>
+#include "unity.h"
+
+void setUp(void) {}
+void tearDown(void) {}
 
 // Test provisoire : il ne vérifie pas le besoin, il sert seulement à valider le workflow
 // GitHub. Le ticket #14 le remplace par de vrais tests.
-static bool test_PLG_01_placeholder(void)
+static void test_PLG_01_placeholder(void)
 {
-    return true;
+    TEST_PASS();
 }
 
 int main(void)
 {
-    bool passed = test_PLG_01_placeholder();
-    printf("test_PLG_01_placeholder : %s\n", passed ? "réussi" : "échec");
-    return passed ? 0 : 1;
+    UNITY_BEGIN();
+    RUN_TEST(test_PLG_01_placeholder);
+    return UNITY_END();
 }

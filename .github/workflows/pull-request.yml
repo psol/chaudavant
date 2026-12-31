@@ -36,3 +36,12 @@ jobs:
           cmake -S test/host -B build-host
           cmake --build build-host
           ctest --test-dir build-host --output-on-failure --no-tests=error
+
+      # L'ancienne image, la nouvelle et leur différence, à télécharger depuis la page de l'exécution.
+      - name: Écrans qui ont changé
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: differences
+          path: build-host/differences/
+          if-no-files-found: ignore

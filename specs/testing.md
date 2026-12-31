@@ -54,6 +54,10 @@ parce que la logique et le dessin [ne dépendent pas du matériel](development.m
 [retimer](https://github.com/psol/retimer/blob/master/docs/DEVELOPMENT.md#1-tests-techniques), qui a 28 écrans de référence et
 plus de 300 tests sur l'hôte.
 
+Les outils sont dans `test/host/`, avec [leur mode d'emploi](../test/host/README.md). Le framework de test est
+[Unity](https://github.com/ThrowTheSwitch/Unity), comme dans retimer. Un débordement de mémoire ou un calcul indéfini fait aussi
+échouer le test.
+
 **Essai :** le firmware `trials/screen_layouts`, non modifié, tourne ainsi. Un parcours de huit écrans, avec plus de deux minutes
 de temps simulé, prend moins d'une seconde.
 
@@ -83,7 +87,8 @@ vérifie ainsi que la zone à toucher est bien là où elle est dessinée.
   gêne un geste qui réussissait (`SAI-10`). Le code qui interprète les gestes ne dépend déjà ni de l'écran ni de l'horloge.
 - **La lenteur de l'écran :** l'écran simulé met un temps réglable à dessiner. On vérifie qu'aucun appui n'est perdu et que la
   valeur retenue est celle qu'on voit (`SAI-02`).
-- **À faire :** enregistrer ces tracés. Le firmware d'essai ne note aujourd'hui que le résultat.
+- **À faire :** enregistrer ces tracés. Le firmware d'essai ne note aujourd'hui que le résultat. L'outil lit déjà un fichier d'un point
+  par ligne : `ms,x,y`.
 
 ### Le temps simulé
 
@@ -105,6 +110,8 @@ coupure de courant, bouton pressé, horloge qui dérive.
 - **Le test compare la sortie de la prise à ce que montre l'écran,** pas seulement les messages envoyés.
 - **Limite :** le modèle ne vaut que ce qu'on sait de la vraie prise. Les mêmes essais tournent donc aussi au banc, avec elle. Un écart
   corrige le modèle et `hardware.md`.
+- **Vérification :** les essais de `trials/plug_schedule`, déjà faits sur la vraie prise, sont rejoués sur la prise simulée. Ils y
+  donnent les mêmes résultats, y compris le même nombre d'échecs à l'heure d'été.
 - **Défauts à reproduire :** après le passage à l'heure d'été, la prise
   [manque ses tâches](hardware.md#heure-dété--plages-manquées-si-la-prise-passe-seule-le-changement). Sans heure, elle les exécute sur
   une [horloge interne fausse](hardware.md#reprise-après-une-coupure-de-courant).
@@ -124,7 +131,8 @@ puis compare l'image, pixel par pixel, à celle enregistrée dans le dépôt. Un
   l'autre. À l'essai, 9 pixels changeaient, sans différence visible. Avec un même réglage, deux compilateurs donnent la même
   image.
 
-**Quand une image change,** l'agent cherche d'abord pourquoi :
+**Quand une image change,** le test écrit l'ancienne, la nouvelle et leur différence. Dans une PR, elles se téléchargent depuis la page
+de l'exécution, sous le nom « differences ». L'agent cherche d'abord pourquoi :
 
 1. **Le changement n'était pas voulu :** c'est une régression. Il corrige le code, pas l'image.
 2. **Il était voulu :** la nouvelle image remplace l'ancienne dans la même PR, et l'agent montre les deux au mainteneur.
@@ -204,12 +212,33 @@ allumée, sans se fier à ce qu'elle annonce.
 - **Un firmware d'essai par question.** L'un teste l'interface sans prise, l'autre teste la
   prise sans interface.
 - **Liaison USB :** le Metro donne des instructions au M5Paper ou le flashe.
-- **Montage simplifié, Metro seul :** le Metro pilote lui-même la prise. Le M5Paper reste libre
-  pour les essais d'utilisabilité.
 - **Montage simplifié, M5Paper seul :** un voltmètre M5Stack relié en I2C lit la sortie de
   l'alimentation.
 - **Limite :** alimenté par USB, le M5Paper ne s'éteint pas. L'extinction et le réveil par
   l'horloge RTC se testent sans cette liaison.
+
+### Banc simplifié
+
+Le Metro simule le contrôleur et se connecte directement à la prise. Une lampe y est branchée. Ni le M5Paper, ni l'alimentation, ni
+l'optocoupleur ne servent.
+
+```mermaid
+flowchart LR
+    metro[Metro ESP32-S3] -. "Bluetooth 4.2 : ordres et lecture de l'état" .-> plug[Prise]
+    plug --> lamp[Lampe]
+```
+
+- **Comme le contrôleur :** le Metro se limite au Bluetooth 4.2, le seul que gère le M5Paper
+  ([compromis](#bluetooth-essayé-dabord-sur-le-metro)). Le M5Paper reste libre pour les essais d'utilisabilité.
+- **État lu dans la prise :** le Metro demande à la prise si elle est allumée, et note la réponse avec l'état prévu et l'heure.
+- **Pourquoi s'y fier :** le mainteneur a comparé la lampe à l'état annoncé, et les deux concordaient à chaque fois : ordre direct, tâche
+  programmée, bouton et coupure de courant.
+- **Déroulement d'un essai :** le mainteneur confirme une fois que la lampe suit la prise, puis l'essai continue sans lui.
+- **Sans le Mac :** il ne sert qu'à flasher le Metro et à lancer l'essai. Un essai long tourne sur un chargeur USB, et ses relevés
+  se lisent par WiFi.
+- **Firmwares :** `trials/plug_ble` pour la liaison, `trials/plug_schedule` pour la programmation.
+- **Limites :** le Metro ne voit pas la sortie réelle. Une panne où la prise s'annonce allumée sans l'être lui échapperait, comme une
+  coupure plus courte que l'intervalle entre deux lectures. L'interface n'est pas essayée. Le banc complet n'a pas la première limite.
 
 ### Les mêmes parcours sur le M5Paper
 
