@@ -136,6 +136,21 @@ l'heure de la prise, confirmé par celle du Mac. Température non relevée.
 
 **Certitude :** observé une fois.
 
+### Mise à l'heure par un serveur de temps
+
+Le M5Paper rejoint le WiFi, lit l'heure et coupe le WiFi en 1,7 à 2,8 secondes. Son heure s'écarte ensuite de moins d'une seconde de l'heure exacte.
+
+- **Horloge RTC externe :** elle se règle et se relit. Elle garde l'heure pendant une minute de veille profonde, et le contrôleur la
+  reprend au réveil. Pour le vérifier, l'essai l'a d'abord avancée de 5 minutes : au réveil, le contrôleur avait bien 5 minutes d'avance.
+- **Avant son premier réglage,** elle ne donne pas d'heure utilisable, et le contrôleur le reconnaît.
+- **Mauvais mot de passe :** le contrôleur annonce une connexion refusée.
+- **Mémoire libre :** au moins 209 Ko pendant l'essai, sans l'interface du produit ni le Bluetooth.
+
+**Essai :** 2026-12-31, firmware `trials/controller_clock`, alimenté en USB, heure comparée à celle du Mac, elle-même à moins de
+0,1 seconde d'un serveur de temps.
+
+**Certitude :** mesuré sur quatre lectures. Contrôleur éteint, sur batterie ou réseau hors de portée : pas essayé.
+
 ## Shelly Plug M Gen3
 
 Sauf mention contraire, essais du 2026-12-29 : une prise neuve en firmware 1.8.99-plugmg3prod0,

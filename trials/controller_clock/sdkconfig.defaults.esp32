@@ -1,0 +1,2 @@
+# M5Paper v1.1. Même taille de flash que les autres firmwares du M5Paper.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y

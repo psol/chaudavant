@@ -10,6 +10,9 @@
 // Le fuseau de la v1, au format POSIX. Le choix par l'utilisateur vient ensuite (HOR-03).
 #define TIMEZONE_PARIS "CET-1CEST,M3.5.0,M10.5.0/3"
 
+// 2026-01-01. Une heure plus ancienne ne vient ni d'une horloge réglée, ni d'un vrai serveur.
+#define EARLIEST_UTC INT64_C(1767225600)
+
 typedef struct {
     int32_t date; // Date locale, en jours depuis le 1er janvier 1970.
     int second;   // Secondes depuis 0:00, telles que les montre une horloge.

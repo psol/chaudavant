@@ -89,6 +89,15 @@ set(actions ${root}/components/actions)
 add_host_test(test_action_queue
     SOURCES test_action_queue.c ${actions}/action_queue.c
     INCLUDES ${actions}/include)
+set(clock ${root}/components/clock)
+add_host_test(test_clock
+    SOURCES test_clock.c ${clock}/clock_check.c ${clock}/rtc_registers.c ${local_time}/local_time.c
+    INCLUDES ${clock}/include ${slots}/include ${local_time}/include)
+set(network_entry ${root}/components/network_entry)
+add_host_test(test_network_dialog
+    SOURCES test_network_dialog.c ${network_entry}/network_dialog.c ${network_entry}/line_input.c
+        ${local_time}/local_time.c
+    INCLUDES ${network_entry}/include ${root}/components/network/include ${local_time}/include)
 
 # Exemples et tests des outils --------------------------------------------------------------------
 

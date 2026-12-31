@@ -1,0 +1,6 @@
+# Réglages communs au Metro et au M5Paper.
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Sans cela, la première demande attend jusqu'à 5 secondes, WiFi allumé.
+CONFIG_LWIP_SNTP_STARTUP_DELAY=n

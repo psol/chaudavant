@@ -60,5 +60,8 @@ dkms.conf
 # ESP-IDF build folders, one per chip
 build-*/
 
+# Log of a trial
+journal.log
+
 # Components downloaded by ESP-IDF
 managed_components/

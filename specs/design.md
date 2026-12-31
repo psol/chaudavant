@@ -281,13 +281,27 @@ l'ordre :
 
 | Prise | Heure du contrôleur | Action |
 |---|---|---|
+| Quelle que soit son heure | Inconnue : horloge RTC arrêtée, par exemple après une batterie vide | Lire le serveur, puis appliquer les cas suivants. Sans réponse, ne rien régler |
 | Heure inconnue | Vérifiée ou non | Régler la prise |
 | Écart de plus de 60 secondes | Vérifiée ou non | Relire le serveur, puis corriger l'horloge qui se trompe. Sans réponse, ne rien régler |
 | 60 secondes d'écart ou moins | Vérifiée | Régler la prise à l'envoi quotidien : sa [dérive](hardware.md#dérive-de-lhorloge-de-la-prise) ne s'accumule pas |
+| 60 secondes d'écart ou moins, après le passage à l'heure d'été | Vérifiée ou non | Régler la prise, sinon elle [manque ses plages](#passage-à-lheure-dété) |
 | 60 secondes d'écart ou moins | Non vérifiée | Ne rien régler |
 
 **Exemple :** le contrôleur lit 9:30:00, et la prise 9:34:00. Le serveur répond 9:34:01. Le contrôleur corrige sa propre horloge, et ne
 touche pas à la prise.
+
+**Quand lire le serveur :** au premier réveil où la dernière lecture a plus de 20 heures, puis une fois par heure en cas d'échec. Il reste
+ainsi quatre heures d'essais avant l'alerte des 24 heures (`AFF-04`), sans ajouter de réveil. Un conflit d'heure et « Réessayer »
+déclenchent aussi une lecture. Le WiFi n'est allumé que pendant la lecture, et le contrôleur n'ouvre aucun port (`SEC-02`).
+
+**Entre deux lectures,** l'horloge RTC du M5Paper garde l'heure, en temps universel. À chaque réveil, le contrôleur y reprend son heure, car
+l'horloge de l'ESP32 [dérive trop](hardware.md#dérive-de-lhorloge-pendant-la-veille-profonde). Il refuse une heure que l'horloge RTC
+signale comme douteuse, ou antérieure à 2026.
+
+**En flash,** il garde la date de la dernière lecture réussie et celle du dernier essai. Elles suffisent pour espacer les essais et pour dire
+depuis quand l'heure n'est pas vérifiée (`AFF-04`), même après une extinction. Il n'y a pas de compteur d'essais. Si ces dates se
+perdent, il lit le serveur au réveil suivant.
 
 Ce serveur ne donne pas le fuseau horaire. En v1, c'est une constante du firmware. Ensuite, il se choisit depuis le navigateur
 (`HOR-03`), voir [ci-dessous](#saisie-des-textes-et-mise-en-service).
