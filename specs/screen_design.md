@@ -162,7 +162,7 @@ information que le reste de l'écran ne montre pas.
 |---|---|
 | Une heure est en cours de réglage | Rien : le cadran cache une moitié de l'anneau et [dit déjà tout](#le-cadran-de-réglage) |
 | Un échange avec la prise est en cours (`AFF-17`). Contrôleur réveillé seul : seulement s'il corrige la prise | La prise avec trois points, et « Synchronisation… » |
-| Heure inconnue ou prise inaccessible (`AFF-04`) | Le chat « Problème », seul. [La cause](#un-problème) est dans le bandeau |
+| Heure inconnue, aucune prise mise en service ou prise inaccessible (`AFF-04`) | Le chat « Problème ». [La cause](#un-problème) est dans le bandeau. Dessous, « Batterie faible » si c'est aussi le cas |
 | Un changement n'est pas encore dans la prise (`AFF-17`) | La prise avec trois points, et « Modifié » |
 | La communication vient d'être confirmée (`AFF-17`) | La prise cochée, avec « Enregistré » ou « La prise répond » |
 | Contrôleur réveillé, heure non vérifiée depuis 24 heures | L'heure, avec « non vérifiée » dessous |
@@ -400,6 +400,8 @@ Après la v1, « Saisie sur téléphone » et son bouton « QR code » demandent
 | Situation, de la plus prioritaire à la moins prioritaire | Texte | Bouton |
 |---|---|---|
 | Un échange avec la prise est en cours (`AFF-17`) | « Synchronisation… » | Aucun |
+| Heure inconnue (`AFF-04`) | « Heure inconnue » | « Réessayer » |
+| Aucune prise mise en service (`AFF-04`) | Le même texte que le bandeau, [à écrire](#à-régler) | Aucun |
 | Prise inaccessible (`AFF-04`) | « Prise inaccessible » | « Réessayer » |
 | Un changement va agir tout de suite (`SAI-11`) | « La prise va s'allumer » ou « La prise va s'éteindre » | Aucun |
 | Allumée, comme prévu | « Prise allumée » | « Éteindre » |
@@ -407,6 +409,8 @@ Après la v1, « Saisie sur téléphone » et son bouton « QR code » demandent
 | Éteinte, contre la programmation (`AFF-15`) | « Prise éteinte manuellement » | « Rallumer » |
 | Éteinte, comme prévu | « Prise éteinte » | « Allumer 1 h » |
 
+- État contraire à la programmation, sans cause connue (`EXE-06`) : « Prise allumée » ou « Prise éteinte », avec le bouton habituel. Le
+  problème est dit ailleurs.
 - « Manuellement » couvre le bouton de la prise et le contrôleur. Les distinguer multiplierait les cas.
 - « Rallumer » plutôt que « Rétablir » : ce mot sert déjà à l'annulation, deux lignes plus haut.
 

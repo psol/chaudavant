@@ -572,7 +572,7 @@ courant pendant que le contrôleur était déchargé :
 - **Un geste avant une coupure de courant.** Le redémarrage remplace l'[origine](hardware.md#origine-du-dernier-ordre) `button` par
   `init`. Le contrôleur garde donc en mémoire l'extinction manuelle qu'il a vue, jusqu'au prochain allumage prévu.
 - **Le journal** (`JRN-01`) note toutes ces valeurs et la ligne du tableau qui s'applique. Le compteur dit de quel côté chercher.
-- **Si la relecture d'un envoi complet n'est pas conforme,** il recommence au réveil suivant. Au second échec, il signale un problème.
+- **Si la relecture d'un envoi complet n'est pas conforme,** il recommence une fois, aussitôt. Au second échec, il signale un problème.
 - **À l'envoi suivant,** les tâches sont remplacées de toute façon. Un écart qui ne se reproduit pas dure donc un jour au plus.
 
 **Écarté :** corriger seul tous les écarts. Une erreur dans la logique du contrôleur resterait cachée.

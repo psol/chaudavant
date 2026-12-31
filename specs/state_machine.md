@@ -50,25 +50,32 @@ On enregistre seulement ce qu'on ne peut pas retrouver autrement. Le reste se ca
 | Heure | L'heure actuelle, si elle est connue. Dernière lecture réussie du serveur de temps, dernier essai |
 | Écran | Verrouillé ou déverrouillé. Doigt posé ou non. Dernier geste |
 | Jour choisi | Automatique, aujourd'hui, demain, puis dans 2, 3, 4, 5 ou 6 jours |
-| Prise | Mise en service ou non. Dernier contact et résultat du dernier essai. Dernier rapport lu, dernier envoi. Commande manuelle demandée. Échange : aucun, en attente, en cours, confirmé |
+| Prise | Mise en service ou non. Dernier contact, début et résultat du dernier essai. Dernier rapport lu, et les causes trouvées à ce moment-là. Dernier envoi. Programme pris en compte par le dernier échange réussi. Commande manuelle demandée |
+| Prise : l'échange | Aucun, en attente, en cours ou confirmé. En cours : son numéro, s'il est celui du réveil, si un geste l'a demandé, s'il corrige la prise. Confirmé : ce qu'il a fait |
 | Batterie | Charge. Faible ou non : les deux seuils diffèrent, donc cela ne se déduit pas de la charge |
 | Programme | Plages, choix des sept jours. Actions à annuler et à rétablir |
 | Contrôle ouvert | Aucun, cadran ou feuille |
-| Alertes | Problèmes déjà annoncés, problèmes ignorés |
-| Mode technique | Aucun, saisie des plages, mise en service, WiFi de la prise actif et jusqu'à quand |
+| Alertes | Problèmes déjà annoncés, problèmes ignorés. Effet immédiat à annoncer ou non |
+| Mode technique | Aucun, saisie des plages, mise en service, WiFi de la prise actif et jusqu'à quand. Dernière commande reçue |
 
 | Valeur calculée | Se déduit de |
 |---|---|
 | Jour affiché | Le jour choisi. S'il est automatique, la journée que contient la prise, ou aujourd'hui si elle est passée |
 | Heure vérifiée ou non | La dernière lecture réussie du serveur |
 | Prise inaccessible, et depuis quand | Le résultat du dernier essai, le dernier contact |
-| Prise allumée ou éteinte maintenant | Le dernier rapport, la programmation et l'heure : la prise change seule entre deux lectures |
+| État inexpliqué | Les causes trouvées au moment du rapport. Les recalculer plus tard serait faux : l'heure a avancé |
+| Prise allumée ou éteinte maintenant | Le dernier rapport, avec la durée d'allumage qui reste, la programmation et l'heure : la prise change seule entre deux lectures |
 | « Manuellement » (`AFF-15`) | Cet état comparé à la programmation, et l'origine du dernier ordre |
-| « Modifié » | Les choix comparés à ce que la prise contient |
-| « La prise va s'allumer » (`SAI-11`) | L'état prévu maintenant, selon les choix et selon ce que la prise contient |
+| « Modifié » | La programmation à envoyer maintenant, calculée avec le programme et avec celui que le dernier échange a pris en compte : elles diffèrent |
+| « La prise va s'allumer » (`SAI-11`) | L'état prévu maintenant, calculé avec ces deux mêmes programmes, diffère, et la prise n'y est pas déjà |
 
-**Deux temps différents :** le serveur de temps peut corriger l'heure d'un coup. Une durée de 2 ou 10 secondes se compte donc sur un
-compteur qui ne recule jamais, pas sur l'heure affichée.
+**Pourquoi deux programmes :** comparer les choix à ce que la prise contient donnerait « Modifié » sans changement de l'utilisateur, quand
+la dernière plage vient de finir ou quand un inconnu a changé la prise. La copie dit exactement ce qui reste à envoyer, même après une
+extinction. À minuit, elle se décale comme le programme.
+
+**Deux temps différents :** la boucle donne à chaque appel l'heure et un compteur, donc un toucher sait quand il a lieu. Le serveur de
+temps peut corriger l'heure d'un coup. Une durée de 2 ou 10 secondes se compte donc sur un compteur qui ne recule jamais, pas sur l'heure
+affichée.
 
 ## La vue
 
@@ -102,18 +109,23 @@ des extraits de recherche.
 |---|---|
 | Toucher | Nom d'une plage, heure, cadran, jour, bouton, ailleurs, doigt levé |
 | Molette | Haut, bas |
-| Horloge | L'heure, chaque minute et à chaque échéance |
+| Horloge | Une échéance est arrivée, ou une minute est passée |
 | Serveur de temps | Lu, ou sans réponse |
-| Échange avec la prise | Correction commencée, fini avec le rapport, échoué. Chacune porte le numéro de l'échange |
+| Échange avec la prise | Correction commencée, fini avec le rapport, échoué à cause du serveur de temps ou de la prise. Chacune porte le numéro de l'échange |
 | Contrôleur | Réveillé par la molette ou par l'horloge, charge de la batterie, dessin terminé, enregistrement en flash raté |
-| Console | Plage ajoutée, renommée ou retirée. Mode technique commencé ou fini |
+| Console | Plage ajoutée, renommée ou retirée. Mode technique commencé ou fini. Prise mise en service |
 
 ## Au démarrage
 
 Contrôleur éteint, la mémoire est perdue. L'état se reconstruit donc à chaque réveil :
 
-- **Relus en flash :** le programme, le dernier contact avec la prise, le dernier envoi, un envoi commencé, une extinction à la main, une
-  première relecture non conforme, les dates du serveur de temps.
+- **Relus en flash :**
+  - le programme, et celui que le dernier échange a pris en compte ;
+  - la prise : mise en service ou non, dernier contact, résultat du dernier essai, causes trouvées, dernier envoi, envoi commencé,
+    extinction à la main ;
+  - la batterie : faible ou non, sinon l'alerte clignoterait entre les deux seuils (`NRJ-02`) ;
+  - le WiFi de la prise : actif et jusqu'à quand, pour le couper même après un redémarrage (`SEC-01`) ;
+  - les dates du serveur de temps.
 - **Lus sur le matériel :** l'heure, la charge de la batterie.
 - **Toujours au départ :** jour choisi automatique, aucun contrôle ouvert, rien à annuler, aucun problème ignoré.
 - **Selon la cause du réveil :** l'écran est déverrouillé si c'est la molette, verrouillé si c'est l'horloge. Un échange commence.
@@ -122,16 +134,22 @@ Contrôleur éteint, la mémoire est perdue. L'état se reconstruit donc à chaq
 
 La fonction suit toujours ces étapes, dans cet ordre. Ce qui n'est pas dans ces tables ne change rien.
 
+- Dans une table, la première ligne qui convient gagne.
+- « Écran verrouillé » est un état, pas seulement l'instant du verrouillage.
+- Une étape voit l'effet des précédentes. Verrouiller pendant un réglage ferme le cadran, donc change le programme, puis l'envoie, en une
+  seule action. Pour cela, l'étape 5 relit sa table une fois après un passage à « en attente ».
+
 ### 1. Noter ce que dit l'action
 
 | Action | Effet sur l'état |
 |---|---|
 | Heure | Elle avance. Si la date change, toute la semaine se décale |
 | Serveur de temps lu, ou sans réponse | L'heure et ses dates sont mises à jour |
-| Échange fini | Dernier contact, rapport et dernier envoi mis à jour |
-| Échange échoué, ou plus de 2 minutes sans réponse | Dernier essai échoué. Une commande manuelle est abandonnée : elle ne doit pas partir une demi-heure après |
+| Échange fini | Dernier contact, rapport, causes, dernier envoi et programme pris en compte sont mis à jour. Les causes se cherchent avec le programme donné à cet échange |
+| Échange échoué, ou plus de 2 minutes depuis son début | Dernier essai de la prise échoué, sauf si l'échec vient du serveur de temps. Une commande manuelle est abandonnée : elle ne doit pas partir une demi-heure après |
 | Charge de la batterie | Notée, et comparée aux seuils |
-| Enregistrement en flash raté | Noté au journal, et recommencé avant de dormir |
+| Enregistrement en flash raté | Noté au journal, et recommencé une seule fois avant de dormir |
+| Prise mise en service | Le dernier envoi, le dernier rapport et les causes de l'ancienne prise sont oubliés (`SRV-02`) |
 
 La réponse d'un ancien échange est ignorée, grâce à son numéro.
 
@@ -143,8 +161,13 @@ La réponse d'un ancien échange est ignorée, grâce à son numéro.
 | Déverrouillé | « Verrouiller » dans la feuille, ou mode technique commencé | Verrouillé |
 | Déverrouillé | 2 minutes sans geste | Verrouillé |
 
-En v1, un mode technique passe par la console. Il laisse donc l'écran verrouillé. Le contrôleur ne dort pas et ne lance pas d'échange avant la fin de ce mode. Le WiFi de
-la prise se coupe à la demande, ou après 30 minutes (`SRV-04`).
+Le doigt levé compte comme un geste. Le doigt qui reste posé, non : il ne retarde pas la veille.
+
+En v1, un mode technique passe par la console. Il laisse donc l'écran verrouillé, et le contrôleur ne dort pas.
+
+- Aucun échange ne commence pendant ce mode. Un changement en attente part avec l'échange de la fin du mode.
+- Un échange déjà en cours se termine, et la console attend sa fin avant d'agir.
+- Le mode finit seul après 30 minutes sans commande. Le WiFi de la prise se coupe à la demande, ou après 30 minutes (`SRV-04`).
 
 Après la v1, la saisie depuis un navigateur montre un QR code dans la feuille, écran déverrouillé. Pendant ce temps, le seul geste permis
 est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
@@ -163,6 +186,7 @@ est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
 | Tous | Écran verrouillé | | Aucun |
 
 - Quelle que soit la façon dont le cadran se ferme, l'heure réglée est gardée.
+- Les 2 secondes partent du dernier toucher ou, s'il est plus tardif, du « dessin terminé » qui le montre. Le doigt posé les suspend.
 - Si la feuille s'ouvre sous le doigt, le geste en cours n'a plus d'effet. Il faut lever le doigt.
 - Si la prise devient inaccessible, le cadran déjà ouvert le reste. Le message s'affiche à sa fermeture.
 
@@ -179,6 +203,9 @@ est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
 | Plage ajoutée, renommée ou retirée | | Change les plages. Plus rien à annuler | |
 | Écran verrouillé | | Plus rien à annuler | Automatique |
 
+Annuler l'heure d'une plage qui n'est pas choisie le jour affiché montre le premier jour où elle l'est. S'il n'y en a pas, le jour
+affiché ne change pas.
+
 Le jour choisi ne redevient automatique qu'au verrouillage. Tout changement du programme demande un enregistrement en flash.
 
 ### 5. Échange avec la prise
@@ -191,27 +218,40 @@ jamais deux à la fois.
 | Tout sauf en cours | Réveil, « Réessayer », fin d'un mode technique | | En cours |
 | Tout sauf en cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | Prise accessible | En cours, avec la commande et les changements en attente |
 | Aucun, confirmé | Programme changé | Prise accessible | En attente, 10 secondes |
-| Aucun | 30 minutes depuis la dernière synchronisation | Cadran fermé | En cours |
+| Aucun | 30 minutes depuis le début du dernier essai, réussi ou non | Cadran fermé | En cours |
 | En attente | Programme changé | | En attente, 10 secondes de plus |
 | En attente | Fin de l'attente, ou écran verrouillé | Cadran fermé | En cours |
-| En cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | | En cours. La commande part juste après |
+| En cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | Prise accessible | En cours. La commande est notée |
 | En cours | Écran déverrouillé | | En cours : il compte comme celui du réveil |
+| En cours | Fini | Commande notée | En cours : un nouvel échange, avec la commande et les changements |
 | En cours | Fini | Programme changé entre-temps | En attente |
-| En cours | Fini | Écran verrouillé, ou problème trouvé | Aucun |
+| En cours | Fini | Écran verrouillé, ou état inexpliqué | Aucun |
 | En cours | Fini | Sinon | Confirmé, 10 secondes |
 | En cours | Échoué | | Aucun |
 | Confirmé | 10 secondes, cadran ouvert, ou écran verrouillé | | Aucun |
 
-- Une prise jamais mise en service n'a pas d'échange. Elle s'affiche comme un problème bloquant.
-- Heure inconnue, l'échange lit d'abord le serveur de temps. Sans réponse, il échoue sans contacter la prise.
+- **Qui fait quoi :** l'échange reçoit une copie du programme et du dernier envoi. Il compare avec `plug_check()`, corrige et relit. La
+  fonction de transition juge ensuite le rapport final, avec le même programme.
+- **Avant la première commande à la prise,** « correction commencée » demande de noter en flash qu'un envoi commence. L'échange attend que
+  ce soit fait. Sinon, une coupure ressemblerait à une prise modifiée par quelqu'un d'autre.
+- **La confirmation** dit « Prise allumée » ou « Prise éteinte » si l'échange a changé la sortie, sinon « Enregistré » s'il a envoyé des
+  tâches, sinon « La prise répond ».
+- **« Réessayer »** lit aussi le serveur de temps, même si le dernier essai a moins d'une heure. Il n'impose l'état prévu que si l'état
+  est inexpliqué : une prise allumée au bouton le reste.
+- **Aucune prise mise en service :** l'échange lit seulement le serveur de temps, s'il est temps de le faire.
+- **Heure inconnue :** l'échange lit d'abord le serveur de temps. Sans réponse, il échoue sans contacter la prise.
+- **Après 2 minutes,** la transition demande d'abandonner l'échange. Le composant Bluetooth arrête toujours l'ancien avant d'en commencer
+  un autre. Ses propres délais finissent normalement bien avant.
 - Après un échec, un changement du programme n'est pas perdu : l'échange suivant compare et renvoie.
-- Écran verrouillé, aucun échange et aucun mode technique : l'effet est d'endormir le contrôleur, avec l'heure du prochain réveil.
+- Écran verrouillé, aucun échange et aucun mode technique : l'effet est d'endormir le contrôleur, avec l'heure du prochain réveil : le
+  réveil périodique, ou celui de la nuit du [passage à l'heure d'été](design.md#passage-à-lheure-dété). Cet effet est rendu tant que ces
+  conditions sont vraies. La boucle l'exécute une fois l'écran dessiné.
 
 | Échec | Dans le même échange | Ensuite |
 |---|---|---|
 | La prise ne répond pas | 3 essais de connexion de suite, puis l'écran l'annonce | Un essai à chaque réveil, ou avec « Réessayer ». L'intervalle ne grandit pas |
 | La liaison coupe pendant un envoi | La même règle : l'envoi reprend au début | Au réveil suivant |
-| La relecture n'est pas conforme | Aucun | Au réveil suivant. Au second échec, l'écran l'annonce |
+| La relecture n'est pas conforme | Un second envoi complet, aussitôt | L'état est inexpliqué, et l'écran l'annonce |
 | Le serveur de temps ne répond pas | Aucun | Au premier réveil après une heure |
 | Commande manuelle non reçue | Comme la prise | Aucun : elle est abandonnée |
 
@@ -222,9 +262,13 @@ Le nombre d'essais et les délais se règlent avec la vraie prise, dans [#18](ht
 | Action | Effet |
 |---|---|
 | Écran déverrouillé | Tous les problèmes sont annoncés, aucun n'est ignoré |
-| Geste, sauf « Réessayer » | Les problèmes du bandeau visible sont ignorés, puis ceux qui attendaient un geste sont annoncés |
+| Geste, sauf « Réessayer » et le doigt levé | Le problème visible dans le bandeau est ignoré, lui seul. Le suivant prend sa place. Ceux qui attendaient un geste sont annoncés |
+| Changement qui allume ou éteint la prise tout de suite | L'effet immédiat est à annoncer, jusqu'au geste suivant |
 | Échange demandé par un geste, fini | Les problèmes trouvés sont annoncés |
 | Problème résolu | Il est oublié |
+
+Le bandeau montre, dans l'ordre, un problème bloquant, l'effet immédiat, puis les autres problèmes. L'effet passe avant eux, car il est
+urgent et disparaît vite.
 
 Un problème bloquant s'affiche toujours : on ne peut pas l'ignorer. Ce sont, dans l'ordre, l'heure inconnue, la prise jamais mise en
 service et la prise inaccessible. Dans toutes ces tables, « prise accessible » veut dire qu'il n'y en a aucun.
@@ -236,6 +280,8 @@ service et la prise inaccessible. Dans toutes ces tables, « prise accessible »
 | Structure | Plusieurs machines à états qui s'envoient des actions, ou des « régions » de statechart | Leur ordre compterait, et il faudrait les synchroniser. On les lirait aussi comme des objets indépendants. Une seule fonction voit tout l'état et le change en une fois |
 | Prise | Un domaine pour la prise, un autre pour l'échange | Ils changent ensemble : la fin d'un échange dit si la prise répond |
 | Prise | Un état « inaccessible » | Il se déduit du dernier essai. Enregistré, il pourrait le contredire |
+| Relecture non conforme | Attendre le réveil suivant pour réessayer | L'écran ne saurait pas quoi dire jusque-là, et il faudrait retenir ce premier échec |
+| Alertes | Ignorer tous les problèmes d'un seul geste | La batterie faible cacherait toujours celui qui a un bouton |
 | Alertes | Un état par problème | Doublon : le problème se calcule déjà. On garde seulement s'il a été annoncé ou ignoré |
 | Affichage | Enregistrer le texte exact à afficher | Chaque transition devrait le mettre à jour, et les tests changeraient avec chaque mot |
 | Affichage | Enregistrer l'énumération de ce qu'il faut afficher | Elle pourrait être en retard sur l'état. La recalculer à chaque dessin ne coûte presque rien |
@@ -254,7 +300,7 @@ Le test des [suites au hasard](testing.md#les-états-et-les-événements) les v�
 
 1. Écran verrouillé : aucun contrôle ouvert, rien à annuler, et le toucher ne change rien.
 2. Problème bloquant : aucun toucher ne change le programme, sauf fermer un cadran déjà ouvert.
-3. Un changement est en attente, en cours d'envoi, ou retenu par un problème affiché. Il n'est jamais oublié.
+3. Un changement est en attente, en cours d'envoi, retenu par un problème affiché, ou par un mode technique. Il n'est jamais oublié.
 4. « Enregistré » ne s'affiche que si la prise contient les derniers choix.
 5. Il n'y a jamais deux échanges à la fois.
 6. Écran déverrouillé, un échange en cours se voit toujours, sauf sous le cadran.
