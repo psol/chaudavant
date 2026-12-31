@@ -109,6 +109,17 @@ add_host_test(test_network_dialog
         ${local_time}/local_time.c
     INCLUDES ${network_entry}/include ${root}/components/network/include ${local_time}/include)
 
+# La logique du contrôleur : app_scene remplace la boucle principale et la prise.
+set(app ${root}/components/app)
+foreach(name test_transition test_transition_table test_app_random test_view)
+    add_host_test(${name}
+        SOURCES ${name}.c app_scene.c ${app}/app_state.c ${app}/deadline.c ${app}/derived.c ${app}/history.c
+            ${app}/transition.c ${app}/view.c ${clock}/clock_check.c ${slots}/slots.c ${slots}/program.c
+            ${slots}/schedule.c ${slots}/plug_record.c ${slots}/plug_check.c ${local_time}/local_time.c
+        INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${app}/include ${actions}/include ${clock}/include ${slots}/include
+            ${local_time}/include)
+endforeach()
+
 # Exemples et tests des outils --------------------------------------------------------------------
 
 add_host_test(test_tools SOURCES examples/test_tools.c)

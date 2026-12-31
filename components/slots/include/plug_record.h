@@ -29,6 +29,7 @@ typedef struct {
     plug_source_t source;
     bool has_time;    // Faux après une coupure de courant.
     int64_t time;     // Secondes depuis 1970, UTC.
+    int32_t seconds_left; // Allumée pour une durée : secondes avant que la prise s'éteigne seule. Sinon 0.
 } plug_report_t;
 
 // À enregistrer en flash, à part du programme.
