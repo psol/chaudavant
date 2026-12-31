@@ -468,6 +468,9 @@ static void catch_up(sim_plug_t *plug)
                 }
             }
         } else {
+            // Le temps passé sans tâche est vu aussi : une tâche ajoutée plus tard ne le rattrape pas.
+            int64_t reached = plug_ms_at(plug, now) / 1000;
+            plug->checked_s = reached > plug->checked_s ? reached : plug->checked_s;
             break;
         }
     }

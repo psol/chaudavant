@@ -82,6 +82,15 @@ static void test_job_runs_at_its_deadline(void)
     TEST_ASSERT_TRUE(sim_plug_is_on(&plug));
 }
 
+static void test_new_job_does_not_run_in_the_past(void)
+{
+    must_call("Schedule.DeleteAll", "{}");
+    go_to(5, 12, 0, 0);
+    must_call("Schedule.Create", SWITCH_JOB("0 7", "true"));
+    go_to(6, 6, 59, 0);
+    TEST_ASSERT_EQUAL_INT(0, sim_plug_change_count(&plug));
+}
+
 static void test_drift_moves_the_jobs(void)
 {
     sim_plug_set_drift(&plug, 86400);  // Une seconde par 1000 secondes, soit 0,1 %.
@@ -246,6 +255,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_same_day_repeats_for_a_month);
     RUN_TEST(test_job_runs_at_its_deadline);
+    RUN_TEST(test_new_job_does_not_run_in_the_past);
     RUN_TEST(test_drift_moves_the_jobs);
     RUN_TEST(test_unreachable_plug_keeps_running);
     RUN_TEST(test_link_cut_between_two_commands);

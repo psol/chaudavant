@@ -66,7 +66,24 @@ endfunction()
 
 # Tests du produit -----------------------------------------------------------------------------
 
-add_host_test(test_slots SOURCES test_slots.c)
+set(slots ${root}/components/slots)
+set(local_time ${root}/components/local_time)
+add_host_test(test_slots
+    SOURCES test_slots.c ${slots}/slots.c
+    INCLUDES ${slots}/include)
+add_host_test(test_program
+    SOURCES test_program.c ${slots}/slots.c ${slots}/program.c
+    INCLUDES ${slots}/include)
+add_host_test(test_schedule
+    SOURCES test_schedule.c ${slots}/slots.c ${slots}/program.c ${slots}/schedule.c ${local_time}/local_time.c
+    INCLUDES ${slots}/include ${local_time}/include)
+add_host_test(test_plug_check
+    SOURCES test_plug_check.c ${slots}/slots.c ${slots}/program.c ${slots}/schedule.c ${slots}/plug_record.c
+        ${slots}/plug_check.c ${local_time}/local_time.c
+    INCLUDES ${slots}/include ${local_time}/include)
+add_host_test(test_local_time
+    SOURCES test_local_time.c ${local_time}/local_time.c
+    INCLUDES ${local_time}/include)
 
 # Exemples et tests des outils --------------------------------------------------------------------
 
