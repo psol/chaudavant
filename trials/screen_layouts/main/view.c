@@ -990,6 +990,7 @@ void view_compose(const view_t *view)
     const font_t *title = view->day ? &font_large : &font_medium;
     paint_text(title, day_names[view->day], MARGIN, TITLE_Y, ALIGN_LEFT, true);
     draw_battery(view->trial.battery);
+    paint_fill((epd_rect_t){200, 20, 1, 1}, true);
     draw_ring(view, &plan);
     if (view->sheet_open) {
         draw_sheet(view, &plan);
