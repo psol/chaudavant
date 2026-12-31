@@ -75,19 +75,19 @@ static void sheet_running(void)
     scene_do_type(ACTION_WHEEL_UP);
 }
 
-static void unreachable(void)
+static void silent(void)
 {
     running();
     scene_fail(false);
 }
 
-static void unreachable_sheet(void)
+static void silent_sheet(void)
 {
-    unreachable();
+    silent();
     scene_do_type(ACTION_WHEEL_UP);
 }
 
-static void unreachable_dial(void)
+static void silent_dial(void)
 {
     running();
     scene_touch_hour(MUSIQUE, false);
@@ -253,13 +253,13 @@ static const struct {
     {"feuille, en cours", sheet_running,
      ". . . J . . O O O . LN . . . N . "
      "T T K C AB . . F . f . . . LNM . ."},
-    {"prise inaccessible", unreachable,
+    {"prise inaccessible", silent,
      ". . . . . . . . . R . . . S . . "
      "T T . . . . R F . f . . . LM . ."},
-    {"prise inaccessible, feuille", unreachable_sheet,
+    {"prise inaccessible, feuille", silent_sheet,
      ". . . . . . . . . R LN . . . N . "
      "T T . . . . R F . f . . . LNM . ."},
-    {"prise inaccessible, cadran", unreachable_dial,
+    {"prise inaccessible, cadran", silent_dial,
      "NP NP H NP NP NP NP NP NP NP NP NP . . . . "
      "T T . . . . R F . f . . . LNPJM . ."},
     {"problème annoncé", problem,
