@@ -22,3 +22,4 @@ Un identifiant de cette liste n'est jamais réutilisé, ni cité dans le code ou
 | `AFF-13` | Prise commandée au bouton | 2026-12-30 | Le contrôleur peut maintenant commander la prise aussi. Le bandeau est remplacé par la feuille. | `AFF-15` |
 | `SRV-03` | Écran de mise en service | 2026-12-30 | La mise en service demande de la saisie : elle passe par la console USB en v1, puis par un navigateur. | `SRV-04` |
 | `HYP-13` | Pile d'écrans | 2026-12-30 | Écartée en discussion, puis sur le M5Paper : la molette ouvre une feuille sur le même écran. | `AFF-16` |
+| `JRN-02` | Incidents gardés sans carte | 2026-12-31 | Une liste d'incidents ne suffit pas pour chercher un bogue du contrôleur : il y manque ce qui précède, et les erreurs qu'il ne voit pas. | `JRN-03` |

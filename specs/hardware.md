@@ -535,3 +535,25 @@ Un essai long doit donc garder ses relevés en flash et reprendre seul.
 **Essai :** 2026-12-29, script pyserial, port refermé puis rouvert.
 
 **Certitude :** observé deux fois.
+
+### Journal sur la carte microSD et en flash
+
+| Mesure | M5Paper | Metro |
+|---|---|---|
+| Une ligne, sur la carte et en flash | 90 à 220 ms | 55 à 80 ms |
+| La première ligne, qui démarre la carte | 340 à 450 ms | 220 à 490 ms |
+| Une ligne en flash seulement, pendant un mois simulé | 171 ms en moyenne, 619 ms au plus | 109 ms en moyenne, 438 ms au plus |
+| Jours gardés dans 512 Ko, à 14 Ko par jour | 28 | 28 |
+
+- **Sur le M5Paper, la carte et l'écran partagent leur bus sans se gêner.** 16 lignes écrites pendant et entre huit dessins sont intactes
+  sur la carte.
+- **Sans carte,** le firmware continue normalement sur les deux.
+- **Les lignes en flash** survivent à un plantage du firmware et à l'installation d'un autre, si elle n'écrase pas leur partition.
+- **Relire tout le journal par la console** prend 34 s. Il faut des pauses, sinon le chien de garde signale un blocage.
+- **Une carte de 64 Go** formatée en FAT32 marche.
+
+**Essai :** 2026-12-31, `trials/journal`, ESP-IDF 6.1.1, carte formatée sur un Mac. La carte pleine est simulée : le firmware reçoit une
+fausse place libre, puis efface de vrais fichiers. Le mois simulé a huit lignes longues par jour, au lieu d'une centaine de courtes.
+
+**Certitude :** mesuré une fois sur chaque matériel, alimenté par USB. Une coupure de l'alimentation pendant une écriture n'est essayée que
+dans l'émulateur.

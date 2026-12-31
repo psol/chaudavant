@@ -45,5 +45,5 @@ unsigned plug_check(const program_t *program, const plug_record_t *record, int64
                     const plug_report_t *report);
 plug_result_t plug_result(unsigned causes);
 
-// Vrai pour une différence imprévue, corrigée ou non (JRN-02).
+// Vrai pour une différence imprévue, corrigée ou non (JRN-03).
 bool plug_is_incident(unsigned causes);

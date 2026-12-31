@@ -60,6 +60,8 @@ montée avec son antenne.
 | Manuellement | manually | Se dit d'une prise dont l'état contredit la programmation après un geste, sur son bouton ou sur le contrôleur (`AFF-15`). |
 | État inexpliqué | unexplained state | La programmation de la prise, son état ou son heure n'est pas ce que le contrôleur attend, sans qu'un geste l'explique (`EXE-06`). |
 | Conflit d'heure | clock conflict | L'heure de la prise et celle du contrôleur diffèrent de plus de 60 secondes (`HOR-01`). |
+| Journal | journal | Les lignes que le contrôleur écrit, une par événement, sur la carte microSD (`JRN-01`) et dans sa mémoire (`JRN-03`). Pour les messages techniques lus par USB, on écrit « journal série ». |
+| Incident | incident | Une différence imprévue, une prise devenue inaccessible ou un redémarrage après une erreur. Il se reconnaît dans sa ligne du journal (`JRN-03`). |
 | Bogue | bug | Une erreur dans la logique du contrôleur. Il ne peut pas la reconnaître lui-même : on l'analyse avec le journal (`JRN-01`). |
 | Réveil | wake-up | Le passage du contrôleur de la veille profonde ou de l'extinction à la marche, quelle qu'en soit la cause. « Allumage » se dit de la prise. |
 | Synchronisation | sync | L'échange où le contrôleur relit la prise, la compare à ce qu'il attend, puis corrige ou signale les différences (`EXE-08`). |

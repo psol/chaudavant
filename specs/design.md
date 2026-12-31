@@ -461,7 +461,7 @@ Le contrôleur n'a pas de clavier. Tout ce qui demande de la saisie ou qui sert 
 | Renommer ou retirer une plage (`PLG-06`) | La plage, son nouveau nom | La liste des plages | Oui | Oui |
 | Mettre en service ou remplacer une prise (`SRV-01`, `SRV-02`, `SRV-04`) | Lancer, choisir la prise s'il y en a plusieurs à portée | L'étape en cours, puis réussite ou échec | Oui | Oui |
 | Activer ou couper le WiFi de la prise (`SRV-04`) | Activer, couper | Actif ou coupé | Oui | Oui |
-| Lire les incidents (`JRN-02`) | Rien | La liste des incidents gardés | Oui | Oui |
+| Lire le journal gardé sans carte (`JRN-03`) | Tout, ou seulement les incidents | Les lignes gardées | Oui | Oui |
 | Calibrer le toucher, [#28](https://github.com/psol/chaudavant/issues/28) | Lancer. On touche ensuite les croix sur l'écran | Résultat accepté ou refusé | Non : avec le firmware d'essai, comme aujourd'hui | Oui |
 
 **Reste à l'écran :** choisir les plages d'un jour, régler leurs heures, annuler, commander la prise. C'est l'usage quotidien, qui ne
@@ -484,21 +484,47 @@ décalé, tant qu'on peut toucher « QR code ». Sinon, la console doit aussi po
 
 ### Journal et incidents
 
-**Sur la carte microSD** (`JRN-01`) : un dossier par année, un dossier par mois, un fichier CSV par jour. Quand la place manque, le contrôleur
-efface le mois le plus ancien. Avec 48 réveils par jour, on estime le journal à moins de 10 Mo par an : une carte de 16 Go ne se remplit
+Le composant `journal` écrit une ligne par événement : réveil périodique, synchronisation, envoi, ordre à la prise, horloge corrigée,
+prise inaccessible, redémarrage après une erreur, autre erreur. Une synchronisation note exactement ce que la comparaison a reçu, et sa
+réponse. La même ligne va sur la carte et dans la mémoire du contrôleur. Une colonne « Incident » permet de filtrer.
+
+**Sur la carte microSD** (`JRN-01`) : un dossier par année, un dossier par mois, un fichier CSV par jour, comme
+`journal/2026/12/20261231.csv`. Avec 48 réveils par jour, on estime le journal à une dizaine de Mo par an : une carte de 16 Go ne se remplit
 pas, sauf si elle contient autre chose.
 
-**Dans la mémoire du contrôleur** (`JRN-02`) : les incidents, relus par la console USB en v1, puis par le navigateur.
+- **Quand il reste moins de 1 Mo,** le contrôleur efface les jours les plus anciens, avant d'écrire. Il n'efface que les
+  fichiers dont le nom et le dossier sont ceux d'un jour de journal.
+- **Pour un tableur réglé en français :** colonnes séparées par des points-virgules, virgule décimale, texte en UTF-8.
+- **Chaque ligne est écrite aussitôt,** et le fichier refermé. Une coupure ne perd que la ligne en cours.
+- **La carte n'est jamais formatée.** Illisible ou absente, le contrôleur s'en passe et la cherche de nouveau une minute plus tard.
+- **La carte est en FAT32.** Au-delà de 32 Go, les cartes sont souvent vendues en exFAT : il faut les formater une fois.
+- **Sur le M5Paper,** la carte et l'écran partagent un bus SPI. On n'écrit donc pas au journal pendant un échange avec l'écran.
 
-**Ne pas écrire nous-mêmes ce qui existe.** ESP-IDF n'a pas de journal tournant sur carte. À évaluer dans
-[#17](https://github.com/psol/chaudavant/issues/17), d'après leur documentation, sans essai :
+**Dans la mémoire du contrôleur** (`JRN-03`) : les mêmes fichiers, dans une partition à part de 512 Ko, sur les 16 Mo du M5Paper. La
+console USB les relit en v1, puis le navigateur.
 
-| Composant | Intérêt | Réserve |
-|---|---|---|
-| [idfxx_persistent_log](https://components.espressif.com/components/cleishm/idfxx_persistent_log) | Pour les incidents : garde les dernières lignes et les erreurs en flash, remplace les plus anciennes, résiste à une coupure | Première version, de décembre 2026. En C++, avec sa propre partition plutôt que NVS |
-| [log_router](https://components.espressif.com/components/espressif/log_router), d'Espressif | Copie les messages d'ESP-IDF dans un fichier, sur la carte | Aucune rotation trouvée dans sa documentation |
+- **Une journée normale** prend environ 20 Ko : on estime que trois semaines tiennent.
+- **Avant chaque écriture,** le contrôleur mesure la place libre. Sous 32 Ko, il efface les jours les plus anciens. Une ligne fait 3 Ko au
+  plus.
+- **Si la journée en cours remplit tout à elle seule,** par exemple parce que le firmware redémarre sans cesse, son fichier recommence.
+- **La partition est en LittleFS,** avec le composant [joltwallet/littlefs](https://components.espressif.com/components/joltwallet/littlefs).
+  Ce système de fichiers est prévu pour une coupure en pleine écriture. Illisible, la partition est formatée : elle ne contient que le
+  journal.
 
-Si un composant convient avec un autre découpage que celui par mois, on prend le sien.
+**Écarté :** une liste des derniers incidents. Il y manquerait les lignes qui précèdent, et les erreurs que le contrôleur ne voit pas.
+
+**Écarté :** FAT en flash. Une coupure pendant une écriture peut l'abîmer. Sur la carte, on garde FAT pour la lire sur un ordinateur.
+
+**Écarté :** [idfxx_persistent_log](https://components.espressif.com/components/cleishm/idfxx_persistent_log), d'après sa documentation, sans
+essai. C'est une première version, en C++, avec son propre format : il faudrait deux écritures différentes du même journal.
+
+**Écarté :** [log_router](https://components.espressif.com/components/espressif/log_router), d'Espressif, pour la carte. Il copie les messages
+d'ESP-IDF, pas des colonnes pour un tableur, et sa documentation ne prévoit pas d'effacer les anciens. Aucun composant trouvé ne fait un journal
+tournant sur carte. On écrit donc soi-même les fichiers, avec FAT sur la carte et LittleFS en flash.
+
+**Écarté :** lire l'exFAT. ESP-IDF contient ce code, mais désactivé et
+[sans réglage pour l'activer](https://docs.espressif.com/projects/esp-idf/en/release-v6.1/esp32/api-reference/storage/fatfs.html). Il
+faudrait garder une copie modifiée de son composant FAT, pour éviter un formatage par carte.
 
 ### Conservation de l'état
 

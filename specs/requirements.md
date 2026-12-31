@@ -283,7 +283,7 @@ Banc pour la lecture de la prise.
 **Notes :**
 
 - Une erreur dans la logique du contrôleur ne se détecte pas toujours, et ne se corrige pas d'elle-même. Le journal
-  (`JRN-01`) et les incidents gardés (`JRN-02`) permettent d'en chercher la cause après coup.
+  (`JRN-01`, `JRN-03`) permet d'en chercher la cause après coup.
 - Les causes connues sont dans [design.md](design.md#contrôle-de-la-prise).
 - « Du jour » désigne la journée que la prise doit contenir (`EXE-03`) : celle du lendemain, une fois envoyée.
 
@@ -555,35 +555,37 @@ reconnaître lui-même.
 **Vérification :** hôte pour les lignes écrites, le format et une carte absente ou pleine. Banc pour la vraie
 carte.
 
-### JRN-02 Incidents gardés sans carte
+### JRN-03 Dernières lignes du journal sans carte
 
-Le contrôleur garde lui-même la trace des derniers incidents, avec ou sans carte microSD.
+Le contrôleur garde lui-même les dernières lignes de son journal, avec ou sans carte microSD.
 
-**Justification :** un incident rare arrive souvent le jour où il n'y a pas de carte. Sans trace, on ne peut plus en chercher la cause.
-Une différence que le contrôleur a su corriger compte aussi : il a pu se tromper en la détectant ou en choisissant sa cause.
+**Justification :** un problème rare arrive souvent le jour où il n'y a pas de carte. Le but est de trouver les bogues du contrôleur, par
+exemple une synchronisation mal jugée. Il ne peut pas les reconnaître lui-même : il faut donc toutes les lignes, pas seulement les
+incidents.
 
 **Critère de satisfaction :**
 
-1. Un incident est gardé dans chacun de ces cas :
+1. Les lignes gardées sont les mêmes que sur la carte (`JRN-01`), qu'elles signalent un incident ou non.
+2. Un incident se reconnaît dans sa ligne. C'est l'un de ces cas :
    - une synchronisation (`EXE-08`) trouve une différence imprévue, corrigée ou non : cause connue ou inconnue (`EXE-06`), coupure de
      courant (`EXE-07`) ou conflit d'heure (`HOR-01`) ;
    - la prise devient inaccessible (`AFF-04`) ;
    - le firmware redémarre à cause d'une erreur.
-2. Il contient les mêmes informations que le journal (`JRN-01`, critère 3), dont la cause retenue, avec la date et l'heure.
-3. Il survit à une extinction du contrôleur et à une batterie vide.
-4. Les 20 derniers au moins sont gardés. Un nouvel incident remplace le plus ancien.
-5. Un même incident qui se répète n'occupe qu'une place, avec le nombre de fois, la première et la dernière date.
-6. L'utilisateur peut les lire sans carte microSD et sans ouvrir le boîtier.
+3. Les lignes survivent à une extinction, à une batterie vide et à un plantage. Une coupure pendant une écriture ne perd que la ligne en
+   cours.
+4. En usage normal, la dernière semaine au moins est gardée. Avant chaque écriture, le contrôleur vérifie que la ligne tient dans la place
+   réservée. Sinon, il efface d'abord les jours les plus anciens.
+5. Le journal ne prend jamais la place des plages ni des réglages.
+6. L'utilisateur peut lire toutes les lignes, ou seulement les incidents, sans carte microSD et sans ouvrir le boîtier.
 
-**Vérification :** hôte pour ce qui est gardé et remplacé, banc pour la mémoire du contrôleur.
+**Vérification :** hôte pour ce qui est gardé et effacé, banc pour la mémoire du contrôleur.
 
 **Notes :**
 
 - Ne sont pas des incidents : le passage au jour suivant (`AFF-11`), un changement de l'utilisateur et une prise commandée à la
   main (`AFF-15`). Ils sont prévus.
-- Une différence que le contrôleur ne voit pas ne laisse pas d'incident. Seul le journal de la carte microSD permet de la trouver, car il
-  note chaque synchronisation (`JRN-01`).
-- La façon de lire les incidents est dans [design.md](design.md#saisie-des-textes-et-mise-en-service).
+- Pour un problème qui dure plus d'une semaine, on met une carte microSD.
+- La façon de lire ces lignes est dans [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
 ## Après la v1
 

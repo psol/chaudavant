@@ -84,6 +84,16 @@ add_host_test(test_plug_check
 add_host_test(test_local_time
     SOURCES test_local_time.c ${local_time}/local_time.c
     INCLUDES ${local_time}/include)
+set(journal ${root}/components/journal)
+add_host_test(test_journal
+    SOURCES test_journal.c ${journal}/journal_event.c ${slots}/slots.c ${slots}/program.c
+        ${slots}/schedule.c ${slots}/plug_record.c ${slots}/plug_check.c ${local_time}/local_time.c
+    INCLUDES ${journal}/include ${slots}/include ${local_time}/include)
+add_host_test(test_journal_files
+    SOURCES test_journal_files.c ${journal}/journal_files.c ${journal}/journal_event.c ${slots}/slots.c
+        ${slots}/program.c ${slots}/schedule.c ${slots}/plug_record.c ${slots}/plug_check.c
+        ${local_time}/local_time.c
+    INCLUDES ${journal}/include ${slots}/include ${local_time}/include)
 
 set(actions ${root}/components/actions)
 add_host_test(test_action_queue
