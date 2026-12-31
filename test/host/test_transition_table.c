@@ -123,7 +123,6 @@ static void mode_running(void)
 // Les actions : les colonnes de la table ------------------------------------------------------------------
 
 static const slot_request_t REQUEST = {.slot = LONG, .name = "Balai", .span = {AT(6, 0), AT(7, 0)}};
-static exchange_report_t done;
 
 static const action_t ACTIONS[] = {
     {.type = ACTION_SLOT, .slot = TIGRE},
@@ -145,16 +144,16 @@ static const action_t ACTIONS[] = {
     {.type = ACTION_SERVER_READ},
     {.type = ACTION_SERVER_SILENT},
     {.type = ACTION_CORRECTION_STARTED},
-    {.type = ACTION_EXCHANGE_DONE, .report = &done},
+    {.type = ACTION_EXCHANGE_DONE},
     {.type = ACTION_EXCHANGE_FAILED},
     {.type = ACTION_WOKEN_BY_WHEEL},
     {.type = ACTION_WOKEN_BY_CLOCK},
     {.type = ACTION_BATTERY, .charge = BATTERY_LOW},
     {.type = ACTION_SCREEN_DRAWN},
     {.type = ACTION_SAVE_FAILED},
-    {.type = ACTION_SLOT_ADDED, .request = &REQUEST},
-    {.type = ACTION_SLOT_RENAMED, .request = &REQUEST},
-    {.type = ACTION_SLOT_REMOVED, .request = &REQUEST},
+    {.type = ACTION_SLOT_ADDED},
+    {.type = ACTION_SLOT_RENAMED},
+    {.type = ACTION_SLOT_REMOVED},
     {.type = ACTION_MODE_STARTED, .mode = MODE_SLOTS},
     {.type = ACTION_MODE_ENDED},
     {.type = ACTION_PLUG_PROVISIONED},
@@ -315,15 +314,17 @@ static void test_every_action_in_every_situation(void)
             scene.now.ms += 10;
             action_t action = ACTIONS[i];
             uint32_t number = scene.state.exchange.number;
-            done = (exchange_report_t){.number = number, .utc = scene.now.utc,
+            exchange_report_t done = {.number = number, .utc = scene.now.utc,
                                        .plug = {.schedule = scene.plug.schedule, .revision = scene.plug.revision,
                                                 .source = PLUG_SOURCE_TASK, .has_time = true, .time = scene.now.utc}};
-            if (action.type == ACTION_CORRECTION_STARTED || action.type == ACTION_EXCHANGE_FAILED) {
+            if (action.type == ACTION_CORRECTION_STARTED || action.type == ACTION_EXCHANGE_DONE ||
+                action.type == ACTION_EXCHANGE_FAILED) {
                 action.exchange.number = number;
             }
             app_state_t before = scene.state;
             effects_t effects;
-            transition(&scene.state, &action, scene.now, &effects);
+            transition_input_t input = {.now = scene.now, .report = &done, .request = &REQUEST};
+            transition(&scene.state, &action, &input, &effects);
             char actual[32];
             describe(&before, &scene.state, actual);
             if (strcmp(expected[i], actual)) {

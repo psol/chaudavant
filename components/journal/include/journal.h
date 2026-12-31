@@ -2,8 +2,9 @@
 #pragma once
 
 // Le journal, écrit à la fois dans la mémoire du contrôleur (JRN-03) et sur la carte microSD s'il y en a une
-// (JRN-01). Toutes les fonctions s'appellent depuis la même tâche. Sur le M5Paper, la carte microSD et l'écran
-// partagent le bus SPI : ne pas les appeler pendant un échange avec l'écran.
+// (JRN-01). Toutes les fonctions s'appellent depuis la même tâche, celle de la boucle principale. Les autres tâches lui
+// envoient leurs événements par une file, voir specs/design.md. Sur le M5Paper, la carte microSD et l'écran partagent
+// le bus SPI : ne pas les appeler pendant un échange avec l'écran.
 
 #include <stdbool.h>
 #include <stdio.h>

@@ -149,7 +149,7 @@ static void random_action(random_t *random)
     case ACTION_SLOT_ADDED:
     case ACTION_SLOT_RENAMED:
     case ACTION_SLOT_REMOVED:
-        action.request = &request;
+        scene.slot_request = request;
         break;
     default:
         break;

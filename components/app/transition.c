@@ -10,6 +10,7 @@
 typedef struct {
     app_state_t *state;
     const action_t *action;
+    const transition_input_t *input;
     effects_t *effects;
     // Avant l'action.
     unsigned visible_problem;
@@ -68,9 +69,10 @@ static void program_changed(step_t *step)
 
 // 1. Noter ce que dit l'action ---------------------------------------------------------------------
 
-static void note_time(step_t *step, instant_t now)
+static void note_time(step_t *step)
 {
     app_state_t *state = step->state;
+    instant_t now = step->input->now;
     state->now = now;
     if (step->action->type == ACTION_SERVER_READ || step->action->type == ACTION_SERVER_SILENT) {
         clock_record_reading(&state->clock, step->action->type == ACTION_SERVER_READ, now.utc);
@@ -152,8 +154,11 @@ static void note_exchange(step_t *step)
         return;
     }
     // La réponse d'un ancien échange est ignorée.
-    if (action->type == ACTION_EXCHANGE_DONE && action->report->number == exchange->number) {
-        exchange_done(step, action->report);
+    const exchange_report_t *report = step->input->report;
+    step->effects->exchange = exchange->number;
+    if (action->type == ACTION_EXCHANGE_DONE && action->exchange.number == exchange->number &&
+        report->number == exchange->number) {
+        exchange_done(step, report);
     } else if (action->type == ACTION_EXCHANGE_FAILED && action->exchange.number == exchange->number) {
         exchange_failed(step, action->exchange.server);
     } else if (state->now.ms >= exchange->until_ms) {
@@ -208,11 +213,11 @@ static void plug_provisioned(step_t *step)
     step->effects->save = true;
 }
 
-static void note(step_t *step, instant_t now)
+static void note(step_t *step)
 {
     app_state_t *state = step->state;
     const action_t *action = step->action;
-    note_time(step, now);
+    note_time(step);
     step->planned_on = app_is_planned_on(state, &state->program);
     note_exchange(step);
     note_mode(step);
@@ -399,7 +404,7 @@ static void undo_or_redo(step_t *step, bool undo)
 static void apply_request(step_t *step)
 {
     program_t *program = &step->state->program;
-    const slot_request_t *request = step->action->request;
+    const slot_request_t *request = step->input->request;
     step->effects->reply = true;
     if (!console_is_ready(step->state)) {
         step->effects->result = SLOT_REFUSED_BUSY;
@@ -590,16 +595,17 @@ static void update_sleep(step_t *step)
     state->save_failed = false;
 }
 
-void transition(app_state_t *state, const action_t *action, instant_t now, effects_t *effects)
+void transition(app_state_t *state, const action_t *action, const transition_input_t *input, effects_t *effects)
 {
     *effects = (effects_t){0};
     step_t step = {
         .state = state,
         .action = action,
+        .input = input,
         .effects = effects,
         .visible_problem = app_visible_problem(state),
     };
-    note(&step, now);
+    note(&step);
     update_screen(&step);
     update_control(&step);
     update_program(&step);

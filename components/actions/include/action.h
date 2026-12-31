@@ -35,7 +35,7 @@ typedef enum {
     ACTION_SERVER_SILENT,
     // Échange avec la prise.
     ACTION_CORRECTION_STARTED, // `exchange.number`.
-    ACTION_EXCHANGE_DONE,      // `report`.
+    ACTION_EXCHANGE_DONE,      // `exchange.number`. Le rapport suit un autre chemin, voir transition_input_t.
     ACTION_EXCHANGE_FAILED,    // `exchange`.
     // Contrôleur.
     ACTION_WOKEN_BY_WHEEL,
@@ -44,7 +44,7 @@ typedef enum {
     ACTION_SCREEN_DRAWN,
     ACTION_SAVE_FAILED,
     // Console.
-    ACTION_SLOT_ADDED,   // `request`, comme les deux suivantes.
+    ACTION_SLOT_ADDED,   // La demande suit un autre chemin, comme pour les deux suivantes : transition_input_t.
     ACTION_SLOT_RENAMED,
     ACTION_SLOT_REMOVED,
     ACTION_MODE_STARTED, // `mode`. Répétée dans le même mode, elle dit que la console sert encore.
@@ -93,15 +93,12 @@ typedef struct {
             uint32_t number;
             bool server; // Échec du serveur de temps : la prise n'a pas été essayée.
         } exchange;
-        // Données longues, dans app/include/exchange.h. Elles restent chez l'émetteur, qui n'y touche plus avant la
-        // réponse : le prochain échange, ou `reply` dans les effets.
-        const struct exchange_report *report;
-        const struct slot_request *request;
     };
 } action_t;
 
 #define MINUTE_NONE (-1)
 
 // La file garde une copie : l'émetteur peut être une autre tâche, et sa variable n'existe plus à la lecture. Une action
-// reste donc petite. Des données plus grandes restent chez l'émetteur, et l'action dit seulement qu'elles sont prêtes.
+// reste donc petite, et ne porte jamais d'adresse. Des données plus grandes passent par une boîte aux lettres, qui les
+// copie, et l'action dit seulement qu'elles y sont. Voir specs/design.md.
 _Static_assert(sizeof(action_t) <= 16, "Une action est copiée : elle doit rester petite");

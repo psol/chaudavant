@@ -24,7 +24,7 @@ flowchart LR
 | État | state | Une seule structure, découpée en domaines. Ce sont des données : elle ne fait rien d'elle-même |
 | Domaine | slice | Une partie de l'état, comme la prise ou le programme |
 | Action | action | Ce qui vient d'arriver : un toucher, l'heure, la réponse de la prise |
-| Fonction de transition | reducer | L'unique fonction qui calcule le nouvel état. Elle est pure |
+| Fonction de transition | reducer | L'unique fonction qui calcule le nouvel état. Contrairement à Redux, elle n'est pas pure : elle modifie l'état sur place, pour ne pas le copier à chaque action. Elle ne lit que ses paramètres, et n'a pas d'autre effet de bord |
 | Vue | selector | Ce que l'écran doit montrer, calculé d'après l'état |
 | Effet | effect | Ce que la boucle principale doit exécuter ensuite : lancer un échange, enregistrer en flash, endormir le contrôleur |
 
@@ -33,9 +33,11 @@ rend « lancer l'échange », la boucle le lance, et la tâche Bluetooth dépose
 
 **Une action est traitée jusqu'au bout avant la suivante.** L'écran se dessine ensuite : personne ne voit un état à moitié changé.
 
-**Aucune mémoire partagée.** Une seule tâche lit et change l'état. Le toucher, le Bluetooth et le WiFi tournent dans d'autres tâches :
+**Aucune mémoire partagée.** Une seule tâche lit et change l'état. Le toucher, le Bluetooth et le WiFi tournent dans d'autres tâches. Les
+moyens sont dans [design.md](design.md#tâches-et-synchronisation) :
 
-- vers l'état, elles déposent une action dans la file, seule structure partagée, donc protégée par un verrou ;
+- vers l'état, elles déposent une action dans la file, protégée par un verrou. Une donnée trop grande, comme le rapport de la prise, se copie
+  dans une boîte aux lettres ;
 - depuis l'état, la boucle leur donne une copie de ce qu'il faut, par exemple la programmation à envoyer.
 
 Cette copie peut vieillir : l'utilisateur change une plage pendant l'envoi. Chaque échange porte donc un numéro, et l'état retient ce
@@ -97,6 +99,8 @@ S'y ajoutent les données à dessiner : les plages, le jour affiché, l'heure, �
 - **L'ordre de priorité** des tableaux de [screen_design.md](screen_design.md#le-centre-de-lanneau) n'est écrit qu'une fois, dans le calcul
   de la vue. C'est une fonction pure : les tests vérifient ses priorités sans comparer d'images.
 - **La vue se recalcule à chaque dessin.** Elle n'est pas dans l'état, donc elle n'est jamais en retard sur lui.
+- **La vue est une copie,** sans adresse vers l'état. La boucle peut ainsi la comparer à la dernière dessinée, même si l'état a changé sur
+  place entre-temps. Pendant un réglage, elle contient déjà l'heure du cadran.
 
 **Sources :** [Redux](https://redux.js.org/recipes/computingderiveddata) recommande un état minimal et des valeurs calculées à part.
 [Android](https://developer.android.com/topic/architecture/ui-layer/stateholders) prépare l'état de l'écran hors de l'interface.
@@ -234,7 +238,8 @@ jamais deux à la fois.
 - **Qui fait quoi :** l'échange reçoit une copie du programme et du dernier envoi. Il compare avec `plug_check()`, corrige et relit. La
   fonction de transition juge ensuite le rapport final, avec le même programme.
 - **Avant la première commande à la prise,** « correction commencée » demande de noter en flash qu'un envoi commence. L'échange attend que
-  ce soit fait. Sinon, une coupure ressemblerait à une prise modifiée par quelqu'un d'autre.
+  ce soit fait. Sinon, une coupure ressemblerait à une prise modifiée par quelqu'un d'autre. L'accord porte le numéro de l'échange, comme
+  l'abandon.
 - **La confirmation** dit « Prise allumée » ou « Prise éteinte » si l'échange a changé la sortie ou exécuté une commande manuelle, sinon
   « Enregistré » s'il a envoyé des tâches, sinon « La prise répond ».
 - **« Réessayer »** lit aussi le serveur de temps, même si le dernier essai a moins d'une heure. Il n'impose l'état prévu que si l'état

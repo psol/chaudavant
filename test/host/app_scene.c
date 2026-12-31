@@ -12,18 +12,19 @@ scene_t scene;
 
 void scene_do(action_t action)
 {
-    TEST_ASSERT_FALSE_MESSAGE(action.type == ACTION_EXCHANGE_DONE && !action.report, "Rapport absent");
     app_state_t old = scene.state;
     if (action.type == ACTION_SERVER_READ && scene.clock_lost) {
         int64_t lost = scene.clock_lost;
         scene.clock_lost = 0;
         scene_shift_clock(lost);
     }
-    transition(&scene.state, &action, scene.now, &scene.effects);
+    transition_input_t input = {.now = scene.now, .report = &scene.report, .request = &scene.slot_request};
+    transition(&scene.state, &action, &input, &scene.effects);
     if (scene.effects.save) {
         scene.flash = app_saved(&scene.state);
     }
     if (scene.effects.abandon_exchange) {
+        TEST_ASSERT_EQUAL_UINT32(scene.request.number, scene.effects.exchange);
         scene.pending = false;
     }
     if (scene.effects.start_exchange) {
@@ -73,7 +74,8 @@ void scene_touch_button(button_t button)
 
 slot_result_t scene_request(action_type_t type, slot_request_t request)
 {
-    scene_do((action_t){.type = type, .request = &request});
+    scene.slot_request = request;
+    scene_do_type(type);
     TEST_ASSERT_TRUE_MESSAGE(scene.effects.reply, "La console n'a pas de réponse");
     return scene.effects.result;
 }
@@ -149,6 +151,7 @@ void scene_answer(void)
         if (sends || output || request->order) {
             scene_do((action_t){.type = ACTION_CORRECTION_STARTED, .exchange = {.number = request->number}});
             TEST_ASSERT_TRUE(scene.effects.correct && scene.effects.save);
+            TEST_ASSERT_EQUAL_UINT32(request->number, scene.effects.exchange);
         }
         if (sends) {
             if (!scene.plug.ignores_sending) {
@@ -172,7 +175,7 @@ void scene_answer(void)
         report->plug = read_plug();
     }
     scene.pending = false;
-    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .report = report});
+    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .exchange.number = report->number});
 }
 
 void scene_fail(bool server)

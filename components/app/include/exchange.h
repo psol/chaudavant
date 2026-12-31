@@ -23,9 +23,10 @@ typedef enum {
 //     2. s'arrêter là si `plug` est faux ;
 //     3. couper le WiFi de la prise si `cut_wifi` ;
 //     4. lire la prise et la comparer (plug_check, plug_time_action) ;
-//     5. s'il y a quelque chose à changer, déposer ACTION_CORRECTION_STARTED et attendre l'effet `correct` ;
+//     5. s'il y a quelque chose à changer, déposer ACTION_CORRECTION_STARTED et attendre l'effet `correct`
+//        qui porte ce numéro ;
 //     6. corriger, exécuter `order`, relire. Relecture non conforme : un second envoi complet, une fois ;
-//     7. déposer ACTION_EXCHANGE_DONE avec un rapport.
+//     7. mettre le rapport dans la boîte aux lettres, puis déposer ACTION_EXCHANGE_DONE.
 typedef struct {
     uint32_t number; // À rendre dans chaque action.
     bool ask_server;
@@ -50,7 +51,7 @@ typedef enum {
     OUTPUT_MANUAL,    // La commande manuelle.
 } output_order_t;
 
-typedef struct exchange_report {
+typedef struct {
     uint32_t number;
     // Le reste n'a de sens que si une prise était demandée.
     int64_t utc;        // Heure du contrôleur au moment de la dernière lecture.
@@ -62,7 +63,7 @@ typedef struct exchange_report {
 } exchange_report_t;
 
 // Une demande de la console sur une plage. Retirer n'utilise que `slot`, ajouter que les deux autres.
-typedef struct slot_request {
+typedef struct {
     int slot;
     char name[SLOT_NAME_SIZE];
     span_t span;

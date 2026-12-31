@@ -3,7 +3,8 @@
 
 // La file d'actions, seul chemin vers l'état. Elle absorbe la lenteur de l'écran (SAI-02) : pendant un geste
 // répétitif, l'état ne dépasse jamais ce qui est affiché ou en train de se dessiner.
-// Sans matériel ni horloge. Si plusieurs tâches s'en servent, l'appelant la protège par un verrou.
+// Sans matériel ni horloge. Elle n'a pas de verrou : plusieurs tâches y déposent, donc la boucle principale l'entoure
+// d'une seule fonction, qui prend le verrou, dépose l'action et réveille la boucle. Voir specs/design.md.
 //
 // La boucle principale :
 //

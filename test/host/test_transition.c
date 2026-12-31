@@ -386,11 +386,23 @@ static void test_old_answers_are_ignored(void)
     uint32_t old = scene.request.number + 7;
     scene_do((action_t){.type = ACTION_EXCHANGE_FAILED, .exchange = {.number = old}});
     ASSERT_PHASE(EXCHANGE_RUNNING);
-    exchange_report_t report = {.number = old};
-    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .report = &report});
+    scene.report = (exchange_report_t){.number = old};
+    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .exchange = {.number = old}});
     ASSERT_PHASE(EXCHANGE_RUNNING);
     scene_do((action_t){.type = ACTION_CORRECTION_STARTED, .exchange = {.number = old}});
     TEST_ASSERT_FALSE(scene.effects.correct);
+}
+
+// La boîte aux lettres peut contenir un autre rapport que celui annoncé.
+static void test_a_report_with_another_number_is_ignored(void)
+{
+    scene_wake(ACTION_WOKEN_BY_WHEEL);
+    scene.report = (exchange_report_t){.number = scene.request.number - 1};
+    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .exchange = {.number = scene.request.number}});
+    ASSERT_PHASE(EXCHANGE_RUNNING);
+    scene.report.number = scene.request.number;
+    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .exchange = {.number = scene.request.number - 1}});
+    ASSERT_PHASE(EXCHANGE_RUNNING);
 }
 
 static void test_a_silent_exchange_is_abandoned(void)
@@ -943,13 +955,13 @@ static void test_midnight_between_the_reading_and_the_answer(void)
     slot_set_active(&scene.state.program, LONG, 0, true); // Aujourd'hui et demain diffèrent.
     scene.state.plug.accepted = scene.state.program;
     scene_wake(ACTION_WOKEN_BY_WHEEL);
-    exchange_report_t report = {.number = scene.request.number, .utc = scene.now.utc,
+    scene.report = (exchange_report_t){.number = scene.request.number, .utc = scene.now.utc,
                                 .plug = {.schedule = scene.plug.schedule, .revision = scene.plug.revision,
                                          .source = PLUG_SOURCE_TASK, .has_time = true, .time = scene.now.utc}};
     scene.now.utc += 15;
     scene.now.ms += 15 * SECOND_MS;
     scene.pending = false;
-    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .report = &report});
+    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .exchange = {.number = scene.request.number}});
     TEST_ASSERT_EQUAL_HEX(0, scene.state.plug.causes);
     TEST_ASSERT_TRUE(program_equal(&scene.state.program, &scene.state.plug.accepted));
 }
@@ -981,6 +993,7 @@ int main(void)
     RUN_TEST(test_a_change_during_an_exchange_is_sent_next);
     RUN_TEST(test_locking_sends_at_once);
     RUN_TEST(test_old_answers_are_ignored);
+    RUN_TEST(test_a_report_with_another_number_is_ignored);
     RUN_TEST(test_a_silent_exchange_is_abandoned);
     RUN_TEST(test_a_silent_server_does_not_accuse_the_plug);
     RUN_TEST(test_manual_order_starts_at_once_with_the_changes);

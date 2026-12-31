@@ -46,7 +46,9 @@ typedef struct {
     scene_plug_t plug;
     bool pending;      // Un échange attend sa réponse.
     exchange_request_t request;
+    // Les boîtes aux lettres : ce que lit la boucle principale.
     exchange_report_t report;
+    slot_request_t slot_request;
     int exchanges;     // Nombre d'échanges lancés.
     app_saved_t flash;
     // Heure perdue : ce qui manque à celle du contrôleur, jusqu'à la réponse du serveur. Sinon 0.
