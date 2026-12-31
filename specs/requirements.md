@@ -180,6 +180,11 @@ effet pratique.
 **Critère de satisfaction :** l'écart entre l'heure prévue et le changement d'état mesuré ne
 dépasse jamais 60 secondes, en avance ou en retard.
 
+**Exception :** la prise doit changer de journée à minuit si la dernière plage finit après le dernier réveil de la soirée. Le contrôleur le
+fait au premier réveil qui suit (`AFF-11`). D'ici là, l'allumage de la nouvelle journée peut être en retard, et celui de la journée finie peut
+se répéter. Avancer un réveil à minuit pour ce cas rare compliquerait le produit. Deux plages qui se touchent à minuit
+s'enchaînent quand même (`PLG-03`), sauf dans [un cas](design.md#limites-acceptées).
+
 **Vérification :** banc.
 
 ### EXE-03 Programmation d'un seul jour
@@ -271,7 +276,7 @@ Il réagit ensuite selon la cause :
    et le note au journal. Par exemple, la batterie du contrôleur est restée vide trois jours.
 6. Après le passage à l'heure d'été, il remet la prise à l'heure et dans l'état prévu.
 7. Une coupure de courant suit `EXE-07`, une heure différente suit `HOR-01`. Dans tous les cas de cause connue,
-   l'écran montre la correction en cours (`AFF-12`), mais ne signale pas de problème.
+   l'écran montre la correction en cours (`AFF-17`), mais ne signale pas de problème.
 8. Dans tous les autres cas, l'écran signale le problème (`AFF-04`), et la prise ne reçoit aucun ordre du contrôleur tant que
    l'utilisateur ne le demande pas. La seule exception est l'envoi normal de la journée suivante (`AFF-11`).
 9. « Réessayer », ou un changement qui concerne la journée que la prise contient, renvoie toute la programmation et remet la
@@ -326,7 +331,7 @@ prise. Attendre le réveil périodique lui montrerait un écran faux.
 | Résultat | Suite |
 |---|---|
 | Tout est conforme | Rien à faire, rien à signaler |
-| Différence à corriger : la journée a changé (`AFF-11`), l'utilisateur a fait un changement, ou l'écart a une cause connue (`EXE-06`, `EXE-07`, `HOR-01`) | Le contrôleur corrige, et l'écran le montre (`AFF-12`) |
+| Différence à corriger : la journée a changé (`AFF-11`), l'utilisateur a fait un changement, ou l'écart a une cause connue (`EXE-06`, `EXE-07`, `HOR-01`) | Le contrôleur corrige, et l'écran le montre (`AFF-17`) |
 | Différence acceptée : prise allumée ou éteinte à la main | Le contrôleur ne corrige pas, et l'écran le dit si c'est l'utilisateur qui l'a réveillé (`AFF-15`) |
 | Différence sans cause connue | L'écran signale un problème (`EXE-06`, `AFF-04`) |
 | La prise ne répond pas | L'écran signale un problème (`AFF-04`) |

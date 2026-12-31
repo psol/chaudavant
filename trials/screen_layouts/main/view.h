@@ -50,7 +50,7 @@ typedef struct {
 
     sync_t sync;
     bool only_reads;    // Rien à envoyer : on relit la prise, pour confirmer qu'elle répond.
-    confirm_t confirm;  // Confirmation au centre de l'anneau (AFF-12).
+    confirm_t confirm;  // Confirmation au centre de l'anneau (AFF-17).
     bool plug_on;       // État de la prise, qui peut contredire la programmation.
     notice_t notice;    // Situation que montre le bandeau, avec une action (AFF-14).
     try_t trying;       // Action en cours auprès de la prise ou du serveur de temps.

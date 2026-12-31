@@ -124,7 +124,7 @@ L'écran eInk n'a ni animation ni couleur, et le même état donne toujours la m
 puis compare l'image, pixel par pixel, à celle enregistrée dans le dépôt. Un seul pixel différent fait échouer le test.
 
 - **Écrans à enregistrer :** chaque ligne des tableaux de [screen_design.md](screen_design.md) qui décrivent le centre de l'anneau, les
-  problèmes et la ligne de la prise. En plus : l'écran au repos, réveillé et éteint, la feuille, le cadran, 3, 4 et 5 plages, les
+  problèmes et la ligne de la prise. En plus : l'écran verrouillé, déverrouillé et éteint, la feuille, le cadran, 3, 4 et 5 plages, les
   chevauchements et midi. Cela fait environ 40 images.
 - **Pas une image par combinaison :** au-delà, plus personne ne les relit. Les autres cas passent par la
   [lisibilité mesurée](#la-lisibilité-mesurée).
@@ -181,7 +181,7 @@ Tout se fait une fois, pendant la mise au point, et se refait seulement si le de
 | Besoin | Question |
 |---|---|
 | `AFF-02` | Trouve-t-on chaque information sans aide ? |
-| `AFF-04`, `AFF-12`, `AFF-16`, `SRV-04` | Comprend-on les messages ? |
+| `AFF-04`, `AFF-17`, `AFF-16`, `SRV-04` | Comprend-on les messages ? |
 | `AFF-10` | À bout de bras, voit-on combien de plages sont choisies ? |
 | `AFF-14` | Remarque-t-on l'alerte ? |
 | `SAI-02`, `SAI-10` | Le geste est-il agréable et prévisible ? |

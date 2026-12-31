@@ -44,6 +44,7 @@ montée avec son antenne.
 | Repère | guideline | Une indication pour concevoir l'écran. Contrairement à un besoin, on peut s'en écarter avec une bonne raison. |
 | Semainier | week | La rangée de sept petits anneaux en bas de l'écran, d'aujourd'hui aux six jours suivants. Toucher un jour l'affiche en grand. |
 | Jour affiché | shown day | Le jour que montrent l'anneau et les plages autour (`AFF-11`). |
+| Jour choisi | chosen day | Le jour que l'utilisateur a demandé d'afficher, ou « automatique » s'il n'a rien demandé. |
 | Journée à envoyer | day to send | La journée que la prise doit contenir maintenant : aujourd'hui, puis demain une fois la dernière plage du jour finie (`AFF-11`). |
 | Envoi du lendemain | next-day sending | L'envoi que le contrôleur fait seul une fois la programmation du jour exécutée, sans action de l'utilisateur. |
 | Plage choisie | chosen slot | Sur l'écran, une plage active le jour affiché. |
@@ -51,6 +52,9 @@ montée avec son antenne.
 | Couloir | lane | La part d'épaisseur qu'occupe une plage quand plusieurs se chevauchent dans l'anneau. |
 | Cadran | dial | Le contrôle à trois anneaux de chiffres qui règle une heure. |
 | Action | action | Ce qui peut changer l'état d'application : un geste de l'utilisateur, l'horloge, la prise ou la fin d'un dessin. |
+| Fonction de transition | transition | L'unique fonction qui calcule le nouvel état d'application, d'après l'état et une action. |
+| Effet | effect | Ce que la fonction de transition demande d'exécuter ensuite, comme lancer un échange avec la prise. |
+| Vue | view | Ce que l'écran doit montrer, calculé d'après l'état d'application. Le dessin la suit sans rien décider. |
 | File d'actions | action queue | Le composant qui reçoit toutes les actions et les livre au rythme de l'écran. |
 | Répétition | repeated action | Une action produite par un geste répétitif, comme une molette tenue ou un glissé. |
 | Dessin terminé | drawn | L'action qui annonce que l'écran montre la nouvelle image. |
@@ -65,6 +69,7 @@ montée avec son antenne.
 | Bogue | bug | Une erreur dans la logique du contrôleur. Il ne peut pas la reconnaître lui-même : on l'analyse avec le journal (`JRN-01`). |
 | Réveil | wake-up | Le passage du contrôleur de la veille profonde ou de l'extinction à la marche, quelle qu'en soit la cause. « Allumage » se dit de la prise. |
 | Synchronisation | sync | L'échange où le contrôleur relit la prise, la compare à ce qu'il attend, puis corrige ou signale les différences (`EXE-08`). |
+| Écran verrouillé | locked screen | L'écran quand le toucher est ignoré : contrôleur endormi, éteint, ou réveillé seul (`AFF-05`, `SAI-06`). |
 | Réveil périodique | periodic wake-up | Le réveil du contrôleur à intervalle régulier, sans l'utilisateur, pour vérifier la prise et tenir le journal (`EXE-04`). |
 | Mise en service | provisioning | Les étapes qui rendent une prise neuve utilisable par le contrôleur. |
 | Bluetooth | ble | Toujours le Bluetooth Low Energy (BLE), jamais le Bluetooth classique. |

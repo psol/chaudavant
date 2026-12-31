@@ -93,8 +93,7 @@ jours à l'avance.
 
 - Un jour sans plage choisie, la prise ne s'allume pas.
 - L'heure sert seulement à voir que le contrôleur est à peu près à l'heure. La maison a d'autres horloges.
-- Quand tout va bien, l'écran n'écrit rien sur la communication avec la prise. Une confirmation passagère suffit
-  (`AFF-12`).
+- L'écran ne parle de la communication avec la prise que pendant un échange et juste après (`AFF-17`), ou s'il y a un problème.
 - La date n'est pas affichée. On choisit un jour de la semaine, que montrent le jour affiché et le semainier.
 - Le logo s'affiche normalement sans modification. Une variante, ou un autre dessin, ne le remplace que pour une
   information que le reste de l'écran ne montre pas, comme un problème (`AFF-04`).
@@ -114,7 +113,7 @@ lit, même contrôleur en panne (`EXE-03`).
 **Critère de satisfaction :** après chaque synchronisation (`EXE-08`), l'écran est dans un de ces cas :
 
 1. **La prise est conforme :** l'écran montre la programmation qu'elle contient, sans rien ajouter.
-2. **Le contrôleur corrige la prise :** l'écran le montre pendant l'opération (`AFF-12`). Il n'annonce une réussite qu'après
+2. **Le contrôleur corrige la prise :** l'écran le montre pendant l'opération (`AFF-17`). Il n'annonce une réussite qu'après
    relecture de la prise.
 3. **La prise est commandée à la main :** l'écran montre la programmation. Quand l'utilisateur réveille le contrôleur, il dit aussi
    que la prise est allumée ou éteinte manuellement (`AFF-15`).
@@ -123,7 +122,7 @@ lit, même contrôleur en panne (`EXE-03`).
 De plus :
 
 5. Quand la prise doit passer au jour suivant (`AFF-11`), l'écran ne montre ce jour qu'une fois la prise relue. Si l'envoi échoue,
-   il garde la journée que la prise contient et signale le problème.
+   il garde la journée que la prise contient et signale le problème. Si cette journée est passée, il montre aujourd'hui.
 6. Contrôleur éteint, la programmation contenue dans la prise reste visible à l'écran.
 
 **Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
@@ -145,8 +144,9 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
 2. L'alerte reste visible contrôleur éteint.
 3. Elle disparaît quand le problème est résolu, sans action de l'utilisateur.
 4. Si le contrôleur n'a pas pu vérifier son heure depuis 24 heures, l'écran l'indique, et depuis quand.
-5. Si le contrôleur n'a jamais lu l'heure depuis son démarrage, l'écran l'indique tout de suite et n'affiche
-   pas l'heure.
+5. Si le contrôleur ne connaît pas l'heure, l'écran l'indique tout de suite et n'affiche pas l'heure. Cela n'arrive qu'à l'installation
+   ou après une batterie vide, tant qu'il n'a pas pu lire l'heure. Ce problème est bloquant : les règles du point 7 s'appliquent. Une
+   heure lue une fois, même il y a longtemps, suit le point 4 : elle est signalée, et on travaille avec elle.
 6. Contrôleur réveillé, l'utilisateur peut relancer la communication. L'écran montre que l'essai est en cours,
    puis son résultat.
 7. Prise inaccessible, le message ne peut pas être fermé. On ne peut ni choisir ni régler une plage, ni annuler, ni rétablir, ni
@@ -168,7 +168,8 @@ pour la compréhension des messages.
 
 **Notes :**
 
-- **Bloquant :** rien ne peut être programmé. Aujourd'hui, le seul cas est la prise inaccessible. Les actions qui peuvent résoudre le problème
+- **Bloquant :** rien ne peut être programmé. Il y a trois cas : l'heure est inconnue, la prise est
+  inaccessible, ou aucune prise n'est mise en service. Sans l'heure, on ne sait pas quel jour est demain. Les actions qui peuvent résoudre le problème
   restent accessibles, comme réessayer ou mettre en service une autre prise. En cas de doute sur l'utilité d'une action pour
   débloquer, il vaut mieux la rendre accessible.
 - **Non bloquant :** l'heure n'est pas vérifiée, la batterie est faible, ou l'état de la prise est inexpliqué. On peut encore programmer la prise, et cela reste la
@@ -184,7 +185,7 @@ pour la compréhension des messages.
   [thèse sur les thermostats](https://carleton.scholaris.ca/server/api/core/bitstreams/d53e6b05-1153-4ec0-bd6a-5ecdecdb31f3/content),
   p. 48.
 
-### AFF-05 Écran au repos
+### AFF-05 Écran verrouillé
 
 En veille profonde ou contrôleur éteint, l'écran garde le dernier état stable. Il masque ce qui deviendrait faux et ce
 qui invite à toucher.
@@ -197,7 +198,7 @@ fait croire à une panne.
 1. En veille profonde, l'heure actuelle n'est plus affichée.
 2. Contrôleur éteint, la charge de la batterie n'est plus affichée non plus. L'alerte de batterie faible reste (`AFF-04`).
 3. En veille profonde, aucun bouton ni autre appel à l'action n'est affiché.
-4. Prise inaccessible, l'écran n'appelle qu'aux actions permises par `AFF-04`.
+4. Prise inaccessible ou heure inconnue, l'écran n'appelle qu'aux actions permises par `AFF-04`.
 5. Les signes d'état restent, comme ceux d'une plage choisie et du jour affiché.
 
 **Vérification :** hôte, avec les [écrans de référence](testing.md#les-écrans-de-référence).
@@ -285,13 +286,13 @@ le tenir viderait la batterie pour rien.
 1. Si la dernière plage active d'aujourd'hui finit à 7:45, l'écran montre aujourd'hui jusqu'à 7:45 au moins, et demain à 8:20
    au plus tard. Ces 35 minutes comprennent l'attente du réveil périodique (`EXE-04`), 30 minutes au plus, et une marge de 5 minutes pour
    la dérive de l'horloge et quelques essais de connexion.
-2. Si aucun réveil ne tombe entre cette fin et minuit, l'écran montre aujourd'hui jusqu'à minuit. À minuit, le jour change, et
-   l'écran montre le nouvel aujourd'hui.
+2. Si aucun réveil ne tombe entre cette fin et minuit, le jour change au premier réveil après minuit, avec le même délai. Aucun réveil
+   n'est avancé à minuit. Si l'écran est déverrouillé, il change dès minuit.
 3. Si aujourd'hui n'a pas de plage active, l'écran montre demain, même si demain n'en a pas non plus. Il ne
    cherche pas plus loin.
-4. L'utilisateur peut afficher un autre jour. Ce jour reste affiché jusqu'à la veille profonde, puis l'écran
-   revient au jour prévu ci-dessus.
-5. Une fois faite la synchronisation du réveil (`EXE-08`), le jour affiché ne change plus de lui-même avant la veille profonde.
+4. L'utilisateur peut afficher un autre jour. Ce jour reste affiché jusqu'au verrouillage, puis l'écran revient au jour prévu ci-dessus.
+   À minuit, il garde sa date : demain devient aujourd'hui.
+5. Modifier une plage choisit aussi le jour affiché : il ne change plus de lui-même avant le verrouillage, sauf à minuit.
 6. La prise reçoit la programmation du jour suivant quand l'écran y passe, selon les points 1 à 3. Afficher soi-même un autre jour
    n'envoie rien.
 7. Sans utilisation, le changement de jour n'augmente pas le nombre de réveils d'une journée de plus d'un.
@@ -302,41 +303,40 @@ le tenir viderait la batterie pour rien.
 **Notes :**
 
 - Si la prise est inaccessible, le délai du point 1 ne s'applique pas : l'écran signale le problème (`AFF-03`, `AFF-04`).
-- L'envoi à minuit ne coupe pas deux plages qui se touchent à minuit (`PLG-03`), voir
+- L'envoi peut attendre après minuit sans couper deux plages qui se touchent à minuit (`PLG-03`), voir
   [design.md](design.md#envoi-du-lendemain-dès-le-soir).
 
-### AFF-12 Confirmation de la prise
+### AFF-17 Échange avec la prise visible
 
-L'écran montre que le contrôleur modifie la prise, que ce soit après un changement de l'utilisateur ou pour corriger une différence
-(`EXE-08`). Après un changement, il montre d'abord qu'il n'est pas encore enregistré, puis confirme qu'il l'est.
+Contrôleur réveillé par l'utilisateur, l'écran montre chaque échange avec la prise : qu'il est en cours, puis que la prise a confirmé ou
+qu'il y a un problème.
 
-**Justification :** l'utilisateur sait que la prise est branchée et répond, sans attendre le lendemain. Pendant la
-temporisation (`SAI-03`), il ne croit pas que tout est déjà fait. Une correction faite par le contrôleur seul se voit aussi : si elle
-est interrompue par une panne, l'écran ne prétend pas que tout est en ordre.
+**Justification :** l'échange prend plusieurs secondes, et son résultat peut changer l'écran. Sans explication, une feuille qui s'ouvre 15
+secondes après le réveil ressemble à une panne. L'utilisateur peut travailler sans attendre, mais il sait que l'écran n'est pas encore
+vérifié. Il sait aussi que la prise est branchée et répond, sans attendre le lendemain.
 
 **Critère de satisfaction :**
 
-1. Dès le changement de l'utilisateur, l'écran indique que la programmation est modifiée, puis qu'elle s'enregistre, puis qu'elle est
-   enregistrée. La confirmation n'apparaît qu'après relecture de la prise (`AFF-03`).
-2. Si le changement concerne un jour que la prise ne contient pas encore (`EXE-03`), il n'y a rien à y enregistrer. Après
-   la même temporisation, le contrôleur contacte quand même la prise et la relit, pour vérifier qu'elle est accessible.
-   Pendant ce temps, l'écran n'indique rien. La confirmation dit seulement que la prise répond, pas que le changement y
-   est enregistré.
-3. Elle disparaît seule.
-4. Si la prise est inaccessible ou ne contient pas la programmation attendue, l'écran affiche un problème
-   (`AFF-04`), et pas de confirmation.
-5. Quand le contrôleur corrige la prise de lui-même, à n'importe quel réveil, l'écran indique que la programmation s'enregistre. Cela
-   vaut aussi pour le passage au jour suivant (`AFF-11`). Un échec s'affiche comme au point 4.
-6. Si l'utilisateur l'a réveillé, le contrôleur confirme ensuite comme au point 1. S'il s'est réveillé seul, il revient directement à
-   l'écran au repos (`AFF-05`), sans prolonger son réveil.
-7. La synchronisation d'un réveil est silencieuse : l'écran n'indique ni son début, ni sa réussite si tout est conforme. C'est le cas
-   de tous les jours, aussi quand l'utilisateur réveille le contrôleur.
+1. Pendant tout échange, l'écran indique que la synchronisation est en cours. C'est le même texte pour une lecture au réveil, un envoi,
+   une commande manuelle ou « Réessayer ».
+2. Pendant ce temps, l'utilisateur peut choisir et régler ses plages, sauf si la prise était déjà inaccessible (`AFF-04`).
+3. Ensuite, l'écran confirme, ou affiche un problème (`AFF-04`). La confirmation n'apparaît qu'après relecture de la prise (`AFF-03`). Elle
+   dit que la programmation est enregistrée, que la prise est allumée ou éteinte, ou seulement qu'elle répond s'il n'y avait rien à y
+   changer.
+4. Avant l'échange, pendant la temporisation (`SAI-03`), l'écran indique que la programmation est modifiée. Si le changement concerne un
+   jour que la prise ne contient pas encore (`EXE-03`), il n'indique rien.
+5. La confirmation disparaît seule.
+6. Si le contrôleur s'est réveillé seul, l'écran ne montre que les corrections, jamais une simple lecture. Une correction interrompue par
+   une panne reste ainsi visible. Ensuite, il revient directement à l'écran verrouillé (`AFF-05`), sans confirmation.
 
 **Vérification :** hôte pour l'état affiché et la [lisibilité mesurée](testing.md#la-lisibilité-mesurée). Humain, une fois,
 pour la compréhension.
 
-**Note :** cette confirmation n'est pas une alerte (`AFF-14`), car elle n'annonce rien d'inattendu. Son
-dessin est dans [screen_design.md](screen_design.md#le-centre-de-lanneau).
+**Notes :**
+
+- Cette confirmation n'est pas une alerte (`AFF-14`), car elle n'annonce rien d'inattendu. Son dessin est dans
+  [screen_design.md](screen_design.md#le-centre-de-lanneau).
+- Pendant le réglage d'une heure, le cadran cache ce texte.
 
 ### AFF-15 Prise commandée à la main
 
@@ -353,7 +353,8 @@ volontaire, et souvent de la même personne.
 3. C'est la même chose si le geste vient du bouton de la prise ou du contrôleur (`EXE-05`). Le texte ne les distingue pas.
 4. Si le geste a mis la prise dans l'état prévu par la programmation, l'écran ne dit rien de particulier.
 5. La comparaison se fait avec le moment présent, même si l'écran montre un autre jour.
-6. Au réveil par l'utilisateur, l'écran le propose de lui-même. Une fois la proposition fermée, elle ne revient pas seule avant
+6. Au réveil par l'utilisateur, l'écran le propose de lui-même dès que la prise a répondu, même si l'utilisateur a déjà commencé à
+   modifier une plage. Ce qu'il a réglé est gardé. Une fois la proposition fermée, elle ne revient pas seule avant
    le réveil suivant. S'il y a un problème, il passe d'abord (`AFF-04`) : la proposition ne s'affiche pas seule, même une fois le
    message ignoré.
 7. Le texte et l'action proposée changent seuls quand l'état n'est plus contraire à la programmation.
@@ -374,7 +375,7 @@ volontaire, et souvent de la même personne.
 ### AFF-16 Fonctions moins courantes à portée
 
 Ce qui ne sert pas tous les jours reste à portée, sans charger l'écran de tous les jours : annuler, rétablir, allumer ou éteindre la
-prise et, après la v1, la saisie depuis un navigateur.
+prise, verrouiller l'écran et, après la v1, la saisie depuis un navigateur.
 
 **Justification :** ces fonctions ont besoin de place. Voir les plages et les autres jours en même temps montre ce qu'on annule, même
 sur plusieurs jours.
@@ -591,7 +592,7 @@ horaires à la même plage. L'annonce évite la surprise, surtout quand on règl
 4. Si l'état prévu à 13:00 ne change pas, la prise n'est ni allumée ni éteinte. C'est le cas quand une autre plage active
    couvre 13:00, ou quand 10:00–15:00 devient 10:00–16:00. C'est vrai aussi si le bouton de la prise a été utilisé.
 5. L'écran annonce l'allumage ou l'extinction dès le changement, et permet de l'annuler. Il le confirme après relecture de
-   la prise (`AFF-12`).
+   la prise (`AFF-17`).
 6. Une annulation suit la même règle : elle rallume ou éteint la prise si l'état prévu change.
 7. L'état prévu est celui de l'heure où la prise reçoit le changement, pas celle du geste. Si la prise était inaccessible,
    c'est l'heure où elle répond de nouveau.

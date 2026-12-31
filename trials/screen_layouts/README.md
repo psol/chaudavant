@@ -58,7 +58,7 @@ Leaving the settings counts as waking the controller: the band or the sheet open
 fails and the second succeeds, to show both.
 
 After a change, the plug symbol shows three dots with "Modifié", then "Enregistrement…", then a check mark with
-"Enregistré" for 10 seconds (`AFF-12`). It only shows "La prise répond" when the change is for a day the plug does not
+"Enregistré" for 10 seconds (`AFF-17`). It only shows "La prise répond" when the change is for a day the plug does not
 hold. The controller never sleeps here. After 2 minutes without a touch, the screen
 shows what it would show at rest: the planned day (`AFF-11`) and the logo. Only the wheel wakes it, as on the real controller.
 

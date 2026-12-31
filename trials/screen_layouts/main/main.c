@@ -23,7 +23,7 @@
 #define SENDING_US 4000000        // Durée simulée d'un envoi à la prise.
 #define TRYING_US 3000000         // Durée simulée d'une action.
 #define FAILED_TRIES 1            // « Réessayer » échoue d'abord, pour voir les deux résultats.
-#define CONFIRM_US 10000000      // Durée de la confirmation (AFF-12).
+#define CONFIRM_US 10000000      // Durée de la confirmation (AFF-17).
 #define SLEEP_US 120000000        // Sans action, repos simulé : jour prévu (AFF-11) et logo (AFF-05).
 #define DIAL_OPEN_US 2000000      // Le cadran reste ouvert après le dernier dessin.
 #define DIAL_PAUSE_MS 100         // Temps passé sur une heure pour la choisir.
@@ -215,7 +215,7 @@ static bool plug_is_current(void)
 }
 
 // Tout changement attend la fin de la temporisation (SAI-03). S'il ne touche pas la journée contenue
-// dans la prise, il n'y a rien à envoyer : on la relit seulement (AFF-12).
+// dans la prise, il n'y a rien à envoyer : on la relit seulement (AFF-17).
 static void start_sync(void)
 {
     view.confirm = CONFIRM_NONE;

@@ -40,7 +40,8 @@ flowchart LR
     clock[Horloge et alarmes RTC] --> queue
     plug[Échanges avec la prise] --> queue
     queue --> state[État et transitions]
-    state --> screen[Dessin de l'écran]
+    state --> view[Calcul de la vue]
+    view --> screen[Dessin de l'écran]
     state --> plug
     state --> power[Énergie : veille, extinction]
     state --> journal[Journal microSD]
@@ -51,8 +52,8 @@ flowchart LR
   à cause de l'utilisateur ou de la prise, par le même chemin.
 - **La file** absorbe la lenteur de l'écran. Elle ne connaît ni l'état ni l'écran, et se teste
   sur l'hôte.
-- **Les transitions** sont une table : état et action donnent une condition, un effet et l'état
-  suivant. Les effets sur le matériel sont rendus comme des demandes, jamais exécutés sur place.
+- **L'état, les transitions et la vue** sont décrits dans [state_machine.md](state_machine.md). Les effets sur le matériel sont rendus
+  comme des demandes, jamais exécutés sur place.
 - **L'état** garde l'instant d'une échéance, pas un compte à rebours. Ce qui s'affiche s'en
   déduit.
 - **Le dessin de l'écran** suit [screen_design.md](screen_design.md).
@@ -94,8 +95,8 @@ le réveil périodique (`EXE-04`), fait tout ce qui est prévu à ce moment-là.
 - **À chaque fois,** il se synchronise avec la prise (`EXE-08`) et tient le journal.
 - **Au premier réveil après la fin de la dernière plage** (`AFF-11`), il envoie aussi la journée du lendemain, voir
   [l'algorithme](#envoi-du-lendemain-dès-le-soir). Aucun réveil n'est ajouté pour cela.
-- **À minuit,** il faut un réveil à l'heure juste seulement si la prise contient encore la journée qui finit. On avance pour cela le
-  réveil suivant, au lieu d'en ajouter un.
+- **À minuit,** aucun réveil n'est avancé. Si la prise contient encore la journée qui finit, le réveil périodique suivant la remplace :
+  c'est l'exception d'`EXE-02`.
 
 **À améliorer :** il faut appuyer 2 secondes sur la molette pour rallumer le contrôleur
 ([constat](hardware.md#appui-long-pour-allumer-le-contrôleur)). L'appui sera peut-être plus court si
@@ -112,11 +113,14 @@ non refait.
 
 ### Verrouillage de l'écran
 
-À la demande, un appui sur la molette met le contrôleur dans un état où le toucher est ignoré (`SAI-06`). Le même geste l'en sort.
+L'écran se verrouille par une ligne de la [feuille](screen_design.md#la-feuille), ou après 2 minutes sans geste (`SAI-06`). La molette le
+déverrouille.
 
 - **Contrôleur en veille profonde ou éteint,** le toucher est sans effet.
 - **Contrôleur en marche,** le firmware ignore le toucher. C'est le cas quand l'horloge RTC le rallume seul, ou quand il est branché
   en USB, car il ne s'éteint pas.
+
+**Écarté :** verrouiller en enfonçant la molette. Le contrôle n'est pas franc : on la fait tourner sans le vouloir, et inversement.
 
 ### Une seule journée dans la prise
 
@@ -137,6 +141,8 @@ servent aussi à comparer la prise à ce qui est attendu (`EXE-06`).
 
 **Écarté :**
 
+- **Un réveil avancé à minuit,** quand la prise contient encore la journée qui finit. Le cas est rare, et le réveil périodique le règle en 30
+  minutes au plus.
 - **L'envoi toujours à minuit.** Un échec ne se verrait que le matin, une fois la pièce froide.
 - **Des tâches datées du lendemain.** Contrôleur en panne, la journée ne se répète pas (`EXE-03`).
 - **Un envoi en deux fois,** le soir pour ce qui tombe avant l'heure actuelle, à minuit pour le reste. La prise contient alors un
@@ -153,7 +159,7 @@ Avec l'union des plages actives aujourd'hui :
 | La dernière plage est finie | Demain |
 
 Le contrôleur refait ce calcul à chaque réveil et à chaque changement de l'utilisateur. Il envoie si la journée ou ses tâches ont
-changé. L'envoi part donc au premier réveil qui suit la fin de la dernière plage, ou à minuit si aucun réveil ne tombe avant. Après un
+changé. L'envoi part donc au premier réveil qui suit la fin de la dernière plage, avant ou après minuit. Après un
 ajout pour aujourd'hui, la prise peut revenir de demain à aujourd'hui.
 
 #### 2. En déduire les tâches
@@ -201,9 +207,12 @@ Le mercredi est le 13, le jeudi le 14. Ces exemples servent de tests sur l'hôte
   tâches bien avant.
 - **Une coupure de courant pendant une panne du contrôleur.** La prise reste éteinte. C'est préférable à des
   allumages à une heure fausse. Ceux-ci reviennent après 22 jours, quand son horloge interne atteint 2026.
-- **Un envoi à minuit.** Il a lieu si aucun réveil ne tombe entre la fin de la dernière plage et minuit. La prise suit alors la nouvelle
-  journée avec quelques secondes de retard. Avec 22:00–23:45, puis 0:00–1:00, c'est le contrôleur qui allume. Si cet envoi échoue,
-  l'allumage de 0:00 est manqué ou, si l'ancienne journée commençait à 0:00, elle se répète jusqu'à l'envoi suivant.
+- **Une coupure peu après minuit.** Mercredi : 0:00–0:15 et 22:00–24:00. Jeudi : 0:00–1:00. À minuit, la prise répète l'allumage de mercredi,
+  qui dure 15 minutes. Elle s'éteint donc à 0:15, jusqu'à l'envoi de jeudi, au réveil suivant.
+- **Un envoi après minuit.** Il a lieu si aucun réveil ne tombe entre la fin de la dernière plage et minuit. La prise suit alors la nouvelle
+  journée avec 30 minutes de retard au plus, un peu plus si l'horloge dérive ou si la connexion échoue. Avec 22:00–23:45, puis
+  0:00–1:00, c'est le contrôleur qui allume. Si cet envoi échoue, l'allumage de 0:00 est manqué ou, si l'ancienne journée commençait à
+  0:00, elle se répète jusqu'à l'envoi suivant.
 
 ### Déroulement d'un envoi
 
@@ -217,13 +226,13 @@ Le mercredi est le 13, le jeudi le 14. Ces exemples servent de tests sur l'hôte
 8. Relire l'heure, les tâches, leur compteur et la sortie. Si tout est conforme, enregistrer le compteur et noter que l'envoi est fini.
 9. Redessiner l'écran (`AFF-03`).
 
-Avant l'étape 1, l'écran indique que la programmation s'enregistre (`AFF-12`). Une tâche identique dans l'ancienne et la nouvelle programmation reste en place. Un changement pour un jour que la prise ne contient
-pas ne demande que l'étape 8 (`AFF-12`).
+Avant l'étape 1, l'écran indique que la synchronisation est en cours (`AFF-17`). Une tâche identique dans l'ancienne
+et la nouvelle programmation reste en place. Un changement pour un jour que la prise ne contient pas ne demande que l'étape 8 (`AFF-17`).
 
 **Si la liaison coupe,** tout reprend au début au réveil suivant. Entre-temps, une extinction ou une durée suit toujours un
 allumage. Avec cinq plages au plus, l'ancienne et la nouvelle programmation tiennent ensemble dans les 20 tâches.
 
-**Si une coupure arrive entre les étapes 8 et 9,** l'écran indique encore un enregistrement en cours, jusqu'au réveil suivant.
+**Si une coupure arrive entre les étapes 8 et 9,** l'écran indique encore une synchronisation en cours, jusqu'au réveil suivant.
 
 **Écarté :** tout effacer, puis renvoyer, comme le firmware d'essai. Dans un modèle de la prise, avec 20 000 changements coupés après
 chaque commande, un quart des coupures laissait la prise sans extinction prévue. Avec l'ordre ci-dessus, aucune.
@@ -354,7 +363,7 @@ Dans retimer, la file attend encore 200 ms après chaque dessin. Ici, elle n'att
 | **Indirect et répété :** une molette tenue fait défiler les valeurs | On ne sait quand relâcher qu'en lisant l'écran. Sans attente, la valeur suivante part avant qu'on ait lu | 200 ms dans retimer |
 | **Indirect, sans répétition :** un appui sur la molette | Un appui a un seul effet : il n'y a rien à relâcher à temps | Aucune |
 
-La molette ne répète rien : elle [ouvre et ferme la feuille](screen_design.md#la-feuille), et verrouille l'écran. L'attente n'est donc pas
+La molette ne répète rien : elle [ouvre et ferme la feuille](screen_design.md#la-feuille), et déverrouille l'écran. L'attente n'est donc pas
 dans le code.
 
 **Si un geste indirect et répété revient,** il faut la remettre pour lui seul. La file note l'heure de « dessin terminé », et ne livre la

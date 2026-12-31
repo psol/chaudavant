@@ -24,7 +24,9 @@ Le principe est « forte cohésion, faible couplage ». La logique et l'état ne
   plage est dans l'état d'application, le délai d'attente du Bluetooth reste dans son composant.
 - Un composant technique signale un changement par une action. Il ne modifie jamais
   l'état d'application.
-- L'écran se dessine à partir de l'état d'application et n'y écrit rien.
+- On n'enregistre pas dans l'état ce qui se calcule d'après lui.
+- L'écran se dessine à partir de la vue, que calcule une fonction pure d'après l'état. Le dessin ne contient aucune règle du produit et
+  n'écrit rien dans l'état. Voir [state_machine.md](state_machine.md#la-vue).
 - Le dessin produit une image en mémoire, sans ESP-IDF ni matériel. Le même code donne ainsi les
   [écrans de référence](testing.md#les-écrans-de-référence) sur l'hôte.
 - Aucune variable globale modifiable n'est partagée entre composants.

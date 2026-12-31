@@ -7,7 +7,7 @@ l'écran remplit les besoins de [ux.md](ux.md). Les mesures sont en pixels, pour
 Le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/) montre ce dessin. Chaque
 règle vient d'un essai ou d'une discussion : on peut la changer, avec une meilleure raison.
 
-![L'écran au repos, puis réveillé, le réglage d'une heure et l'annonce d'un effet immédiat](images/screen.png)
+![L'écran verrouillé, puis réveillé, le réglage d'une heure et l'annonce d'un effet immédiat](images/screen.png)
 
 ## Principes
 
@@ -154,22 +154,23 @@ Le passage a 10 minutes de large, 5 de chaque côté de midi.
 
 ## Le centre de l'anneau
 
-Au repos, le centre montre normalement le [logo principal](../assets/logo/guidelines.md), sans modification :
+Écran verrouillé, le centre montre normalement le [logo principal](../assets/logo/guidelines.md), sans modification :
 c'est la marque du produit. Contrôleur réveillé, l'heure le remplace. Une variante ne le remplace que pour une
 information que le reste de l'écran ne montre pas.
 
 | Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
 | Une heure est en cours de réglage | Rien : le cadran cache une moitié de l'anneau et [dit déjà tout](#le-cadran-de-réglage) |
-| Prise inaccessible (`AFF-04`) | Le chat « Problème », seul. [La cause](#un-problème) est dans le bandeau |
-| Un changement ou une correction n'est pas encore dans la prise (`AFF-12`) | La prise avec trois points, et « Modifié » ou « Enregistrement… » |
-| La communication vient d'être confirmée (`AFF-12`) | La prise cochée, avec « Enregistré » ou « La prise répond » |
+| Un échange avec la prise est en cours (`AFF-17`). Contrôleur réveillé seul : seulement s'il corrige la prise | La prise avec trois points, et « Synchronisation… » |
+| Heure inconnue ou prise inaccessible (`AFF-04`) | Le chat « Problème », seul. [La cause](#un-problème) est dans le bandeau |
+| Un changement n'est pas encore dans la prise (`AFF-17`) | La prise avec trois points, et « Modifié » |
+| La communication vient d'être confirmée (`AFF-17`) | La prise cochée, avec « Enregistré » ou « La prise répond » |
 | Contrôleur réveillé, heure non vérifiée depuis 24 heures | L'heure, avec « non vérifiée » dessous |
 | Contrôleur réveillé | L'heure |
-| Contrôleur au repos, batterie faible (`AFF-04`) | Le chat « Problème », avec la cause dessous |
-| Contrôleur au repos, état de la prise inexpliqué (`AFF-04`) | Le chat « Problème », avec la cause dessous |
-| Contrôleur au repos, heure non vérifiée depuis 24 heures | Le chat « Problème », avec la cause dessous |
-| Contrôleur au repos, prise allumée ou non | Logo principal |
+| Écran verrouillé, batterie faible (`AFF-04`) | Le chat « Problème », avec la cause dessous |
+| Écran verrouillé, état de la prise inexpliqué (`AFF-04`) | Le chat « Problème », avec la cause dessous |
+| Écran verrouillé, heure non vérifiée depuis 24 heures | Le chat « Problème », avec la cause dessous |
+| Écran verrouillé, prise allumée ou non | Logo principal |
 
 Après la v1, le préchauffage aura sa variante : la prise s'allume alors avant l'heure que montre l'anneau.
 
@@ -195,9 +196,9 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
 | Moment | Signe | Texte |
 |---|---|---|
 | Dès le changement, pendant la temporisation | Trois points | « Modifié » |
-| Pendant l'envoi, demandé par l'utilisateur ou non | Trois points | « Enregistrement… » |
-| Après relecture | Coche | « Enregistré » |
-| Changement pour un jour que la prise ne contient pas encore | Aucun pendant la temporisation et la relecture, puis la coche | L'heure, puis « La prise répond » |
+| Pendant tout échange avec la prise | Trois points | « Synchronisation… » |
+| Après un envoi relu | Coche | « Enregistré » |
+| Après une simple lecture, au réveil ou pour un jour que la prise ne contient pas encore | Coche | « La prise répond » |
 | Après « Allumer 1 h », « Éteindre » ou « Rallumer » (`EXE-05`, `AFF-15`), ou un changement qui allume ou éteint la prise (`SAI-11`) | Coche | « Prise éteinte » ou « Prise allumée » |
 
 - La coche dans un disque noir est le signe du bandeau : la prise est là et la communication passe. Elle répond au chat
@@ -209,11 +210,14 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
   [plug-ok.svg](images/plug-ok.svg).
 - Le texte est en SemiBold 28, avec le haut des majuscules à y = 492.
 - L'ensemble est assez haut pour laisser au moins 24 pixels de blanc entre « La prise répond » et une plage du matin,
-  même de 4:00 à 8:00. « Enregistrement… » est plus long et n'en laisse que 13, pendant quelques secondes.
+  même de 4:00 à 8:00. « Synchronisation… » est plus long et n'en laisse qu'environ 8, pendant quelques secondes. C'est un calcul : à
+  vérifier sur l'écran.
 - La coche reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
   suite.
-- Si le contrôleur s'est réveillé seul et corrige la prise, « Enregistrement… » s'affiche pendant l'envoi. Il n'y a ensuite pas de
-  coche : l'écran au repos revient tout de suite, pour économiser la batterie.
+- **Un seul texte pour tous les échanges.** Ce qui compte, c'est de voir que le contrôleur parle à la prise, puis qu'elle a confirmé ou non.
+- L'image ci-dessus date d'avant ce texte unique : elle montre encore « Enregistrement… ».
+- Si le contrôleur s'est réveillé seul et corrige la prise, « Synchronisation… » s'affiche pendant l'envoi. Il n'y a ensuite pas de
+  coche : l'écran verrouillé revient tout de suite, pour économiser la batterie.
 - On peut la manquer sans conséquence : si l'envoi échoue, un problème s'affiche et reste.
 
 ### Un problème
@@ -225,12 +229,13 @@ quand rien ne peut être programmé, l'heure reste quand on peut continuer.
 
 | Situation (`AFF-04`) | Au centre, réveillé | Bandeau | En veille |
 |---|---|---|---|
+| Heure inconnue | Le chat | « Heure inconnue », « Réessayer » | Le chat, et le bandeau sans bouton |
 | Prise inaccessible | Le chat | « Prise inaccessible depuis 20:30 », « Réessayer » | Le chat, et le bandeau sans bouton |
 | Heure non vérifiée depuis 24 heures | L'heure, et « non vérifiée » | « Heure non vérifiée depuis hier », « Réessayer » | Le chat, et « Heure non vérifiée », « depuis hier » dessous |
 | Batterie faible | L'heure | « Batterie faible, à recharger », sans bouton | Le chat, et « Batterie faible », « à recharger » dessous |
-| État inexpliqué | L'heure | « Prise déréglée », « Réessayer » | Le chat, et « Prise déréglée » dessous |
+| État inexpliqué | L'heure | « Synchronisation nécessaire », « Réessayer » | Le chat, et « Synchronisation », « nécessaire » dessous |
 
-- S'il y a plusieurs problèmes, l'ordre est la prise inaccessible, la batterie, l'état inexpliqué, puis l'heure. La prise inaccessible et la batterie faible
+- S'il y a plusieurs problèmes, l'ordre est l'heure inconnue, la prise inaccessible, la batterie, l'état inexpliqué, puis l'heure. La prise inaccessible et la batterie faible
   s'affichent ensemble : l'une dans le bandeau, l'autre sous le chat. L'une peut durer et cacher l'autre jusqu'à l'arrêt du
   contrôleur.
 - Quand le bandeau de la batterie est fermé, la petite batterie presque vide reste en haut à droite.
@@ -328,24 +333,25 @@ Il montre les alertes d'`AFF-14`, sur le modèle du
 
 ### Un problème à signaler
 
-Quatre situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur. Quand l'alerte s'affiche, se ferme ou
+Cinq situations. Il n'y a pas d'icône : le texte et le bouton prennent toute la largeur. Quand l'alerte s'affiche, se ferme ou
 revient est dans `AFF-04` et `AFF-14`.
 
 | Situation (`AFF-04`) | Texte | Bouton |
 |---|---|---|
+| Heure inconnue | « Heure inconnue » | « Réessayer », absent en veille |
 | Prise inaccessible | « Prise inaccessible depuis 20:30 » | « Réessayer », absent en veille |
 | Batterie faible | « Batterie faible, à recharger » | Aucun |
-| État inexpliqué | « Prise déréglée » | « Réessayer » |
+| État inexpliqué | « Synchronisation nécessaire » | « Réessayer » |
 | Heure non vérifiée | « Heure non vérifiée depuis hier » | « Réessayer » |
 
 - Il n'y a pas de délai : le bandeau attend un geste, la fin du problème ou la veille.
 - Toucher le bandeau à côté du bouton le ferme aussi, si le problème peut être ignoré. Les points sous les heures rappellent
   discrètement que le reste de l'écran réagit toujours.
-- Après « Réessayer », « Essai en cours… » remplace le texte et le bouton. S'il réussit, le bandeau se ferme, et la
-  [confirmation](#la-confirmation) s'affiche s'il s'agit de la prise. S'il échoue, le premier message revient.
-- S'il y a plusieurs situations : la prise inaccessible, la batterie faible, l'état inexpliqué, puis l'heure non vérifiée. « Non vérifiée »
+- Pendant un échange, le bouton disparaît et le centre montre « Synchronisation… ». S'il réussit, le bandeau se ferme, et la
+  [confirmation](#la-confirmation) s'affiche. S'il échoue, le bouton revient.
+- S'il y a plusieurs situations : l'heure inconnue, la prise inaccessible, la batterie faible, l'état inexpliqué, puis l'heure non vérifiée. « Non vérifiée »
   se lit de toute façon au centre.
-- **Prise inaccessible, l'écran est bloqué,** sauf ce qui permet de se connecter à une prise (`AFF-04`) : « Réessayer », la molette
+- **Heure inconnue ou prise inaccessible, l'écran est bloqué,** sauf ce qui permet de se connecter à une prise (`AFF-04`) : « Réessayer », la molette
   pour ouvrir la feuille et, après la v1, « QR code » pour en mettre une autre en service. Les plages ne réagissent plus,
   et le souligné de points disparaît sous les heures : il inviterait à toucher.
 
@@ -359,7 +365,8 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
   bandeau qu'on peut ignorer.
 - **Rien à l'écran n'annonce la feuille,** et elle n'a pas de bouton pour la fermer. MMD demande une sortie visible. On s'en écarte :
   le geste s'apprend une fois, comme secouer un iPhone pour annuler.
-- Elle s'ouvre d'elle-même au réveil pour une prise commandée à la main (`AFF-15`), et reste ouverte si cet état change.
+- Elle s'ouvre d'elle-même au réveil pour une prise commandée à la main (`AFF-15`), dès que la prise a répondu, et reste ouverte si cet état
+  change. Un cadran ouvert se ferme, et l'heure réglée est gardée. « Synchronisation… » a prévenu que l'écran pouvait encore changer.
 - **L'anneau remonte,** pour deux raisons. La feuille est plus haute, donc toutes ses lignes tiennent. Et le mouvement confirme
   le geste : on pousse la molette vers le haut, et la feuille pousse le contenu de l'écran vers le haut.
 - **Les noms des plages disparaissent,** pour laisser cette place. L'anneau et le jour affiché suffisent à montrer l'effet d'une
@@ -375,7 +382,10 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 | 1 | L'action qui sera annulée | « Annuler » |
 | 2 | L'action qui sera rétablie | « Rétablir » |
 | 3 | [L'état de la prise](#la-ligne-de-la-prise) | « Allumer 1 h », « Éteindre », « Rallumer » ou « Réessayer » |
-| 4, après la v1 | « Saisie sur téléphone » | « QR code » |
+| 4 | « Verrouiller l'écran » | « Verrouiller » |
+
+Après la v1, « Saisie sur téléphone » et son bouton « QR code » demandent une cinquième ligne. Sa place reste à trouver, dans
+[#30](https://github.com/psol/chaudavant/issues/30).
 
 ### Annuler et rétablir
 
@@ -389,8 +399,8 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 
 | Situation, de la plus prioritaire à la moins prioritaire | Texte | Bouton |
 |---|---|---|
-| Prise inaccessible (`AFF-04`) | « Prise inaccessible », puis « Essai en cours… » | « Réessayer », puis aucun |
-| On vient d'appuyer sur le bouton de cette ligne | « Allumage en cours… » ou « Extinction en cours… » | Aucun |
+| Un échange avec la prise est en cours (`AFF-17`) | « Synchronisation… » | Aucun |
+| Prise inaccessible (`AFF-04`) | « Prise inaccessible » | « Réessayer » |
 | Un changement va agir tout de suite (`SAI-11`) | « La prise va s'allumer » ou « La prise va s'éteindre » | Aucun |
 | Allumée, comme prévu | « Prise allumée » | « Éteindre » |
 | Allumée, contre la programmation (`AFF-15`) | « Prise allumée manuellement » | « Éteindre » |
@@ -470,7 +480,7 @@ dans [#36](https://github.com/psol/chaudavant/issues/36).
 - Tout nouveau choix pendant l'attente la fait repartir du début, une annulation aussi.
 - Rien ne part pendant qu'un cadran est ouvert.
 - Un choix qui ne change pas la journée contenue dans la prise, comme un choix pour un jour lointain, n'envoie
-  rien. Le contrôleur relit quand même la prise, pour confirmer que la communication est bonne (`AFF-12`).
+  rien. Le contrôleur relit quand même la prise, pour confirmer que la communication est bonne (`AFF-17`).
 - Si la prise devient inaccessible, l'envoi attend, et l'écran se bloque. Il reprend quand elle répond (`AFF-04`).
 
 ## Une plage en cours
@@ -574,16 +584,16 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 | Un bandeau pour une prise allumée ou éteinte à la main | La feuille réunit déjà tout ce qui commande la prise |
 | Une feuille qui couvre le bas sans déplacer le reste | Elle cache le semainier, donc les autres jours |
 | Une liste des dernières actions, où toucher celle jusqu'à laquelle revenir | Montre tout d'un coup, mais plus chargée, et ressemble à un menu |
+| « Prise déréglée », pour un état inexpliqué | Le texte accuse la prise, alors que l'erreur peut venir du contrôleur |
 | Un bouton « Réglages » dans la feuille | Les opérations rares demandent de la saisie : le QR code le remplace |
 
 ## À régler
 
 - **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
-- **Le début d'un envoi.** « Enregistrement… » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
+- **Le début d'un envoi.** « Synchronisation… » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
   [#27](https://github.com/psol/chaudavant/issues/27).
-- **« Prise déréglée ».** Le texte de l'état inexpliqué n'a pas encore été essayé sur l'écran.
-- **L'heure jamais lue depuis le démarrage** (`AFF-04`). Sans elle, on ne sait pas quel jour est demain : le message
-  « Heure non vérifiée » ne convient pas.
+- **« Synchronisation nécessaire » et « Synchronisation… ».** Ces textes n'ont pas encore été essayés sur l'écran.
+- **Aucune prise mise en service.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie à la console.
 - **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
   bouton n'a rien fait.
 - **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières
