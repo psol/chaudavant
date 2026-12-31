@@ -49,6 +49,8 @@ typedef struct {
     exchange_report_t report;
     int exchanges;     // Nombre d'échanges lancés.
     app_saved_t flash;
+    // Heure perdue : ce qui manque à celle du contrôleur, jusqu'à la réponse du serveur. Sinon 0.
+    int64_t clock_lost;
     // Appelé après chaque action, s'il existe, avec l'état d'avant.
     void (*check)(const app_state_t *old, action_type_t type);
 } scene_t;

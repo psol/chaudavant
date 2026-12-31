@@ -139,6 +139,11 @@ static void random_action(random_t *random)
     case ACTION_EXCHANGE_FAILED:
         action.exchange.number = scene.state.exchange.number - 1;
         break;
+    case ACTION_SERVER_READ: // Le serveur n'est lu que pendant un échange.
+        if (scene.clock_lost && !scene.pending) {
+            return;
+        }
+        break;
     case ACTION_EXCHANGE_DONE:
         return; // scene_answer s'en charge.
     case ACTION_SLOT_ADDED:
@@ -194,7 +199,17 @@ static void answer(random_t *random)
             TEST_ASSERT_EQUAL_INT_MESSAGE(scene.plug.on, app_plug_is_on(&scene.state), "AFF-03");
         }
     } else {
-        scene_fail(!scene.request.plug);
+        scene_fail(!scene.request.plug || scene.clock_lost);
+    }
+}
+
+// Une coupure a parfois arrêté l'horloge : elle repart en 2000, jusqu'à la réponse du serveur.
+static void lose_clock(random_t *random)
+{
+    if (!scene.clock_lost && random_chance(random, 15)) {
+        int64_t lost = (scene.now.utc - sim_paris_ms(2000, 1, 1, 0, 0, 0) / 1000) / 60 * 60;
+        scene_shift_clock(-lost);
+        scene.clock_lost = lost;
     }
 }
 
@@ -211,6 +226,7 @@ static void one_run(random_t *random)
     if (random_chance(random, 10)) {
         scene.flash = (app_saved_t){0};
     }
+    lose_clock(random);
     scene_wake(random_chance(random, 80) ? ACTION_WOKEN_BY_WHEEL : ACTION_WOKEN_BY_CLOCK);
     for (int i = 0; i < 80; i++) {
         int kind = random_between(random, 0, 99);
@@ -227,10 +243,13 @@ static void one_run(random_t *random)
         } else if (kind < 83) {
             scene.plug.ignores_sending ^= true;
         } else if (kind < 84) {
-            scene_shift_clock(random_between(random, -100000, 100000));
-            scene_do_type(ACTION_SERVER_READ);
+            if (!scene.clock_lost) {
+                scene_shift_clock(random_between(random, -100000, 100000));
+                scene_do_type(ACTION_SERVER_READ);
+            }
         } else if (kind < 86) {
             if (scene.effects.sleep) { // Le contrôleur s'éteint vraiment, puis se réveille.
+                lose_clock(random);
                 scene_wake(random_chance(random, 50) ? ACTION_WOKEN_BY_WHEEL : ACTION_WOKEN_BY_CLOCK);
             }
         } else {

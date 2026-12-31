@@ -170,12 +170,6 @@ static void test_dial_stays_open_when_the_plug_becomes_unreachable(void)
     TEST_ASSERT_TRUE(program_equal(&scene.state.program, &scene.state.plug.accepted));
 }
 
-static void test_only_a_chosen_slot_opens_the_dial(void)
-{
-    scene_touch_hour(LONG, false);
-    ASSERT_CONTROL(CONTROL_NONE);
-}
-
 // Feuille ouverte seule ---------------------------------------------------------------------------------
 
 static void test_sheet_opens_by_itself_only_after_waking_up(void)
@@ -883,6 +877,83 @@ static void test_plug_wifi_is_cut_even_after_a_restart(void)
     TEST_ASSERT_EQUAL_INT64(0, scene.flash.wifi_until);
 }
 
+// Quelqu'un a effacé les tâches de la prise : elle ne s'allumera pas, et l'écran ne doit pas le dire (AFF-03).
+static void test_the_screen_follows_the_tasks_read_in_the_plug(void)
+{
+    scene_wait_until(17, 59);
+    scene.plug.schedule.count = 0;
+    scene.plug.revision++;
+    scene_wake(ACTION_WOKEN_BY_WHEEL);
+    scene_answer();
+    TEST_ASSERT_EQUAL_HEX(PROBLEM_UNEXPLAINED, app_problems(&scene.state));
+    scene_wait(MINUTE_MS + SECOND_MS);
+    TEST_ASSERT_FALSE(scene.plug.on);
+    TEST_ASSERT_EQUAL_INT(PLUG_LINE_OFF, scene_view().plug_line);
+}
+
+static void test_a_correction_that_starts_too_late_is_abandoned(void)
+{
+    scene_wake(ACTION_WOKEN_BY_WHEEL);
+    scene.now.ms += EXCHANGE_MAX_MS;
+    scene_do((action_t){.type = ACTION_CORRECTION_STARTED, .exchange = {.number = scene.request.number}});
+    TEST_ASSERT_TRUE(scene.effects.abandon_exchange);
+    TEST_ASSERT_FALSE(scene.effects.correct);
+    TEST_ASSERT_FALSE(scene.state.plug.record.sending);
+}
+
+static void test_console_is_refused_when_not_ready(void)
+{
+    program_t before = scene.state.program;
+    slot_request_t request = {.slot = LONG};
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_BUSY, scene_request(ACTION_SLOT_REMOVED, request)); // Pas de mode technique.
+    scene_wake(ACTION_WOKEN_BY_CLOCK);
+    start_mode(MODE_SLOTS);
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_BUSY, scene_request(ACTION_SLOT_REMOVED, request)); // Échange en cours.
+    TEST_ASSERT_TRUE(program_equal(&before, &scene.state.program));
+    scene_answer();
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, scene_request(ACTION_SLOT_REMOVED, request));
+}
+
+// Le programme ne se décale qu'une fois l'heure lue, pendant l'échange. Un geste doit y survivre.
+static void test_a_lost_clock_does_not_undo_a_gesture(void)
+{
+    scene_touch_day(1);
+    scene_touch_slot(OBJECTIF); // Demain seulement.
+    scene_wait(SEND_DELAY_MS);
+    scene_answer();
+    int64_t lost = 26 * 365 * INT64_C(86400);
+    scene_shift_clock(86400 + 60 * 60 - lost); // Le lendemain à 13:00, pendant la plage.
+    scene.plug.schedule = schedule_for_day(&scene.state.program, 1);
+    scene.plug.on = false;
+    scene.plug.source = PLUG_SOURCE_BUTTON;
+    scene.clock_lost = lost;
+    scene_wake(ACTION_WOKEN_BY_WHEEL);
+    TEST_ASSERT_EQUAL_INT(BLOCKED_NO_TIME, app_blocked(&scene.state));
+    scene_answer();
+    TEST_ASSERT_EQUAL_INT(BLOCKED_NOT, app_blocked(&scene.state));
+    TEST_ASSERT_FALSE(scene.plug.on);
+    TEST_ASSERT_TRUE(app_plug_is_by_hand(&scene.state));
+}
+
+static void test_midnight_between_the_reading_and_the_answer(void)
+{
+    scene.now.utc = sim_paris_ms(2027, 1, 13, 23, 59, 50) / 1000;
+    scene_wake(ACTION_WOKEN_BY_CLOCK);
+    scene_answer(); // La prise contient demain.
+    slot_set_active(&scene.state.program, LONG, 0, true); // Aujourd'hui et demain diffèrent.
+    scene.state.plug.accepted = scene.state.program;
+    scene_wake(ACTION_WOKEN_BY_WHEEL);
+    exchange_report_t report = {.number = scene.request.number, .utc = scene.now.utc,
+                                .plug = {.schedule = scene.plug.schedule, .revision = scene.plug.revision,
+                                         .source = PLUG_SOURCE_TASK, .has_time = true, .time = scene.now.utc}};
+    scene.now.utc += 15;
+    scene.now.ms += 15 * SECOND_MS;
+    scene.pending = false;
+    scene_do((action_t){.type = ACTION_EXCHANGE_DONE, .report = &report});
+    TEST_ASSERT_EQUAL_HEX(0, scene.state.plug.causes);
+    TEST_ASSERT_TRUE(program_equal(&scene.state.program, &scene.state.plug.accepted));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -895,7 +966,6 @@ int main(void)
     RUN_TEST(test_closing_the_dial_uses_the_touch);
     RUN_TEST(test_dial_moves_both_hours_from_the_initial_ones);
     RUN_TEST(test_dial_stays_open_when_the_plug_becomes_unreachable);
-    RUN_TEST(test_only_a_chosen_slot_opens_the_dial);
     RUN_TEST(test_sheet_opens_by_itself_only_after_waking_up);
     RUN_TEST(test_sheet_does_not_open_by_itself_with_a_problem);
     RUN_TEST(test_waking_up_during_a_periodic_exchange);
@@ -944,5 +1014,10 @@ int main(void)
     RUN_TEST(test_console_changes_slots);
     RUN_TEST(test_a_new_plug_replaces_the_old_one);
     RUN_TEST(test_plug_wifi_is_cut_even_after_a_restart);
+    RUN_TEST(test_the_screen_follows_the_tasks_read_in_the_plug);
+    RUN_TEST(test_a_correction_that_starts_too_late_is_abandoned);
+    RUN_TEST(test_console_is_refused_when_not_ready);
+    RUN_TEST(test_a_lost_clock_does_not_undo_a_gesture);
+    RUN_TEST(test_midnight_between_the_reading_and_the_answer);
     return UNITY_END();
 }

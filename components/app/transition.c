@@ -54,7 +54,7 @@ static bool slot_exists(const app_state_t *state, int slot)
     return slot >= 0 && slot < state->program.count;
 }
 
-// La console attend un mode technique et la fin de l'échange. Sinon, ce qu'elle demande est ignoré.
+// La console attend un mode technique et la fin de l'échange. Sinon, elle reçoit un refus.
 static bool console_is_ready(const app_state_t *state)
 {
     return state->mode.kind && state->exchange.phase != EXCHANGE_RUNNING;
@@ -110,11 +110,12 @@ static void exchange_done(step_t *step, const exchange_report_t *report)
     if (report->output != OUTPUT_UNTOUCHED) {
         plug->record.manual_order = report->output == OUTPUT_MANUAL;
     }
-    // Minuit a pu passer pendant l'échange.
+    // Minuit a pu passer pendant l'échange, avant la lecture ou après : le rapport se juge avec le jour de sa lecture.
     program_t program = state->exchange.program;
-    program_set_today(&program, state->program.today);
+    program_set_today(&program, local_from_utc(report->utc).date);
     plug->causes = plug_check(&program, &plug->record, report->utc, &report->plug);
     plug_record_gesture(&plug->record, &program, report->utc, &report->plug);
+    program_set_today(&program, state->program.today);
     plug->accepted = program;
     plug->reached = true;
     plug->contact_utc = state->now.utc;
@@ -151,11 +152,6 @@ static void note_exchange(step_t *step)
         return;
     }
     // La réponse d'un ancien échange est ignorée.
-    if (action->type == ACTION_CORRECTION_STARTED && action->exchange.number == exchange->number) {
-        exchange->correcting = true;
-        state->plug.record.sending = true;
-        step->effects->save = step->effects->correct = true;
-    }
     if (action->type == ACTION_EXCHANGE_DONE && action->report->number == exchange->number) {
         exchange_done(step, action->report);
     } else if (action->type == ACTION_EXCHANGE_FAILED && action->exchange.number == exchange->number) {
@@ -163,6 +159,10 @@ static void note_exchange(step_t *step)
     } else if (state->now.ms >= exchange->until_ms) {
         step->effects->abandon_exchange = true;
         exchange_failed(step, !state->plug.provisioned || !state->clock.known);
+    } else if (action->type == ACTION_CORRECTION_STARTED && action->exchange.number == exchange->number) {
+        exchange->correcting = true;
+        state->plug.record.sending = true;
+        step->effects->save = step->effects->correct = true;
     }
     step->done_at_wake_up = step->done && exchange->at_wake_up;
     step->done_by_gesture = step->done && exchange->by_gesture;
@@ -275,12 +275,12 @@ static void close_dial(step_t *step)
     program_changed(step);
 }
 
-// Ouvre le cadran sur l'heure touchée. L'heure ne se voit que si la plage est choisie.
+// Ouvre le cadran sur l'heure touchée.
 static void open_dial(step_t *step)
 {
     app_state_t *state = step->state;
     int slot = step->action->slot, day = app_shown_day(state);
-    if (app_blocked(state) || !slot_is_active(&state->program, slot, day)) {
+    if (app_blocked(state) || !slot_exists(state, slot)) {
         return;
     }
     span_t span = state->program.slots[slot].span;
@@ -400,11 +400,15 @@ static void apply_request(step_t *step)
 {
     program_t *program = &step->state->program;
     const slot_request_t *request = step->action->request;
+    step->effects->reply = true;
+    if (!console_is_ready(step->state)) {
+        step->effects->result = SLOT_REFUSED_BUSY;
+        return;
+    }
     slot_result_t result = step->action->type == ACTION_SLOT_ADDED ? slot_add(program, request->name, request->span)
                            : step->action->type == ACTION_SLOT_RENAMED
                                ? slot_rename(program, request->slot, request->name)
                                : slot_remove(program, request->slot);
-    step->effects->reply = true;
     step->effects->result = result;
     if (result == SLOT_OK) {
         history_clear(&step->state->history);
@@ -416,9 +420,8 @@ static void update_program(step_t *step)
 {
     app_state_t *state = step->state;
     const action_t *action = step->action;
-    if ((action->type == ACTION_SLOT_ADDED || action->type == ACTION_SLOT_RENAMED ||
-         action->type == ACTION_SLOT_REMOVED) &&
-        console_is_ready(state)) {
+    if (action->type == ACTION_SLOT_ADDED || action->type == ACTION_SLOT_RENAMED ||
+        action->type == ACTION_SLOT_REMOVED) {
         apply_request(step);
     }
     if (!state->screen.unlocked) {

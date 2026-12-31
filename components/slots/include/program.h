@@ -32,6 +32,7 @@ typedef enum {
     SLOT_REFUSED_NAME,    // Nom vide ou trop long.
     SLOT_REFUSED_SPAN,    // Heures contraires à PLG-01 ou à SAI-08.
     SLOT_REFUSED_UNKNOWN, // Cette plage ou ce jour n'existe pas.
+    SLOT_REFUSED_BUSY,    // Pas de mode technique, ou un échange en cours. Rendu par la fonction de transition.
 } slot_result_t;
 
 // Changements (PLG-04, PLG-06). En cas de refus, rien ne change.

@@ -74,13 +74,13 @@ static band_t band(const app_state_t *state, blocked_t blocked)
                                             : BAND_NONE;
 }
 
-static button_t band_button(const app_state_t *state, band_t band)
+static button_t band_button(const app_state_t *state, band_t band, bool can_undo)
 {
     if (!state->screen.unlocked) {
         return BUTTON_NONE;
     }
     if (band == BAND_TURNS_ON || band == BAND_TURNS_OFF) {
-        return BUTTON_UNDO;
+        return can_undo ? BUTTON_UNDO : BUTTON_NONE; // Minuit a pu vider l'historique.
     }
     bool retry = band == BAND_NO_TIME || band == BAND_UNREACHABLE || band == BAND_UNEXPLAINED ||
                  band == BAND_UNVERIFIED;
@@ -139,10 +139,10 @@ view_t app_view(const app_state_t *state)
         .charge = state->battery.charge,
         .battery_low = state->battery.low,
     };
-    view.band_button = band_button(state, view.band);
     view.plug_button = plug_button(view.plug_line);
     view.can_undo = view.undo.kind && !blocked;
     view.can_redo = view.redo.kind && !blocked;
+    view.band_button = band_button(state, view.band, view.can_undo);
     if (view.band == BAND_UNREACHABLE) {
         view.since = state->plug.contact_utc;
     } else if (view.band == BAND_UNVERIFIED || view.center_text == CENTER_TEXT_UNVERIFIED) {

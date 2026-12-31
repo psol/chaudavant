@@ -14,6 +14,11 @@ void scene_do(action_t action)
 {
     TEST_ASSERT_FALSE_MESSAGE(action.type == ACTION_EXCHANGE_DONE && !action.report, "Rapport absent");
     app_state_t old = scene.state;
+    if (action.type == ACTION_SERVER_READ && scene.clock_lost) {
+        int64_t lost = scene.clock_lost;
+        scene.clock_lost = 0;
+        scene_shift_clock(lost);
+    }
     transition(&scene.state, &action, scene.now, &scene.effects);
     if (scene.effects.save) {
         scene.flash = app_saved(&scene.state);
@@ -85,7 +90,7 @@ static void switch_plug(bool on, plug_source_t source, int64_t off_at)
 // Une minute de la prise : ses tâches, puis la fin d'une durée.
 static void run_plug(int64_t utc)
 {
-    local_time_t local = local_from_utc(utc);
+    local_time_t local = local_from_utc(utc + scene.clock_lost); // Elle n'a pas perdu l'heure.
     if (scene.plug.off_at && utc >= scene.plug.off_at) {
         switch_plug(false, PLUG_SOURCE_TIMER, 0);
     }
@@ -119,21 +124,24 @@ void scene_answer(void)
 {
     TEST_ASSERT_TRUE_MESSAGE(scene.pending, "Aucun échange en cours");
     const exchange_request_t *request = &scene.request;
-    scene.report = (exchange_report_t){.number = request->number, .utc = scene.now.utc};
     if (request->ask_server) {
         scene_do_type(ACTION_SERVER_READ);
     }
+    TEST_ASSERT_FALSE_MESSAGE(scene.clock_lost, "La prise est lue sans connaître l'heure");
+    scene.report = (exchange_report_t){.number = request->number, .utc = scene.now.utc};
     exchange_report_t *report = &scene.report;
     if (request->plug) {
         program_t program = request->program;
+        program_t accepted = request->accepted;
         program_set_today(&program, local_from_utc(scene.now.utc).date);
+        program_set_today(&accepted, program.today);
         int second = local_from_utc(scene.now.utc).second;
         plug_report_t before = read_plug();
         plug_result_t result = plug_result(plug_check(&program, &request->record, scene.now.utc, &before));
         bool fix = result == PLUG_TO_CORRECT || (result == PLUG_UNEXPLAINED && request->correct_unexplained);
         int day = day_to_send(&program, second / 60);
         schedule_t wanted = schedule_for_day(&program, day);
-        day_union_t new_day = day_union(&program, 0), old_day = day_union(&request->accepted, 0);
+        day_union_t new_day = day_union(&program, 0), old_day = day_union(&accepted, 0);
         bool planned = union_is_on(&new_day, second), switches = planned != union_is_on(&old_day, second);
         bool output = switches || (fix && before.on != planned && before.source != PLUG_SOURCE_BUTTON &&
                                    !(before.source == PLUG_SOURCE_BLUETOOTH && request->record.manual_order));
@@ -249,7 +257,7 @@ void scene_wake(action_type_t cause)
 {
     scene.now.ms = 1000; // Le compteur repart à chaque démarrage.
     scene.pending = false;
-    scene.state = app_state_start(&scene.flash, scene.now, true, 80);
+    scene.state = app_state_start(&scene.flash, scene.now, !scene.clock_lost, 80);
     // Recalculée à chaque démarrage, l'alerte de batterie s'enregistre avec le premier échange.
     scene.flash.battery_low = scene.state.battery.low;
     scene_do_type(cause);

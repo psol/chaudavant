@@ -116,11 +116,14 @@ static void test_band(void)
     assert_band(BAND_UNEXPLAINED, BUTTON_NONE);
     state->alerts.effect = true;
     slot_set_active(&state->program, OBJECTIF, 0, true);
+    history_add(&state->history, (change_t){.kind = CHANGE_ACTIVE, .slot = OBJECTIF, .active = true});
     assert_band(BAND_TURNS_ON, BUTTON_UNDO);
     state->plug.accepted = state->program;
     state->plug.report.on = true;
     slot_set_active(&state->program, OBJECTIF, 0, false);
     assert_band(BAND_TURNS_OFF, BUTTON_UNDO);
+    history_clear(&state->history); // À minuit : plus rien à annuler.
+    assert_band(BAND_TURNS_OFF, BUTTON_NONE);
     state->exchange.phase = EXCHANGE_NONE;
     state->plug.reached = false;
     assert_band(BAND_UNREACHABLE, BUTTON_RETRY);

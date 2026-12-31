@@ -36,7 +36,10 @@ typedef struct {
     bool correct_unexplained;
     order_t order;
     program_t program;
-    program_t accepted; // Le programme avant les changements : dit si l'état prévu a changé (SAI-11).
+    // Le programme avant les changements : dit si l'état prévu a changé (SAI-11). Si la date change avant la
+    // comparaison (heure inconnue au départ, minuit), l'échange décale `program` et `accepted` ensemble avec
+    // program_set_today. En décaler un seul ferait croire à un changement, et effacerait un geste.
+    program_t accepted;
     plug_record_t record;
     clock_record_t clock;
 } exchange_request_t;

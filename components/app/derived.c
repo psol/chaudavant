@@ -82,8 +82,8 @@ static bool replay_output(const app_state_t *state, bool *alone)
     int32_t today = local_from_utc(now).date;
     // La prise est relue toutes les 30 minutes : hier et aujourd'hui suffisent.
     for (int32_t date = today - 1; date <= today; date++) {
-        for (int i = 0; i < plug->record.schedule.count; i++) {
-            const schedule_task_t *task = &plug->record.schedule.tasks[i];
+        for (int i = 0; i < plug->report.schedule.count; i++) {
+            const schedule_task_t *task = &plug->report.schedule.tasks[i];
             int64_t start = utc_from_local(date, task->minute * 60);
             bool runs = task->days >> day_of_month(date) & 1;
             if (runs && start >= last && start > plug->report_utc && start <= now) {
