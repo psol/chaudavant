@@ -465,7 +465,7 @@ Son comportement :
 
 **Suggestion, non validée, à retravailler.** Le firmware d'essai simule l'envoi, sans contacter la
 prise. L'algorithme d'envoi est dans [design.md](design.md#envoi-du-lendemain-dès-le-soir). La temporisation (`SAI-03`) est prévue
-dans [#19](https://github.com/psol/chaudavant/issues/19).
+dans [#36](https://github.com/psol/chaudavant/issues/36).
 
 - Tout nouveau choix pendant l'attente la fait repartir du début, une annulation aussi.
 - Rien ne part pendant qu'un cadran est ouvert.

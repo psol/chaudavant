@@ -472,7 +472,7 @@ chaque fois.
 
 - Les critères 3 à 6 sont les mêmes dans `SAI-12`.
 - L'effacement en veille profonde est le plus simple. À revoir si l'usage montre qu'il gêne.
-- Le nombre d'actions se règle dans [#19](https://github.com/psol/chaudavant/issues/19).
+- Le nombre d'actions se règle dans [#37](https://github.com/psol/chaudavant/issues/37).
 
 ### SAI-05 Pas de mode
 
@@ -630,7 +630,7 @@ saurait pas ce qui va changer.
 
 - Les critères 3 à 6 sont les mêmes dans `SAI-04`.
 - Allumer ou éteindre la prise à la main (`EXE-05`) ne s'annule pas ici : le bouton contraire suffit.
-- Le nombre d'actions se règle dans [#19](https://github.com/psol/chaudavant/issues/19).
+- Le nombre d'actions se règle dans [#37](https://github.com/psol/chaudavant/issues/37).
 
 ## Repères de conception
 
