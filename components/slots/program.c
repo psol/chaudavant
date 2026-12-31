@@ -94,6 +94,20 @@ bool slot_is_active(const program_t *program, int slot, int day)
     return exists(program, slot) && day >= 0 && day < DAY_COUNT && (program->active[day] >> slot & 1);
 }
 
+bool program_equal(const program_t *a, const program_t *b)
+{
+    if (a->count != b->count || memcmp(a->active, b->active, sizeof a->active)) {
+        return false;
+    }
+    for (int slot = 0; slot < a->count; slot++) {
+        const slot_t *x = &a->slots[slot], *y = &b->slots[slot];
+        if (strcmp(x->name, y->name) || x->span.start != y->span.start || x->span.end != y->span.end) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool comes_after(span_t a, span_t b)
 {
     return a.start != b.start ? a.start > b.start : a.end > b.end;

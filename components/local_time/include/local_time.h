@@ -30,4 +30,8 @@ int64_t utc_from_local(int32_t date, int second);
 // Vrai le jour du passage à l'heure d'été, une fois l'heure changée.
 bool summer_time_started_today(int64_t utc);
 
+// Instant du passage à l'heure d'été, s'il a lieu après `from` et au plus tard à `to`. Sinon 0.
+// À donner sur moins d'un jour.
+int64_t summer_time_start(int64_t from, int64_t to);
+
 int day_of_month(int32_t date); // De 1 à 31.

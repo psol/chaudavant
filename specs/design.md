@@ -76,6 +76,72 @@ toutes les lectures datent du même instant.
 et [LVGL](https://lvgl.io/docs/open/main-modules/data_binding/overview). Pages connues par des
 extraits de recherche, pas encore lues en entier.
 
+### Tâches et synchronisation
+
+**Décision :** une seule tâche, celle de la boucle principale, lit et change l'état. Les autres n'ont jamais d'adresse vers lui, ni vers ce
+qu'elles s'échangent : tout se copie, avec les services de FreeRTOS. Aucune règle d'usage n'est donc à retenir pour lire une donnée.
+
+| Échange entre tâches | Moyen |
+|---|---|
+| Une action d'une autre tâche vers l'état | La file d'actions. Une seule fonction prend le verrou, dépose l'action et réveille la boucle. Si la file est pleine, l'émetteur attend et recommence |
+| Le rapport de la prise, une demande de la console | Une boîte aux lettres : une file FreeRTOS d'une seule place (`xQueueOverwrite`). L'émetteur y copie ses données, puis dépose l'action. La boucle en tire sa propre copie, et ignore celle qui n'a pas le numéro attendu |
+| La réponse à la console | Une boîte aux lettres, lue par la tâche de la console |
+| La demande d'échange vers le Bluetooth | Une boîte aux lettres, lue par une seule tâche permanente. Il n'y a donc jamais deux échanges à la fois |
+| L'accord pour corriger la prise, l'abandon | Une notification FreeRTOS. Elle dit lequel des deux elle porte, avec le numéro de l'échange. Un accord en retard ne sert donc pas à l'échange suivant. Un abandon libère la tâche qui attend cet accord, et remplace un accord pas encore lu |
+| Un événement à noter au journal | Une file FreeRTOS. La boucle l'écrit entre deux dessins, car le journal n'accepte qu'une tâche et la carte partage le bus de l'écran |
+
+**La boucle ne dépose rien dans la file.** Elle seule la vide : si la file était pleine, elle s'attendrait elle-même. Pour l'heure ou un
+enregistrement raté, elle appelle directement la fonction de transition, une fois la précédente finie. Dans cet exemple, les noms des
+fonctions de la boucle restent à fixer :
+
+```c
+// Traite une action jusqu'au bout, qu'elle vienne de la file ou de la boucle.
+static void apply(action_t action)
+{
+    bool save_failed;
+    do {
+        transition_input_t input = read_input(&action); // L'heure, et les copies des boîtes aux lettres.
+        effects_t effects;
+        transition(&state, &action, &input, &effects);
+        save_failed = effects.save && !save_to_flash(); // Avant les autres effets.
+        run_other_effects(&effects); // La veille est seulement notée : elle attend la fin du dessin.
+        // Une action de la boucle : pas de file, un simple appel. La transition ne redemande l'enregistrement qu'une fois.
+        action = (action_t){.type = ACTION_SAVE_FAILED};
+    } while (save_failed);
+}
+
+static void handle_actions(void)
+{
+    // Actions des autres tâches : elles passent par la file.
+    size_t count = take_actions(actions, ACTION_QUEUE_SIZE); // action_queue_pop() sous le verrou.
+    for (size_t i = 0; i < count; i++) {
+        apply(actions[i]);
+    }
+    // Une échéance est arrivée : là non plus, pas de file.
+    if (now_ms() >= app_next_deadline(&state)) {
+        apply((action_t){.type = ACTION_TIME});
+    }
+}
+```
+
+**Réveil de la boucle :** elle attend une notification, au plus jusqu'à la prochaine échéance. Aucun minuteur n'est à gérer.
+
+**Avant la veille :** la boucle attend que le Bluetooth soit arrêté, puis regarde une dernière fois la file. S'il reste une action, elle la
+traite au lieu de dormir.
+
+**Bus I2C :** le toucher et l'horloge RTC le partagent. Selon la documentation d'ESP-IDF, le pilote protège les lectures et les écritures.
+
+**Coût :** deux copies d'environ 300 octets à chaque échange, donc à peu près toutes les 30 minutes.
+
+**Écarté :**
+
+- **Donner l'adresse du rapport dans l'action,** avec une ou deux zones de mémoire. Sa sûreté dépend de règles que rien ne vérifie, donc
+  faciles à casser en modifiant le code.
+- **Une mémoire allouée par l'émetteur et libérée par la boucle.** Il faudrait la libérer dans tous les cas, même pour un rapport ignoré ou
+  une file pleine. En C, un oubli ne se voit pas.
+- **Un verrou autour d'une zone partagée.** Il faut penser à le prendre à chaque accès. La boîte aux lettres le fait elle-même.
+- **Une file FreeRTOS pour les actions.** Elle ne sait ni remplacer une répétition en attente, ni attendre la fin d'un dessin.
+
 ### Énergie : trois niveaux de repos
 
 Le contrôleur descend par étapes, selon le temps écoulé depuis la dernière action.
@@ -347,9 +413,10 @@ La file ne connaît pas l'écran. Elle apprend le début et la fin d'un dessin p
 
 La règle est générale : ce qui arrive de l'extérieur est une action, ce que la boucle fait elle-même est un appel.
 
-**Une action se copie, et reste petite :** 12 octets. L'émetteur peut être une autre tâche, donc une référence vers sa variable ne serait
+**Une action se copie, et reste petite :** 16 octets. L'émetteur peut être une autre tâche, donc une référence vers sa variable ne serait
 plus valable à la lecture. Déposer et retirer une action prend 3 nanosecondes sur l'hôte, contre 145 ms pour une image sur la carte. Des
-données plus grandes, comme les tâches lues dans la prise, restent chez l'émetteur : l'action dit seulement qu'elles sont prêtes.
+données plus grandes, comme les tâches lues dans la prise, passent par une [boîte aux lettres](#tâches-et-synchronisation) : l'action dit
+seulement qu'elles y sont.
 
 Ce filtre vient de [retimer](https://github.com/psol/retimer).
 
@@ -508,6 +575,7 @@ pas, sauf si elle contient autre chose.
 - **La carte n'est jamais formatée.** Illisible ou absente, le contrôleur s'en passe et la cherche de nouveau une minute plus tard.
 - **La carte est en FAT32.** Au-delà de 32 Go, les cartes sont souvent vendues en exFAT : il faut les formater une fois.
 - **Sur le M5Paper,** la carte et l'écran partagent un bus SPI. On n'écrit donc pas au journal pendant un échange avec l'écran.
+  Les autres tâches passent par la [boucle principale](#tâches-et-synchronisation).
 
 **Dans la mémoire du contrôleur** (`JRN-03`) : les mêmes fichiers, dans une partition à part de 512 Ko, sur les 16 Mo du M5Paper. La
 console USB les relit en v1, puis le navigateur.

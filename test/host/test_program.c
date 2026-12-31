@@ -266,6 +266,25 @@ static void test_days_survive_a_clock_set_back(void)
     check_days(week, 19990);
 }
 
+static void test_equal_programs(void)
+{
+    start_week();
+    program_t other = program;
+    other.today++;
+    TEST_ASSERT_TRUE(program_equal(&program, &other));
+    slot_set_active(&other, 0, 3, !slot_is_active(&other, 0, 3));
+    TEST_ASSERT_FALSE(program_equal(&program, &other));
+    other = program;
+    other.slots[1].span.end -= SLOT_STEP;
+    TEST_ASSERT_FALSE(program_equal(&program, &other));
+    other = program;
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_rename(&other, 1, "Lucarne"));
+    TEST_ASSERT_FALSE(program_equal(&program, &other));
+    other = program;
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_remove(&other, SLOT_MAX - 1));
+    TEST_ASSERT_FALSE(program_equal(&program, &other));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -283,5 +302,6 @@ int main(void)
     RUN_TEST(test_AFF_09_2_order_ignores_names_and_choices);
     RUN_TEST(test_days_follow_the_date);
     RUN_TEST(test_days_survive_a_clock_set_back);
+    RUN_TEST(test_equal_programs);
     return UNITY_END();
 }

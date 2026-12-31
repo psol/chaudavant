@@ -55,7 +55,8 @@ montée avec son antenne.
 | Fonction de transition | transition | L'unique fonction qui calcule le nouvel état d'application, d'après l'état et une action. |
 | Effet | effect | Ce que la fonction de transition demande d'exécuter ensuite, comme lancer un échange avec la prise. |
 | Vue | view | Ce que l'écran doit montrer, calculé d'après l'état d'application. Le dessin la suit sans rien décider. |
-| File d'actions | action queue | Le composant qui reçoit toutes les actions et les livre au rythme de l'écran. |
+| File d'actions | action queue | Le composant qui reçoit les actions des autres tâches et les livre à la boucle principale au rythme de l'écran. |
+| Boîte aux lettres | mailbox | Une file d'une seule place, qui copie une donnée d'une tâche à l'autre. La nouvelle remplace l'ancienne. |
 | Répétition | repeated action | Une action produite par un geste répétitif, comme une molette tenue ou un glissé. |
 | Dessin terminé | drawn | L'action qui annonce que l'écran montre la nouvelle image. |
 | Alerte | alert | Un message qui annonce un effet immédiat sur la prise, ou un problème (`AFF-14`). |
