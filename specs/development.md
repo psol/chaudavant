@@ -15,10 +15,12 @@ dans [testing.md](testing.md).
 Le principe est « forte cohésion, faible couplage ». La logique et l'état ne sont pas
 éparpillés dans les composants.
 
-- La logique est faite de fonctions pures. Elle ne dépend ni d'ESP-IDF ni du matériel.
+- La logique est faite de fonctions pures, sauf la fonction de transition, qui modifie l'état sur place. Elle ne dépend ni
+  d'ESP-IDF ni du matériel.
   L'heure et les événements lui sont fournis de l'extérieur.
 - L'état d'application est unique, dans une structure découpée par domaine. Seule
-  la fonction de transition le modifie, en réponse à une action reçue de la file.
+  la fonction de transition le modifie, en réponse à une action. Celles des autres tâches viennent de la file, celles de
+  la boucle principale [n'y passent pas](design.md#tâches-et-synchronisation).
 - Une donnée va dans l'état d'application si on l'affiche, si on l'enregistre ou si une
   transition en dépend. Sinon, elle reste privée dans son composant. Exemple : le nom d'une
   plage est dans l'état d'application, le délai d'attente du Bluetooth reste dans son composant.

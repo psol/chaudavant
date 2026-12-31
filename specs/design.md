@@ -83,11 +83,46 @@ qu'elles s'échangent : tout se copie, avec les services de FreeRTOS. Aucune rè
 
 | Échange entre tâches | Moyen |
 |---|---|
-| Une action vers l'état | La file d'actions. Une seule fonction prend le verrou, dépose l'action et réveille la boucle. Si la file est pleine, l'émetteur attend et recommence |
+| Une action d'une autre tâche vers l'état | La file d'actions. Une seule fonction prend le verrou, dépose l'action et réveille la boucle. Si la file est pleine, l'émetteur attend et recommence |
 | Le rapport de la prise, une demande de la console | Une boîte aux lettres : une file FreeRTOS d'une seule place (`xQueueOverwrite`). L'émetteur y copie ses données, puis dépose l'action. La boucle en tire sa propre copie, et ignore celle qui n'a pas le numéro attendu |
+| La réponse à la console | Une boîte aux lettres, lue par la tâche de la console |
 | La demande d'échange vers le Bluetooth | Une boîte aux lettres, lue par une seule tâche permanente. Il n'y a donc jamais deux échanges à la fois |
-| L'accord pour corriger la prise, l'abandon | Une notification FreeRTOS qui porte le numéro de l'échange. Un accord en retard ne sert pas à l'échange suivant, et un abandon libère la tâche qui attend cet accord |
+| L'accord pour corriger la prise, l'abandon | Une notification FreeRTOS. Elle dit lequel des deux elle porte, avec le numéro de l'échange. Un accord en retard ne sert donc pas à l'échange suivant. Un abandon libère la tâche qui attend cet accord, et remplace un accord pas encore lu |
 | Un événement à noter au journal | Une file FreeRTOS. La boucle l'écrit entre deux dessins, car le journal n'accepte qu'une tâche et la carte partage le bus de l'écran |
+
+**La boucle ne dépose rien dans la file.** Elle seule la vide : si la file était pleine, elle s'attendrait elle-même. Pour l'heure ou un
+enregistrement raté, elle appelle directement la fonction de transition, une fois la précédente finie. Dans cet exemple, les noms des
+fonctions de la boucle restent à fixer :
+
+```c
+// Traite une action jusqu'au bout, qu'elle vienne de la file ou de la boucle.
+static void apply(action_t action)
+{
+    bool save_failed;
+    do {
+        transition_input_t input = read_input(&action); // L'heure, et les copies des boîtes aux lettres.
+        effects_t effects;
+        transition(&state, &action, &input, &effects);
+        save_failed = effects.save && !save_to_flash(); // Avant les autres effets.
+        run_other_effects(&effects); // La veille est seulement notée : elle attend la fin du dessin.
+        // Une action de la boucle : pas de file, un simple appel. La transition ne redemande l'enregistrement qu'une fois.
+        action = (action_t){.type = ACTION_SAVE_FAILED};
+    } while (save_failed);
+}
+
+static void handle_actions(void)
+{
+    // Actions des autres tâches : elles passent par la file.
+    size_t count = take_actions(actions, ACTION_QUEUE_SIZE); // action_queue_pop() sous le verrou.
+    for (size_t i = 0; i < count; i++) {
+        apply(actions[i]);
+    }
+    // Une échéance est arrivée : là non plus, pas de file.
+    if (now_ms() >= app_next_deadline(&state)) {
+        apply((action_t){.type = ACTION_TIME});
+    }
+}
+```
 
 **Réveil de la boucle :** elle attend une notification, au plus jusqu'à la prochaine échéance. Aucun minuteur n'est à gérer.
 
