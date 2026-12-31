@@ -42,7 +42,7 @@ Complete examples are in `examples/`. They also test the tools.
 
 - `test_tools.c`: a short example of each tool.
 - `test_sim_plug.c`: the failures of the plug, and a random series.
-- `test_plug_trials.c`: the trials made on the real plug, with the results it gave.
+- `test_plug_trials.c`, `test_plug_revision.c`: the trials made on the real plug, with the results it gave.
 - `test_screen_layouts.c`: a whole firmware, with simulated screen, touch, wheel and clock. Remove it, with its
   references, once the product has its own screens.
 
@@ -61,4 +61,5 @@ Europe/Paris and none. Where no trial tells what the real plug does, the code sa
 Mostly:
 
 - after it has missed its jobs because of summer time, the plug works again the next day;
-- a job between 2:00 and 3:00 runs twice when winter time starts.
+- a job between 2:00 and 3:00 runs twice when winter time starts;
+- a range after a comma, as in `1,3-5`, runs on the days it names: the real plug accepts it, but nobody saw it run.

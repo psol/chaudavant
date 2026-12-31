@@ -29,7 +29,10 @@
 #define SIM_PLUG_CHANGES 2048
 #define SIM_PLUG_SOURCE_SIZE 12
 #define SIM_PLUG_CALLS_SIZE 512
-#define SIM_PLUG_TIMESPEC_SIZE 64
+#define SIM_PLUG_TIMESPEC_SIZE 160  // Une tâche limitée à 30 jours, écrits un par un, tient.
+#define SIM_PLUG_KEYS 50
+#define SIM_PLUG_KEY_SIZE 43
+#define SIM_PLUG_VALUE_SIZE 256
 
 // Durées mesurées, à mettre dans connect_ms et call_ms si la lenteur compte.
 #define SIM_PLUG_REAL_CONNECT_MS 600
@@ -52,7 +55,14 @@ typedef struct {
     // Un bit par valeur permise.
     uint64_t seconds, minutes;
     uint32_t hours, days, months, weekdays;
+    int first_year, last_year;
 } sim_plug_job_t;
+
+// Mémoire de la prise (KVS), pour les essais où une tâche laisse une trace. La valeur est du JSON.
+typedef struct {
+    char key[SIM_PLUG_KEY_SIZE];  // Vide : place libre.
+    char value[SIM_PLUG_VALUE_SIZE];
+} sim_plug_value_t;
 
 typedef enum {
     SIM_PLUG_ANSWERED,   // La réponse est lue. Elle peut contenir une erreur de la prise.
@@ -92,7 +102,8 @@ typedef struct {
     bool paris;               // Fuseau Europe/Paris. Sinon, UTC.
 
     sim_plug_job_t jobs[SIM_PLUG_JOBS];
-    int schedule_rev, cfg_rev;
+    sim_plug_value_t values[SIM_PLUG_KEYS];
+    int schedule_rev, cfg_rev, kvs_rev;
     bool ap_enabled, sta_enabled;
 
     sim_plug_change_t changes[SIM_PLUG_CHANGES];

@@ -28,6 +28,8 @@
 #define RESOURCE_EXHAUSTED -108
 #define NO_HANDLER 404
 
+#define BAD_TIMESPEC "Invalid argument 'timespec': Failed validation!"
+
 // Horloge de la prise -------------------------------------------------------------------------
 
 static int64_t plug_ms_at(const sim_plug_t *plug, int64_t us)
@@ -174,7 +176,61 @@ static bool run_switch(sim_plug_t *plug, const char *method, const cJSON *params
     return true;
 }
 
+// Mémoire de la prise (KVS) ---------------------------------------------------------------------
+
+static sim_plug_value_t *find_value(sim_plug_t *plug, const char *key)
+{
+    for (int i = 0; i < SIM_PLUG_KEYS; i++) {
+        if (strcmp(plug->values[i].key, key) == 0) {
+            return &plug->values[i];
+        }
+    }
+    return NULL;
+}
+
+static bool find_key(const cJSON *params, const char **key, rpc_error_t *error)
+{
+    *key = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(params, "key"));
+    if (!*key || !**key || strlen(*key) >= SIM_PLUG_KEY_SIZE) {
+        return refuse(error, INVALID_ARGUMENT, "Missing or bad argument 'key'!");
+    }
+    return true;
+}
+
+// Avec apply à false, vérifie seulement.
+static bool set_value(sim_plug_t *plug, const cJSON *params, bool apply, rpc_error_t *error)
+{
+    const char *key;
+    const cJSON *value = cJSON_GetObjectItemCaseSensitive(params, "value");
+    char text[SIM_PLUG_VALUE_SIZE];
+    if (!find_key(params, &key, error)) {
+        return false;
+    }
+    if (!value || !cJSON_PrintPreallocated((cJSON *)value, text, sizeof(text), false)) {
+        return refuse(error, INVALID_ARGUMENT, "Missing or bad argument 'value'!");
+    }
+    if (apply) {
+        sim_plug_value_t *slot = find_value(plug, key);
+        slot = slot ? slot : find_value(plug, "");
+        if (!slot) {
+            return refuse(error, RESOURCE_EXHAUSTED, "Too many keys!");
+        }
+        snprintf(slot->key, sizeof(slot->key), "%s", key);
+        memcpy(slot->value, text, sizeof(text));
+        plug->kvs_rev++;
+    }
+    return true;
+}
+
 // Tâches --------------------------------------------------------------------------------------
+
+// Les ordres qu'une tâche peut donner. Avec apply à false, vérifie seulement.
+static bool run_job_call(sim_plug_t *plug, const char *method, const cJSON *params, int64_t at_us, bool apply,
+                         rpc_error_t *error)
+{
+    return strcmp(method, "KVS.Set") == 0 ? set_value(plug, params, apply, error)
+                                          : run_switch(plug, method, params, at_us, "loopback", apply, error);
+}
 
 static bool read_value(const char **text, const char *const *names, int name_count, int first_name, int *value)
 {
@@ -194,13 +250,16 @@ static bool read_value(const char **text, const char *const *names, int name_cou
     return false;
 }
 
-// Lit un champ, comme « * », « 5 », « 1,3 », « 1-5 » ou « */15 ». Rend un bit par valeur.
+// Lit un champ, comme « * », « 5 », « 1,3 », « 1-5 », « 1,3-5 » ou « */15 ». Rend un bit par valeur. Comme la
+// vraie prise, refuse une virgule après un intervalle, comme « 1-14,16-31 », alors que la documentation le permet.
+// La vraie prise accepte « 1,3-5 » : son exécution ces jours-là est supposée.
 static bool read_field(const char *text, int low, int high, const char *const *names, int name_count,
                        uint64_t *bits)
 {
     *bits = 0;
     while (true) {
         int first = low, last = high, step = 1;
+        bool is_range = false;
         if (*text == '*' || *text == '?') {
             text++;
         } else {
@@ -209,6 +268,7 @@ static bool read_field(const char *text, int low, int high, const char *const *n
             }
             last = first;
             if (*text == '-') {
+                is_range = true;
                 text++;
                 if (!read_value(&text, names, name_count, low, &last)) {
                     return false;
@@ -232,10 +292,31 @@ static bool read_field(const char *text, int low, int high, const char *const *n
         if (*text == '\0') {
             return true;
         }
-        if (*text++ != ',') {
+        if (*text++ != ',' || is_range) {
             return false;
         }
     }
+}
+
+// Lit « * », « 2026 » ou « 2026-2199 ». Les autres écritures ne sont pas essayées sur la vraie prise.
+static bool read_years(const char *text, sim_plug_job_t *job)
+{
+    job->first_year = 1970;
+    job->last_year = 2199;
+    if (strcmp(text, "*") == 0) {
+        return true;
+    }
+    if (!read_value(&text, NULL, 0, 0, &job->first_year)) {
+        return false;
+    }
+    job->last_year = job->first_year;
+    if (*text == '-') {
+        text++;
+        if (!read_value(&text, NULL, 0, 0, &job->last_year)) {
+            return false;
+        }
+    }
+    return *text == '\0' && job->first_year >= 1970 && job->last_year <= 2199 && job->first_year <= job->last_year;
 }
 
 static bool read_timespec(const char *text, sim_plug_job_t *job, rpc_error_t *error)
@@ -254,25 +335,29 @@ static bool read_timespec(const char *text, sim_plug_job_t *job, rpc_error_t *er
     }
     char copy[SIM_PLUG_TIMESPEC_SIZE], *fields[8], *rest = NULL;
     if (strlen(text) >= sizeof(copy)) {
-        return refuse(error, INVALID_ARGUMENT, "Invalid timespec!");
+        return refuse(error, INVALID_ARGUMENT, BAD_TIMESPEC);
     }
     strcpy(copy, text);
     int count = 0;
     for (char *field = strtok_r(copy, " ", &rest); field && count < 8; field = strtok_r(NULL, " ", &rest)) {
         fields[count++] = field;
     }
-    if (count == 7) {
+    if (count < 5 || count > 7) {
+        return refuse(error, INVALID_ARGUMENT, BAD_TIMESPEC);
+    }
+    if (count == 7 && strpbrk(fields[6], ",/")) {
         return not_simulated(error, INVALID_ARGUMENT, text);
     }
-    if (count != 5 && count != 6) {
-        return refuse(error, INVALID_ARGUMENT, "Invalid timespec!");
+    if (!read_years(count == 7 ? fields[6] : "*", job)) {
+        return refuse(error, INVALID_ARGUMENT, BAD_TIMESPEC);
     }
+    count = count == 7 ? 6 : count;
     // Avec cinq champs, les secondes manquent : elles valent 0.
     uint64_t bits[6] = {1};
     for (int i = 6 - count; i < 6; i++) {
         if (!read_field(fields[i - 6 + count], FIELDS[i].low, FIELDS[i].high, FIELDS[i].names,
                         FIELDS[i].name_count, &bits[i])) {
-            return refuse(error, INVALID_ARGUMENT, "Invalid timespec!");
+            return refuse(error, INVALID_ARGUMENT, BAD_TIMESPEC);
         }
     }
     job->seconds = bits[0];
@@ -298,7 +383,7 @@ static bool matches(const sim_plug_job_t *job, sim_date_t date)
 {
     return has_bit(job->seconds, date.second) && has_bit(job->minutes, date.minute) &&
            has_bit(job->hours, date.hour) && has_bit(job->days, date.day) && has_bit(job->months, date.month) &&
-           has_bit(job->weekdays, date.weekday);
+           has_bit(job->weekdays, date.weekday) && date.year >= job->first_year && date.year <= job->last_year;
 }
 
 // Défaut de la prise : si elle passe seule à l'heure d'été, elle manque ses tâches jusqu'à sa remise à
@@ -326,8 +411,8 @@ static void run_calls(sim_plug_t *plug, const sim_plug_job_t *job, int64_t at_us
     cJSON_ArrayForEach(item, calls)
     {
         rpc_error_t ignored;
-        run_switch(plug, cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(item, "method")),
-                   cJSON_GetObjectItemCaseSensitive(item, "params"), at_us, "loopback", true, &ignored);
+        run_job_call(plug, cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(item, "method")),
+                     cJSON_GetObjectItemCaseSensitive(item, "params"), at_us, true, &ignored);
     }
     cJSON_Delete(calls);
 }
@@ -431,7 +516,7 @@ static bool read_job(sim_plug_t *plug, const cJSON *params, sim_plug_job_t *job,
         if (!method) {
             return refuse(error, INVALID_ARGUMENT, "Missing required argument 'method'!");
         }
-        if (!run_switch(plug, method, cJSON_GetObjectItemCaseSensitive(item, "params"), 0, "", false, error)) {
+        if (!run_job_call(plug, method, cJSON_GetObjectItemCaseSensitive(item, "params"), 0, false, error)) {
             return false;
         }
     }
@@ -523,10 +608,11 @@ static bool sys_get_status(sim_plug_t *plug, const cJSON *params, writer_t *out,
         add(out, "\"time\":null,\"unixtime\":null,");
     }
     add(out, "\"last_sync_ts\":null,\"uptime\":%" PRId64 ",\"ram_size\":260000,\"ram_free\":120000,"
-             "\"ram_min_free\":100000,\"fs_size\":1048576,\"fs_free\":700000,\"cfg_rev\":%d,\"kvs_rev\":0,"
+             "\"ram_min_free\":100000,\"fs_size\":1048576,\"fs_free\":700000,\"cfg_rev\":%d,\"kvs_rev\":%d,"
              "\"schedule_rev\":%d,\"webhook_rev\":0,\"btrelay_rev\":0,\"bthc_rev\":0,\"available_updates\":{},"
              "\"reset_reason\":3,\"utc_offset\":%d}",
-        (plug->clock->us - plug->boot_us) / 1000000, plug->cfg_rev, plug->schedule_rev, offset_s(plug, unix_s));
+        (plug->clock->us - plug->boot_us) / 1000000, plug->cfg_rev, plug->kvs_rev, plug->schedule_rev,
+        offset_s(plug, unix_s));
     return true;
 }
 
@@ -652,6 +738,52 @@ static bool schedule_list(sim_plug_t *plug, const cJSON *params, writer_t *out, 
     return true;
 }
 
+static bool kvs_set(sim_plug_t *plug, const cJSON *params, writer_t *out, rpc_error_t *error)
+{
+    if (!set_value(plug, params, true, error)) {
+        return false;
+    }
+    add(out, "{\"etag\":\"0\",\"rev\":%d}", plug->kvs_rev);
+    return true;
+}
+
+static bool kvs_delete(sim_plug_t *plug, const cJSON *params, writer_t *out, rpc_error_t *error)
+{
+    const char *key;
+    if (!find_key(params, &key, error)) {
+        return false;
+    }
+    sim_plug_value_t *value = find_value(plug, key);
+    if (!value) {
+        return refuse(error, NOT_FOUND, "Argument 'key', value '%s' not found!", key);
+    }
+    value->key[0] = '\0';
+    add(out, "{\"rev\":%d}", ++plug->kvs_rev);
+    return true;
+}
+
+// Le filtre `match` ne gère qu'une étoile finale. La forme exacte de la réponse est supposée.
+static bool kvs_get_many(sim_plug_t *plug, const cJSON *params, writer_t *out, rpc_error_t *error)
+{
+    const char *match = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(params, "match"));
+    match = match ? match : "*";
+    size_t length = strcspn(match, "*");
+    if (strcmp(match + length, "*") != 0) {
+        return not_simulated(error, INVALID_ARGUMENT, match);
+    }
+    int total = 0;
+    add(out, "{\"items\":[");
+    for (int i = 0; i < SIM_PLUG_KEYS; i++) {
+        const sim_plug_value_t *value = &plug->values[i];
+        if (value->key[0] && strncmp(value->key, match, length) == 0) {
+            add(out, "%s{\"key\":\"%s\",\"etag\":\"0\",\"value\":%s}", total++ ? "," : "", value->key,
+                value->value);
+        }
+    }
+    add(out, "],\"offset\":0,\"total\":%d}", total);
+    return true;
+}
+
 static bool wifi_set_config(sim_plug_t *plug, const cJSON *params, writer_t *out, rpc_error_t *error)
 {
     const cJSON *config = cJSON_GetObjectItemCaseSensitive(params, "config");
@@ -718,6 +850,9 @@ static const struct {
     {"Schedule.Delete", schedule_delete},
     {"Schedule.DeleteAll", schedule_delete_all},
     {"Schedule.List", schedule_list},
+    {"KVS.Set", kvs_set},
+    {"KVS.Delete", kvs_delete},
+    {"KVS.GetMany", kvs_get_many},
     {"WiFi.SetConfig", wifi_set_config},
     {"WiFi.GetConfig", wifi_get_config},
     {"Shelly.GetDeviceInfo", get_device_info},

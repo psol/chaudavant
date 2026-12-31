@@ -111,10 +111,12 @@ coupure de courant, bouton pressé, horloge qui dérive.
 - **Limite :** le modèle ne vaut que ce qu'on sait de la vraie prise. Les mêmes essais tournent donc aussi au banc, avec elle. Un écart
   corrige le modèle et `hardware.md`.
 - **Vérification :** les essais de `trials/plug_schedule`, déjà faits sur la vraie prise, sont rejoués sur la prise simulée. Ils y
-  donnent les mêmes résultats, y compris le même nombre d'échecs à l'heure d'été.
+  donnent les mêmes résultats, y compris le même nombre d'échecs à l'heure d'été. Ceux de `trials/plug_revision` aussi, pour le compteur de
+  modifications, les jours et les années.
 - **Défauts à reproduire :** après le passage à l'heure d'été, la prise
   [manque ses tâches](hardware.md#heure-dété--plages-manquées-si-la-prise-passe-seule-le-changement). Sans heure, elle les exécute sur
-  une [horloge interne fausse](hardware.md#reprise-après-une-coupure-de-courant).
+  une [horloge interne fausse](hardware.md#reprise-après-une-coupure-de-courant). Elle refuse une liste de jours où une virgule suit un
+  intervalle, comme `1-14,16-31`, que la documentation permet ([constat](hardware.md#jours-et-années-dune-tâche)).
 
 ### Les écrans de référence
 

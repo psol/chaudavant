@@ -196,6 +196,45 @@ minute à l'heure réelle.
 
 **Certitude :** mesuré. La répétition sur trois jours réels n'est pas essayée.
 
+### Compteur de modifications de la programmation
+
+La prise compte les changements de sa programmation. `Schedule.List` donne ce compteur (`rev`), `Sys.GetStatus` aussi
+(`schedule_rev`), avec la même valeur.
+
+- **Il augmente de 1** à chaque tâche ajoutée, modifiée, désactivée ou effacée. Une modification identique compte aussi, comme
+  `Schedule.DeleteAll` sans aucune tâche.
+- **Il ne change pas** quand la prise refuse un ajout, exécute une tâche, reçoit l'heure, le fuseau ou un ordre en Bluetooth, ni
+  à l'appui sur le bouton.
+- **Il est conservé** après un redémarrage demandé en Bluetooth et après une coupure de courant.
+
+**Essai :** 2026-12-31, firmware `trials/plug_revision`, depuis le M5Paper.
+
+**Certitude :** mesuré pour l'exécution des tâches, observé une à trois fois pour les autres cas.
+
+### Jours et années d'une tâche
+
+Une tâche peut être limitée à certains jours et à certaines années. La prise n'accepte pas toutes les écritures que permet la
+[documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Schedule) :
+
+| Écriture | Réponse de la prise |
+|---|---|
+| Jours du mois un par un : `1,2,3` jusqu'à 30 jours | Acceptée, le jour absent est sauté |
+| Un seul intervalle : `1-14` | Acceptée, seuls ces jours s'exécutent |
+| Jours de la semaine un par un : `0,1,2,3,4,6` ou `SUN,MON,TUE,WED,THU,SAT` | Acceptée, le jour absent est sauté |
+| Intervalle suivi d'une virgule : `1-14,16-31` ou `1-3,5` | Refusée, pour les jours du mois ou de la semaine, les heures et les mois |
+| Virgule puis intervalle : `1,3-5` | Acceptée, exécution non essayée |
+
+- **Années :** avec un septième champ `2026-2199`, une tâche s'exécute quand l'heure est connue. Elle ne s'exécute pas quand l'heure est
+  inconnue, car l'[horloge interne](#reprise-après-une-coupure-de-courant) repart en 2025. Sans ce champ, la même tâche s'exécute.
+- **Taille :** 20 tâches passent avec 30 jours un par un, les années et une durée. Leur relecture fait 4555 octets et prend
+  2,2 secondes.
+
+**Essai :** 2026-12-31, firmware `trials/plug_revision`, depuis le M5Paper. Plusieurs tâches prévues à la même minute, dont une sans
+limite comme témoin. Les dates sont données à la prise 20 secondes avant : les 14, 15 et 16 janvier 2027, puis le 20 décembre 2025.
+Le passage de minuit entre un jour sauté et un jour inclus n'est pas essayé.
+
+**Certitude :** mesuré pour les années, observé une fois pour chaque écriture.
+
 ### Dérive de l'horloge de la prise
 
 L'horloge avance d'environ 2,8 secondes par jour, de façon régulière. Sans remise à l'heure, la minute

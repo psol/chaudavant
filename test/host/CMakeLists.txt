@@ -84,6 +84,11 @@ add_host_test(test_plug_trials
     INCLUDES examples/fake_esp ${plug_schedule} ${root}/trials/plug_ble/components/plug_link/include
     OPTIONS -Wno-unused-parameter)
 
+set(plug_revision ${root}/trials/plug_revision/main)
+add_host_test(test_plug_revision
+    SOURCES examples/test_plug_revision.c ${plug_revision}/trial.c
+    INCLUDES examples/fake_esp ${plug_revision} ${root}/trials/plug_ble/components/plug_link/include)
+
 # Un firmware entier, sans matériel.
 set(screen_layouts ${root}/trials/screen_layouts)
 set(gestures ${root}/trials/time_controls/main)
