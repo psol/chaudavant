@@ -28,6 +28,6 @@ typedef struct {
 void targets_add_rect(targets_t *targets, rect_t rect, action_t action);
 void targets_add_sector(targets_t *targets, point_t center, sector_t sector, action_t action);
 
-// L'action du point touché. On peut toucher un peu à côté : la zone la plus proche gagne. ACTION_ELSEWHERE s'il n'y en a
-// pas.
+// L'action du point touché. On peut toucher un peu à côté : la zone la plus proche gagne, ou la dernière ajoutée si
+// elles sont à la même distance. ACTION_ELSEWHERE s'il n'y en a pas.
 action_t screen_action_at(const targets_t *targets, int x, int y);

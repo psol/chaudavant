@@ -2,6 +2,7 @@
 // Le contrôleur tactile GT911.
 #include "driver/i2c_master.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -43,13 +44,13 @@ static bool clear_status(void)
     return i2c_master_transmit(gt911, bytes, sizeof(bytes), I2C_TIMEOUT_MS) == ESP_OK;
 }
 
-static void announce(const uint8_t point[4])
+static void announce(const uint8_t point[4], bool moved)
 {
     // En portrait, l'axe x du panneau descend le long de la page.
     float along = point[3] << 8 | point[2], across = PAPER_WIDTH - 1 - (point[1] << 8 | point[0]);
     int y = calibration.x_scale * along + calibration.x_offset;
     int x = PAPER_WIDTH - 1 - (int)(calibration.y_scale * across + calibration.y_offset);
-    events->touched(x, y);
+    (moved ? events->moved : events->touched)(x, y, esp_timer_get_time() / 1000);
 }
 
 static void poll(void *context)
@@ -60,9 +61,9 @@ static void poll(void *context)
         uint8_t status, point[4];
         if (read_register(REG_STATUS, &status, 1) && (status & STATUS_READY)) {
             bool now_down = status & STATUS_COUNT;
-            if (now_down && !down && read_register(REG_POINT, point, sizeof(point))) {
+            if (now_down && read_register(REG_POINT, point, sizeof(point))) {
+                announce(point, down);
                 down = true;
-                announce(point);
             } else if (!now_down && down) {
                 down = false;
                 events->lifted();

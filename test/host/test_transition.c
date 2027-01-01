@@ -66,7 +66,7 @@ static void test_a_finger_left_on_the_screen_does_not_prevent_sleep(void)
     scene_do((action_t){.type = ACTION_HOUR, .slot = MUSIQUE});
     ASSERT_CONTROL(CONTROL_DIAL);
     scene_wait(LOCK_DELAY_MS - 1);
-    ASSERT_CONTROL(CONTROL_DIAL); // Le doigt posé suspend les 2 secondes.
+    ASSERT_CONTROL(CONTROL_DIAL); // Le doigt posé suspend ce délai.
     scene_wait(1);
     TEST_ASSERT_TRUE(scene.effects.sleep);
 }
@@ -107,7 +107,7 @@ static void test_dial_keeps_the_hour_however_it_closes(void)
             scene_touch_hour(TIGRE, true);
         } else if (way == LOCK) {
             // Le doigt posé suspend la fermeture, jusqu'au verrouillage.
-            scene_do((action_t){.type = ACTION_DIAL, .minute = AT(18, 30)});
+            scene_do_type(ACTION_DIAL);
             scene_wait(LOCK_DELAY_MS);
             TEST_ASSERT_TRUE(scene.effects.start_exchange); // Fermé, changé et envoyé en une seule action.
         } else {
@@ -130,6 +130,56 @@ static void test_dial_waits_for_the_last_drawing(void)
     ASSERT_CONTROL(CONTROL_NONE);
 }
 
+// Un appui court, lu pendant un dessin : son heure s'affiche après le lever, et le cadran se ferme quand même.
+static void test_an_hour_shown_after_the_lift_does_not_hold_the_dial_open(void)
+{
+    scene_touch_hour(MUSIQUE, false);
+    scene_do_type(ACTION_DIAL);
+    scene_do_type(ACTION_LIFT);
+    scene_do((action_t){.type = ACTION_DIAL_SHOWN, .minute = AT(18, 30)});
+    scene_wait(DIAL_DELAY_MS);
+    ASSERT_CONTROL(CONTROL_NONE);
+    TEST_ASSERT_EQUAL_INT(AT(18, 30), span(MUSIQUE).start);
+}
+
+// Le doigt qui a ouvert le cadran règle l'heure sans se lever : rien d'autre à attendre de lui.
+static void test_the_dial_closes_sooner_after_a_slide(void)
+{
+    const action_t OPEN = {.type = ACTION_HOUR, .slot = MUSIQUE};
+    const action_t SHOWN = {.type = ACTION_DIAL_SHOWN, .minute = AT(18, 30)};
+    for (int corrected = 0; corrected < 2; corrected++) {
+        wake_and_settle();
+        scene_do(OPEN);
+        scene_do_type(ACTION_SCREEN_DRAWN);
+        scene_do(SHOWN);
+        scene_wait(DIAL_DELAY_MS); // Posé, il garde le cadran ouvert.
+        scene_do_type(ACTION_LIFT);
+        scene_do_type(ACTION_SCREEN_DRAWN);
+        if (corrected) { // Un appui pour corriger : on prend de nouveau son temps.
+            scene_do_type(ACTION_DIAL);
+            scene_do_type(ACTION_LIFT);
+        }
+        scene_wait(DIAL_SLIDE_DELAY_MS - 1);
+        ASSERT_CONTROL(CONTROL_DIAL);
+        scene_wait(1);
+        ASSERT_CONTROL(corrected ? CONTROL_DIAL : CONTROL_NONE);
+        scene_wait(DIAL_DELAY_MS);
+        ASSERT_CONTROL(CONTROL_NONE);
+        TEST_ASSERT_EQUAL_INT(AT(18, 30), span(MUSIQUE).start);
+    }
+}
+
+static void test_a_long_press_that_sets_nothing_is_a_tap(void)
+{
+    scene_do((action_t){.type = ACTION_HOUR, .slot = MUSIQUE});
+    scene_wait(2000);
+    scene_do_type(ACTION_LIFT);
+    scene_wait(DIAL_DELAY_MS - 1);
+    ASSERT_CONTROL(CONTROL_DIAL);
+    scene_wait(1);
+    ASSERT_CONTROL(CONTROL_NONE);
+}
+
 static void test_closing_the_dial_uses_the_touch(void)
 {
     scene_touch_hour(MUSIQUE, false);
@@ -145,7 +195,8 @@ static void test_dial_moves_both_hours_from_the_initial_ones(void)
 {
     scene_touch_hour(MUSIQUE, false);
     scene_turn_dial(AT(20, 0));
-    scene_turn_dial(MINUTE_NONE); // Le centre ne règle rien.
+    scene_do_type(ACTION_DIAL); // Le centre ne règle rien.
+    scene_do_type(ACTION_LIFT);
     TEST_ASSERT_EQUAL_INT(AT(21, 0), scene.state.control.span.end);
     scene_turn_dial(AT(18, 30));
     scene_wait(DIAL_DELAY_MS);
@@ -978,6 +1029,9 @@ int main(void)
     RUN_TEST(test_lock_button_works_only_in_the_sheet);
     RUN_TEST(test_dial_keeps_the_hour_however_it_closes);
     RUN_TEST(test_dial_waits_for_the_last_drawing);
+    RUN_TEST(test_an_hour_shown_after_the_lift_does_not_hold_the_dial_open);
+    RUN_TEST(test_the_dial_closes_sooner_after_a_slide);
+    RUN_TEST(test_a_long_press_that_sets_nothing_is_a_tap);
     RUN_TEST(test_closing_the_dial_uses_the_touch);
     RUN_TEST(test_dial_moves_both_hours_from_the_initial_ones);
     RUN_TEST(test_dial_stays_open_when_the_plug_becomes_unreachable);

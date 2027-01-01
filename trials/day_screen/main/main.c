@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Firmware temporaire du ticket #34. Il assemble les composants du produit. L'horloge et la prise sont simulées, et les
+// Firmware temporaire des tickets #34 et #35. Il assemble les composants du produit. L'horloge et la prise sont simulées, et les
 // choix ne sont pas gardés en flash. Seul le journal est vrai. Le déroulé est dans README.md.
 #include <inttypes.h>
 #include <stdio.h>
@@ -22,7 +22,7 @@
 #define START_DATE 20831 // Le mercredi 13 janvier 2027,
 #define START_MINUTE (7 * 60 + 30) // à 7:30.
 #define CHARGE 80
-#define MAGIC 0x64617934
+#define MAGIC 0x64617935
 
 // Les plages d'essai. La molette vers le haut passe aux suivantes.
 typedef struct {
@@ -37,8 +37,8 @@ typedef struct {
 static const example_t EXAMPLES[] = {
     {4, {{"Tigre", {AT(7, 0), AT(7, 45)}},
          {"Glacier", {AT(8, 30), AT(9, 15)}},
-         {"Objectif", {AT(10, 0), AT(15, 0)}},
-         {"Long", {AT(20, 0), AT(22, 30)}}}},
+         {"Long", {AT(20, 0), AT(22, 30)}},
+         {"Objectif", {AT(14, 0), AT(16, 0)}}}}, // À régler sur 14:45, puis 9:15 (SAI-10).
     {5, {{"Tigre", {AT(7, 0), AT(7, 45)}},
          {"Télétravail", {AT(7, 30), AT(9, 15)}},
          {"Musique", {AT(11, 0), AT(13, 0)}},
@@ -55,11 +55,9 @@ static const example_t EXAMPLES[] = {
 static RTC_NOINIT_ATTR struct {
     uint32_t magic;
     uint32_t example;
-    uint32_t whole; // Un choix redessine tout l'écran, et non les seules zones changées.
 } kept;
 
 static int64_t start_utc;
-static volatile bool whole;
 static int64_t shown_us;
 
 static instant_t now(void)
@@ -147,15 +145,26 @@ static void run_plug(void *context)
 
 // Le M5Paper --------------------------------------------------------------------------------------------
 
-static void touched(int x, int y)
+// Chaque tracé s'écrit « ms,x,y », un point par ligne : les tests de l'hôte peuvent le rejouer (sim_stroke_read).
+static uint32_t stroke_ms;
+
+static void touched(int x, int y, uint32_t ms)
 {
-    printf("TOUCH %d,%d\n", x, y);
-    post_action((action_t){.type = ACTION_TOUCH, .x = x, .y = y});
+    stroke_ms = ms;
+    post_action((action_t){.type = ACTION_TOUCH, .point = {x, y, ms}});
+    printf("STROKE at %" PRIu32 "\n0,%d,%d\n", ms, x, y);
+}
+
+static void moved(int x, int y, uint32_t ms)
+{
+    post_finger_move(x, y, ms);
+    printf("%" PRIu32 ",%d,%d\n", ms - stroke_ms, x, y);
 }
 
 static void lifted(void)
 {
-    post_action((action_t){.role = ACTION_RELEASED, .type = ACTION_LIFT});
+    post_action((action_t){.type = ACTION_LIFT});
+    printf("LIFT\n");
 }
 
 static void wheel(wheel_t direction)
@@ -163,10 +172,7 @@ static void wheel(wheel_t direction)
     if (direction == WHEEL_UP) {
         kept.example = (kept.example + 1) % EXAMPLE_COUNT;
         esp_restart();
-    } else if (direction == WHEEL_PRESS) {
-        kept.whole = whole = !whole;
-        printf("METHOD %s\n", whole ? "whole screen" : "changes only");
-    } else {
+    } else if (direction == WHEEL_DOWN) {
         post_action((action_t){.type = ACTION_WHEEL_DOWN}); // Déverrouille l'écran.
     }
 }
@@ -174,21 +180,25 @@ static void wheel(wheel_t direction)
 static void drawn(void)
 {
     printf("DRAWN in %d ms\n", (int)((esp_timer_get_time() - shown_us) / 1000));
-    post_action((action_t){.role = ACTION_DRAWN, .type = ACTION_SCREEN_DRAWN});
+    post_action((action_t){.type = ACTION_SCREEN_DRAWN});
 }
 
-static void show(const page_t *page, bool only_minute)
+static void show(const page_t *page, show_t what)
 {
+    static const char *const NAMES[] = {[SHOW_SCREEN] = "screen", [SHOW_MINUTE] = "minute", [SHOW_DIAL] = "dial"};
     shown_us = esp_timer_get_time();
-    paper_mode_t mode = whole && !only_minute ? PAPER_WHOLE : PAPER_CHANGES;
-    paper_show(page, mode);
-    printf("SHOW %s%s, sent in %d ms\n", mode == PAPER_WHOLE ? "whole" : "changes", only_minute ? ", minute" : "",
-           (int)((esp_timer_get_time() - shown_us) / 1000));
+    paper_show(page, what == SHOW_DIAL ? PAPER_FAST : PAPER_CHANGES);
+    printf("SHOW %s, sent in %d ms\n", NAMES[what], (int)((esp_timer_get_time() - shown_us) / 1000));
 }
 
 static bool save(const app_saved_t *saved)
 {
-    (void)saved;
+    for (int i = 0; i < saved->program.count; i++) {
+        const slot_t *slot = &saved->program.slots[i];
+        printf("%s%s %d:%02d-%d:%02d", i ? ", " : "KEPT ", slot->name, slot->span.start / 60, slot->span.start % 60,
+               slot->span.end / 60, slot->span.end % 60);
+    }
+    printf("\n");
     return true;
 }
 
@@ -234,13 +244,12 @@ void app_main(void)
 {
     static const main_loop_functions_t FUNCTIONS = {now, save, show, start_exchange, correct, abandon_exchange,
                                                      write_journal, sleep_now};
-    static const paper_events_t EVENTS = {touched, lifted, wheel, drawn};
+    static const paper_events_t EVENTS = {touched, moved, lifted, wheel, drawn};
     if (kept.magic != MAGIC || kept.example >= EXAMPLE_COUNT) {
         kept.magic = MAGIC;
-        kept.example = kept.whole = 0;
+        kept.example = 0;
     }
-    whole = kept.whole;
-    printf("day_screen, %d slots, method %s\n", EXAMPLES[kept.example].count, whole ? "whole screen" : "changes only");
+    printf("day_screen, %d slots\n", EXAMPLES[kept.example].count);
     local_time_set_zone(TIMEZONE_PARIS);
     start_utc = utc_from_local(START_DATE, START_MINUTE * 60);
     static main_loop_start_t start;

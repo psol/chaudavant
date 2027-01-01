@@ -91,6 +91,8 @@ typedef struct {
     int8_t slot;
     bool end;         // Règle l'heure de fin.
     span_t initial, span;
+    bool opening;     // Le doigt qui a ouvert le cadran est encore posé.
+    bool slid;        // Ce doigt a réglé l'heure, et aucun autre depuis.
     int64_t until_ms; // Fermeture, si le doigt n'est pas posé.
 } control_state_t;
 

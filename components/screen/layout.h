@@ -32,6 +32,7 @@
 #define ARC_TIME_HEIGHT 22  // Taille de la police des heures.
 #define TIME_GAP 11         // Du milieu du tiret à chaque heure.
 #define DASH_HALF 4.5f
+#define TIME_DEPTH 48       // Hauteur de la zone à toucher des heures, depuis celle du nom.
 #define DOTS_GAP 17         // Du milieu des heures à leur souligné de points.
 #define DOTS_STEP 7
 #define DOT_SIZE 3

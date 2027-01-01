@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "dial.h"
 #include "reference.h"
 #include "screen.h"
 #include "unity.h"
@@ -48,9 +49,8 @@ static bool changes_when_drawn_again(void)
     return memcmp(other_bits, bits, sizeof(bits));
 }
 
-static void check(const char *name, reference_kind_t kind)
+static void check_page(const char *name, reference_kind_t kind)
 {
-    draw();
     image_t image = image_create(SCREEN_WIDTH, SCREEN_HEIGHT);
     for (int y = 0; y < SCREEN_HEIGHT; y++) {
         for (int x = 0; x < SCREEN_WIDTH; x++) {
@@ -59,6 +59,12 @@ static void check(const char *name, reference_kind_t kind)
     }
     reference_check(&image, name, kind);
     image_free(&image);
+}
+
+static void check(const char *name, reference_kind_t kind)
+{
+    draw();
+    check_page(name, kind);
 }
 
 // Une semaine ordinaire, à quatre plages.
@@ -146,6 +152,39 @@ static void test_reference_midnight_beside_noon(void)
     add("Glacier", AT(11, 0), AT(13, 0), true);
     add("Long", AT(23, 0), AT(24, 0), false);
     check("slots_midnight_noon", REFERENCE_PLAIN);
+}
+
+// Comme la boucle principale : l'écran du jour, puis le cadran par-dessus. Le doigt a touché cette heure en x, y.
+static void check_dial(const char *name, int slot, bool end, int minute, int x, int y)
+{
+    dial_t dial;
+    view.control = CONTROL_DIAL;
+    view.center = CENTER_NOTHING;
+    draw();
+    TEST_ASSERT_EQUAL_INT(ACTION_HOUR, screen_action_at(&targets, x, y).type);
+    TEST_ASSERT_EQUAL_INT(slot, screen_action_at(&targets, x, y).slot);
+    TEST_ASSERT_EQUAL(end, screen_action_at(&targets, x, y).end);
+    dial_open(&dial, &view.program.slots[slot], end, minute, (finger_t){x, y, 0});
+    dial_draw(&dial, &page, minute);
+    check_page(name, REFERENCE_PLAIN);
+}
+
+static void test_reference_dial(void)
+{
+    fill_week();
+    check_dial("dial_start", 0, false, AT(7, 0), 130, 135);
+    check_dial("dial_end_below", 2, true, AT(19, 0), 200, 745);
+}
+
+static void test_reference_dial_with_a_long_name(void)
+{
+    add("Tigre", AT(7, 0), AT(7, 45), true);
+    add("Réveil tardif", AT(8, 0), AT(9, 30), true);
+    add("Long", AT(9, 0), AT(10, 30), false);
+    add("Musique", AT(14, 0), AT(18, 0), true);
+    add("Balai", AT(23, 0), AT(24, 0), true);
+    check_dial("dial_long_name", 1, false, AT(8, 0), 235, 95);
+    check_dial("dial_midnight", 4, true, 0, 390, 765); // 24:00 se lit 0 h.
 }
 
 // Ce que montre l'écran ------------------------------------------------------------------------------
@@ -299,7 +338,7 @@ static point_t middle(const target_t *target)
     return (point_t){target->center.x + radius * sinf(angle), target->center.y - radius * cosf(angle)};
 }
 
-// Chaque plage et chaque jour ont leur zone, et aucune n'en cache une autre, quel que soit le nombre de plages.
+// Chaque plage, chaque heure affichée et chaque jour ont leur zone, et aucune n'en cache une autre, quel que soit le nombre de plages.
 static void test_every_slot_and_day_can_be_touched(void)
 {
     for (int count = SLOT_COUNT_MIN; count <= SLOT_MAX; count++) {
@@ -308,7 +347,7 @@ static void test_every_slot_and_day_can_be_touched(void)
             add("Objectif", AT(8 + i, 0), AT(9 + i, 0), i % 2);
         }
         draw();
-        int slots = 0, days = 0;
+        int slots = 0, hours = 0, days = 0;
         for (int i = 0; i < targets.count; i++) {
             const target_t *target = &targets.targets[i];
             point_t point = middle(target);
@@ -318,6 +357,10 @@ static void test_every_slot_and_day_can_be_touched(void)
             if (action.type == ACTION_SLOT) {
                 TEST_ASSERT_EQUAL_INT(target->action.slot, action.slot);
                 slots |= 1 << action.slot;
+            } else if (action.type == ACTION_HOUR) {
+                TEST_ASSERT_EQUAL_INT(target->action.slot, action.slot);
+                TEST_ASSERT_EQUAL(target->action.end, action.end);
+                hours |= 1 << (2 * action.slot + action.end);
             } else {
                 TEST_ASSERT_EQUAL_INT(ACTION_DAY, action.type);
                 TEST_ASSERT_EQUAL_INT(target->action.day, action.day);
@@ -325,8 +368,22 @@ static void test_every_slot_and_day_can_be_touched(void)
             }
         }
         TEST_ASSERT_EQUAL_INT((1 << count) - 1, slots);
+        TEST_ASSERT_EQUAL_INT(0xccc & ((1 << 2 * count) - 1), hours); // Les plages choisies seulement.
         TEST_ASSERT_EQUAL_INT((1 << DAY_COUNT) - 1, days);
     }
+}
+
+// Le cadran est par-dessus : ce qu'il cache ne réagit plus, ce qu'on voit autour réagit encore.
+static void test_the_last_zone_added_is_on_top(void)
+{
+    fill_week();
+    draw();
+    TEST_ASSERT_EQUAL_INT(ACTION_SLOT, screen_action_at(&targets, 180, 170).type);
+    targets_add_sector(&targets, (point_t){236, 236}, dial_area(), (action_t){.type = ACTION_DIAL});
+    TEST_ASSERT_EQUAL_INT(ACTION_DIAL, screen_action_at(&targets, 180, 170).type);
+    TEST_ASSERT_EQUAL_INT(ACTION_DIAL, screen_action_at(&targets, 236, 236 + 247).type);
+    TEST_ASSERT_EQUAL_INT(ACTION_ELSEWHERE, screen_action_at(&targets, 236, 236 + 249).type);
+    TEST_ASSERT_EQUAL_INT(ACTION_DAY, screen_action_at(&targets, 54, 864).type);
 }
 
 static void test_elsewhere_does_not_touch_a_zone(void)
@@ -383,6 +440,8 @@ int main(void)
     RUN_TEST(test_reference_three_slots_across_noon);
     RUN_TEST(test_reference_slots_at_midnight);
     RUN_TEST(test_reference_midnight_beside_noon);
+    RUN_TEST(test_reference_dial);
+    RUN_TEST(test_reference_dial_with_a_long_name);
     RUN_TEST(test_AFF_02_each_piece_of_information_shows);
     RUN_TEST(test_AFF_10_2_two_slots_of_45_minutes_are_apart);
     RUN_TEST(test_AFF_10_3_one_hour_has_the_same_area_morning_and_afternoon);
@@ -390,6 +449,7 @@ int main(void)
     RUN_TEST(test_midnight_and_noon_stay_two_slots);
     RUN_TEST(test_choosing_a_slot_moves_nothing_else);
     RUN_TEST(test_every_slot_and_day_can_be_touched);
+    RUN_TEST(test_the_last_zone_added_is_on_top);
     RUN_TEST(test_elsewhere_does_not_touch_a_zone);
     RUN_TEST(test_a_name_reacts_down_to_the_ring);
     RUN_TEST(test_a_touch_just_beside_a_day_counts);

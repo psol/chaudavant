@@ -127,7 +127,7 @@ static const slot_request_t REQUEST = {.slot = LONG, .name = "Balai", .span = {A
 static const action_t ACTIONS[] = {
     {.type = ACTION_SLOT, .slot = TIGRE},
     {.type = ACTION_HOUR, .slot = TIGRE, .end = true},
-    {.type = ACTION_DIAL, .minute = AT(18, 40)},
+    {.type = ACTION_DIAL},
     {.type = ACTION_DAY, .day = 4},
     {.type = ACTION_BUTTON, .button = BUTTON_UNDO},
     {.type = ACTION_BUTTON, .button = BUTTON_REDO},
@@ -150,6 +150,7 @@ static const action_t ACTIONS[] = {
     {.type = ACTION_WOKEN_BY_CLOCK},
     {.type = ACTION_BATTERY, .charge = BATTERY_LOW},
     {.type = ACTION_SCREEN_DRAWN},
+    {.type = ACTION_DIAL_SHOWN, .minute = AT(18, 40)},
     {.type = ACTION_SAVE_FAILED},
     {.type = ACTION_SLOT_ADDED},
     {.type = ACTION_SLOT_RENAMED},
@@ -212,7 +213,7 @@ static void describe(const app_state_t *a, const app_state_t *b, char *text)
 
 #define HEADER                                                                                                        \
     "slot hour dial day undo redo on off back retry lock else lift up down " \
-    "time read silent corr done fail wheel clock batt drawn save add ren rem mode end plug"
+    "time read silent corr done fail wheel clock batt drawn shown save add ren rem mode end plug"
 
 static const struct {
     const char *name;
@@ -221,58 +222,58 @@ static const struct {
 } ROWS[] = {
     {"verrouillé, au repos", locked,
      ". . . . . . . . . . . . . UR UR . "
-     "T T . . . UR R F . . . . . M . ."},
+     "T T . . . UR R F . . . . . . M . ."},
     {"verrouillé, échange en cours", locked_running,
      ". . . . . . . . . . . . . Uw Uw . "
-     "T T K A AB Uw . F . f . . . M . ."},
+     "T T K A AB Uw . F . . f . . . M . ."},
     {"déverrouillé", idle,
      "PJW DJ . J . . . . . R . . . S . . "
-     "T T . . . . R F . f . . . LM . ."},
+     "T T . . . . R F . . f . . . LM . ."},
     {"en attente", waiting,
      "P D . J . . . . . R . . . S . . "
-     "T T . . . . R F . f . . . LJM . ."},
+     "T T . . . . R F . . f . . . LJM . ."},
     {"en cours", running,
      "PJ DJ . J . . . . . . . . . S . . "
-     "T T K C AB . . F . f . . . LM . ."},
+     "T T K C AB . . F . . f . . . LM . ."},
     {"confirmé", confirmed,
      "PJW DJA . J . . . . . R . . . S . . "
-     "T T . . . . R F . f . . . LAM . ."},
+     "T T . . . . R F . . f . . . LAM . ."},
     {"cadran", dial,
-     "N D H N N N N N N N N N . . . . "
-     "T T . . . . R F . f . . . LNJM . ."},
+     "N D . N N N N N N N N N . . . . "
+     "T T . . . . R F . H f . . . LNJM . ."},
     {"cadran, heure changée", dial_moved,
-     "NPW DPW H NPW NPW NPW NPW NPW NPW NPW NPW NPW . . . . "
-     "T T . . . . R F . f . . . LNPJWM . ."},
+     "NPW DPW . NPW NPW NPW NPW NPW NPW NPW NPW NPW . . . . "
+     "T T . . . . R F . H f . . . LNPJWM . ."},
     {"feuille", sheet,
      ". . . J . . R R R R LN . . . N . "
-     "T T . . . . R F . f . . . LNM . ."},
+     "T T . . . . R F . . f . . . LNM . ."},
     {"feuille, en attente", sheet_waiting,
      ". . . J P . R R R R LNJR . . . N . "
-     "T T . . . . R F . f . . . LNJM . ."},
+     "T T . . . . R F . . f . . . LNJM . ."},
     {"feuille, en cours", sheet_running,
      ". . . J . . O O O . LN . . . N . "
-     "T T K C AB . . F . f . . . LNM . ."},
+     "T T K C AB . . F . . f . . . LNM . ."},
     {"prise inaccessible", silent,
      ". . . . . . . . . R . . . S . . "
-     "T T . . . . R F . f . . . LM . ."},
+     "T T . . . . R F . . f . . . LM . ."},
     {"prise inaccessible, feuille", silent_sheet,
      ". . . . . . . . . R LN . . . N . "
-     "T T . . . . R F . f . . . LNM . ."},
+     "T T . . . . R F . . f . . . LNM . ."},
     {"prise inaccessible, cadran", silent_dial,
-     "NP NP H NP NP NP NP NP NP NP NP NP . . . . "
-     "T T . . . . R F . f . . . LNPJM . ."},
+     "NP NP . NP NP NP NP NP NP NP NP NP . . . . "
+     "T T . . . . R F . H f . . . LNPJM . ."},
     {"problème annoncé", problem,
      "PJIW DJI I JI I I I I I R I I . SI I . "
-     "T T . . . . R . . f . . . LM . ."},
+     "T T . . . . R . . . f . . . LM . ."},
     {"effet immédiat annoncé", effect,
      "Pe De e Je Pe e e e e R e e . Se e . "
-     "T T . . . . R F . f . . . LJeM . ."},
+     "T T . . . . R F . . f . . . LJeM . ."},
     {"mode technique", mode,
      ". . . . . . . . . . . . . . . . "
-     "T T . . . . . F . f PW PW PW . Rm V"},
+     "T T . . . . . F . . f PW PW PW . Rm V"},
     {"mode technique, échange en cours", mode_running,
      ". . . . . . . . . . . . . . . . "
-     "T T K A AB . . F . f . . . . m ."},
+     "T T K A AB . . F . . f . . . . m ."},
 };
 
 static void split(const char *text, char cells[ACTION_COUNT][16])

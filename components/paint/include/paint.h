@@ -29,7 +29,11 @@ typedef struct {
 typedef enum {
     PAINT_WHITE,
     PAINT_BLACK,
+    PAINT_DOTS, // Un gris fait de points noirs sur fond blanc, pour le mode rapide de l'écran. Ils suivent une grille fixe de
+                // la page : deux zones voisines se raccordent.
 } ink_t;
+
+#define PAINT_DOTS_STEP 4 // Le pas de cette grille.
 
 typedef enum {
     ALIGN_LEFT,

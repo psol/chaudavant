@@ -119,9 +119,8 @@ static void random_action(random_t *random)
         action.slot = random_between(random, -1, SLOT_MAX);
         action.end = random_chance(random, 50);
         break;
-    case ACTION_DIAL:
+    case ACTION_DIAL_SHOWN:
         action.minute = random_between(random, -1, 24 * 60);
-        action.role = random_chance(random, 50) ? ACTION_REPEATED : ACTION_SINGLE;
         break;
     case ACTION_DAY:
         action.day = random_between(random, 0, DAY_COUNT - 1);
@@ -173,9 +172,9 @@ static void turn_dial(random_t *random)
 {
     int slot = random_between(random, 0, SLOT_MAX - 1);
     scene_do((action_t){.type = ACTION_HOUR, .slot = slot, .end = random_chance(random, 50)});
+    scene_do_type(ACTION_DIAL);
     for (int i = random_between(random, 1, 3); i > 0; i--) {
-        int minute = random_between(random, 0, 24 * 60);
-        scene_do((action_t){.type = ACTION_DIAL, .role = ACTION_REPEATED, .minute = minute});
+        scene_do((action_t){.type = ACTION_DIAL_SHOWN, .minute = random_between(random, 0, 24 * 60)});
     }
     if (random_chance(random, 50)) {
         scene_do_type(ACTION_LIFT);

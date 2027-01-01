@@ -925,7 +925,7 @@ static void describe_option(const trial_t *trial, int option, const char **name,
     static const char *const names[OPTION_COUNT] = {
         "Choix des plages", "Nombre de plages", "Réglage de l'heure", "Plages de départ", "Attente avant l'envoi",
         "Agir sur aujourd'hui", "Heure simulée", "Prise", "Heure du contrôleur", "Batterie",
-        "Rythme du cadran", "Trait très rapide",
+        "Trait très rapide",
     };
     char time[16];
     const char *text = time;
@@ -948,7 +948,6 @@ static void describe_option(const trial_t *trial, int option, const char **name,
                                                      : "allumée ou éteinte à la main"; break;
     case 8: text = trial->time_checked ? "vérifiée" : "non vérifiée"; break;
     case 9: snprintf(time, sizeof(time), "%d %%", trial->battery); break;
-    case 10: text = trial->paced ? "avec la file" : "sans file"; break;
     default: text = trial->keeps_flick ? "garde l'heure visée" : "abandonné"; break;
     }
     snprintf(value, TEXT_SIZE, "%s", text);

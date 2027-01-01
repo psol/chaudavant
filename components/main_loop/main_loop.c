@@ -47,18 +47,26 @@ static void wake_loop(void)
     }
 }
 
+static bool try_to_post(action_t action)
+{
+    lock();
+    bool posted = action_queue_push(&inbox.queue, action);
+    unlock();
+    wake_loop();
+    return posted;
+}
+
 void post_action(action_t action)
 {
     configASSERT(inbox.task != xTaskGetCurrentTaskHandle());
-    for (bool posted = false; !posted;) {
-        lock();
-        posted = action_queue_push(&inbox.queue, action);
-        unlock();
-        wake_loop();
-        if (!posted) {
-            vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
-        }
+    while (!try_to_post(action)) {
+        vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
     }
+}
+
+void post_finger_move(int x, int y, uint32_t ms)
+{
+    try_to_post((action_t){.type = ACTION_MOVE, .point = {x, y, ms}});
 }
 
 void post_exchange_report(const exchange_report_t *report)
@@ -90,13 +98,6 @@ bool inbox_is_ready(void)
     bool ready = action_queue_is_ready(&inbox.queue);
     unlock();
     return ready;
-}
-
-void inbox_drawing_started(void)
-{
-    lock();
-    action_queue_drawing_started(&inbox.queue);
-    unlock();
 }
 
 bool inbox_read_report(exchange_report_t *report)

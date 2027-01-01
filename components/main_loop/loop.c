@@ -73,18 +73,87 @@ void loop_start(loop_t *loop, const main_loop_start_t *start)
     apply(loop, (action_t){.type = start->cause});
 }
 
-static void handle(loop_t *loop, action_t action)
+static bool dial_is_open(const loop_t *loop)
 {
-    if (action.type == ACTION_TOUCH) {
-        // Un point déposé avant « dessin terminé » se lit sur l'écran précédent, celui que l'utilisateur voyait.
-        action_role_t role = action.role;
-        action = screen_action_at(&loop->displayed, action.x, action.y);
-        action.role = role;
-    } else if (action.type == ACTION_SCREEN_DRAWN) {
-        loop->drawing = false;
-        loop->displayed = loop->coming;
+    return loop->state.control.kind == CONTROL_DIAL;
+}
+
+// L'heure que règle le cadran, selon l'état. Une fin à 24:00 s'y montre à 0 h.
+static int dial_minute(const loop_t *loop)
+{
+    const control_state_t *control = &loop->state.control;
+    return control->end ? control->span.end % DAY_END : control->span.start;
+}
+
+static void touch(loop_t *loop, finger_t finger)
+{
+    // Un point déposé avant « dessin terminé » se lit sur l'écran précédent, celui que l'utilisateur voyait.
+    action_t action = screen_action_at(&loop->displayed, finger.x, finger.y);
+    if (action.type == ACTION_DIAL && dial_is_open(loop)) {
+        dial_press(&loop->dial, finger);
     }
     apply(loop, action);
+    if (action.type == ACTION_HOUR && dial_is_open(loop)) { // Ouvert, ou rouvert sur une autre heure.
+        const control_state_t *control = &loop->state.control;
+        dial_open(&loop->dial, &loop->state.program.slots[control->slot], control->end, dial_minute(loop), finger);
+    }
+}
+
+static void handle(loop_t *loop, action_t action)
+{
+    finger_t finger = {action.point.x, action.point.y, action.point.ms};
+    switch (action.type) {
+    case ACTION_TOUCH:
+        touch(loop, finger);
+        return;
+    case ACTION_MOVE:
+        if (dial_is_open(loop)) {
+            dial_move(&loop->dial, finger);
+        }
+        return;
+    case ACTION_LIFT:
+        dial_lift(&loop->dial);
+        break;
+    case ACTION_SCREEN_DRAWN:
+        loop->drawing = false;
+        loop->displayed = loop->coming;
+        dial_seen(&loop->dial);
+        break;
+    default:
+        break;
+    }
+    apply(loop, action);
+}
+
+static void show(loop_t *loop, show_t what)
+{
+    loop->drawing = true; // Avant de lancer le dessin : sa fin pourrait arriver tout de suite.
+    loop->functions->show(&loop->page, what);
+}
+
+static void draw_screen(loop_t *loop, const view_t *view)
+{
+    screen_draw(view, &loop->page, &loop->coming);
+    loop->drawn = *view;
+    loop->has_drawn = true;
+}
+
+// Ouvert, le cadran se dessine seul : le reste de l'écran attend sa fermeture.
+static void draw_dial(loop_t *loop)
+{
+    dial_t *dial = &loop->dial;
+    int aimed = dial_aimed(dial);
+    if (dial->drawn == MINUTE_NONE) {
+        view_t view = app_view(&loop->state);
+        draw_screen(loop, &view);
+        targets_add_sector(&loop->coming, dial->center, dial_area(), (action_t){.type = ACTION_DIAL});
+    } else if (aimed != dial->drawn) {
+        // Retenue dès que son dessin commence : c'est celle que l'utilisateur verra (SAI-02).
+        apply(loop, (action_t){.type = ACTION_DIAL_SHOWN, .minute = aimed});
+    }
+    if (dial_draw(dial, &loop->page, dial_minute(loop))) {
+        show(loop, SHOW_DIAL);
+    }
 }
 
 static void draw(loop_t *loop)
@@ -92,16 +161,17 @@ static void draw(loop_t *loop)
     if (loop->drawing) {
         return;
     }
+    if (dial_is_open(loop)) {
+        draw_dial(loop);
+        return;
+    }
     view_t view = app_view(&loop->state);
     if (loop->has_drawn && view_equal(&view, &loop->drawn)) {
         return;
     }
     bool only_minute = loop->has_drawn && view_equal_except_minute(&view, &loop->drawn);
-    screen_draw(&view, &loop->page, &loop->coming);
-    loop->drawn = view;
-    loop->drawing = loop->has_drawn = true;
-    inbox_drawing_started(); // Avant de lancer le dessin : sa fin pourrait arriver tout de suite.
-    loop->functions->show(&loop->page, only_minute);
+    draw_screen(loop, &view);
+    show(loop, only_minute ? SHOW_MINUTE : SHOW_SCREEN);
 }
 
 static void write_event(loop_t *loop, const journal_event_t *event)

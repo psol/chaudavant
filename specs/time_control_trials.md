@@ -31,10 +31,11 @@ par défaut, car il a la même logique. Curve Dial reste dans les réglages du f
   minutes choisies sont en blanc sur noir.
 - **Taper :** l'heure, puis les minutes. Un appui plus court qu'un dessin doit compter aussi.
 - **Glisser :** tourner sur un anneau change l'heure. Tirer droit la fige et mène aux minutes, même si
-  le doigt traverse d'autres heures.
+  le doigt traverse d'autres heures. Le produit n'a pas cette règle : il applique à tous les traits celle du premier, ci-dessous.
 - **Ouverture :** le cadran s'ouvre quand on pose le doigt sur une heure, centré sous le doigt si le
-  bord de l'écran le permet. Il se ferme 2 s après la dernière saisie, ou si l'on touche ailleurs. Le temps du
-  dessin ne compte pas dans ces 2 s, sinon on ne peut pas lire le résultat. À 8 s, l'attente est trop longue.
+  bord de l'écran le permet. Il se ferme après quelques secondes sans saisie, ou si l'on touche ailleurs. Le temps du
+  dessin ne compte pas dans ce délai, sinon on ne peut pas lire le résultat. 2 s étaient trop courtes, 8 s trop longues. Dans le
+  produit, ce délai dépend du geste.
 - **Dessin :** voir [screen_design.md](screen_design.md#le-cadran-de-réglage).
 - **Premier trait, depuis l'heure touchée :** il part du centre et traverse forcément des heures. La
   règle est donc différente : l'heure se choisit en ralentissant dessus. Un trait rapide vers le bord
@@ -42,14 +43,15 @@ par défaut, car il a la même logique. Curve Dial reste dans les réglages du f
 - **Ce geste ne se devine pas :** dans les 18 réglages mesurés le 2026-12-31, le mainteneur a toujours ouvert le cadran d'un appui, puis
   choisi l'heure d'un second geste. Il n'avait pas remarqué, depuis le premier essai, qu'on pouvait garder le doigt posé. Une fois qu'il
   l'a su, il l'a trouvé « pas mal ». Les deux façons restent possibles.
-- **Trait très rapide :** si rien n'a été dessiné avant le lever, il garde l'heure visée. Le cas ne s'est pas présenté pendant l'essai.
+- **Trait très rapide :** dans ce firmware d'essai, il gardait l'heure visée, même si rien n'avait été dessiné avant le lever. Le produit ne
+  garde que ce que l'utilisateur a vu (`SAI-02`).
 
 ### À régler
 
-- L'heure bouge parfois encore après le lâcher : voir `SAI-02`.
+- L'heure bouge parfois encore après le lâcher : le dessin en cours se termine. Le produit retient alors l'heure de ce dessin (`SAI-02`).
 - Tirer de l'heure vers les minutes n'est pas encore au point : le geste ne donne pas toujours ce qu'on veut. L'affichage, lui, est juste.
-- Sur le cadran, 15 h touchait 15 min : on s'arrêtait parfois sur l'heure en croyant régler les minutes. Un
-  blanc les sépare maintenant et semble suffire, à confirmer à l'usage.
+- Sur le cadran, on confondait 15 h et 15 min, même séparés par un blanc. Réglé le 2027-01-01 par un fond de points, voir
+  [screen_design.md](screen_design.md#15-h-et-15-minutes).
 - De 14 h vers 00, le trait longe l'anneau : l'essai donnait souvent 13 h.
 - Le délai d'ouverture du cadran : 385 ms mesurées. Une version plus rapide a
   été essayée, sans relever la mesure.

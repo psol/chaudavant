@@ -190,17 +190,18 @@ static void test_plug_line_follows_the_schedule(void)
     assert_line(PLUG_LINE_OFF, BUTTON_TURN_ON);
 }
 
-static void test_dial_shows_the_hour_being_set(void)
+// Décidé avec le mainteneur : pendant un réglage, seul le cadran change.
+static void test_the_screen_waits_for_the_end_of_the_dial(void)
 {
     scene_touch_hour(MUSIQUE, false);
+    view_t before = scene_view();
+    TEST_ASSERT_EQUAL_INT(CONTROL_DIAL, before.control);
     scene_turn_dial(AT(8, 0));
     view_t view = scene_view();
-    TEST_ASSERT_EQUAL_INT(CONTROL_DIAL, view.control);
-    TEST_ASSERT_EQUAL_INT(MUSIQUE, view.dial_slot);
-    TEST_ASSERT_FALSE(view.dial_end);
-    TEST_ASSERT_EQUAL_INT(AT(8, 0), view.program.slots[MUSIQUE].span.start);
-    TEST_ASSERT_EQUAL_INT(TIGRE, view.order[0]); // L'ordre attend la fermeture.
+    TEST_ASSERT_TRUE(view_equal(&before, &view));
+    TEST_ASSERT_EQUAL_INT(TIGRE, view.order[0]);
     scene_wait(DIAL_DELAY_MS);
+    TEST_ASSERT_EQUAL_INT(AT(8, 0), scene_view().program.slots[MUSIQUE].span.start);
     TEST_ASSERT_EQUAL_INT(MUSIQUE, scene_view().order[0]);
 }
 
@@ -234,7 +235,7 @@ int main(void)
     RUN_TEST(test_band);
     RUN_TEST(test_plug_line);
     RUN_TEST(test_plug_line_follows_the_schedule);
-    RUN_TEST(test_dial_shows_the_hour_being_set);
+    RUN_TEST(test_the_screen_waits_for_the_end_of_the_dial);
     RUN_TEST(test_sheet_shows_what_can_be_undone);
     return UNITY_END();
 }

@@ -87,8 +87,8 @@ vérifie ainsi que la zone à toucher est bien là où elle est dessinée.
   gêne un geste qui réussissait (`SAI-10`). Le code qui interprète les gestes ne dépend déjà ni de l'écran ni de l'horloge.
 - **La lenteur de l'écran :** l'écran simulé met un temps réglable à dessiner. On vérifie qu'aucun appui n'est perdu et que la
   valeur retenue est celle qu'on voit (`SAI-02`).
-- **À faire :** enregistrer ces tracés. Le firmware d'essai ne note aujourd'hui que le résultat. L'outil lit déjà un fichier d'un point
-  par ligne : `ms,x,y`.
+- **L'enregistrement :** le firmware `trials/day_screen` écrit chaque tracé sur le port USB, un point par ligne : `ms,x,y`. L'outil des
+  tests lit ce format.
 
 ### Le temps simulé
 

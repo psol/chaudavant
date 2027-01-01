@@ -57,7 +57,8 @@ void scene_touch_hour(int slot, bool end)
 
 void scene_turn_dial(int minute)
 {
-    scene_do((action_t){.type = ACTION_DIAL, .minute = minute});
+    scene_do_type(ACTION_DIAL);
+    scene_do((action_t){.type = ACTION_DIAL_SHOWN, .minute = minute});
     scene_do_type(ACTION_LIFT);
 }
 

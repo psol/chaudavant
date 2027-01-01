@@ -130,6 +130,17 @@ static void test_following_sectors_leave_no_gap(void)
     TEST_ASSERT_EQUAL_INT(0, count_differences());
 }
 
+// Redessiner une partie d'une zone de points ne se voit pas, même sur du noir ou à cheval sur un point.
+static void test_dots_join_without_a_seam(void)
+{
+    paint_rect(&page, (rect_t){0, 0, WIDTH, HEIGHT}, PAINT_DOTS);
+    TEST_ASSERT_INT_WITHIN(WIDTH * HEIGHT / 50, WIDTH * HEIGHT / 8, black(&page).count);
+    paint_rect(&other, (rect_t){0, 0, WIDTH, HEIGHT}, PAINT_DOTS);
+    paint_rect(&page, (rect_t){33, 21, 50, 37}, PAINT_BLACK);
+    paint_rect(&page, (rect_t){33, 21, 50, 37}, PAINT_DOTS);
+    TEST_ASSERT_EQUAL_INT(0, count_differences());
+}
+
 static void test_an_empty_sector_draws_nothing(void)
 {
     paint_sector(&page, CENTER, (sector_t){40, 60, 1, 1}, PAINT_BLACK);
@@ -270,6 +281,7 @@ int main(void)
     RUN_TEST(test_sectors_have_the_right_place_and_area);
     RUN_TEST(test_sectors_turn_clockwise_from_the_top);
     RUN_TEST(test_following_sectors_leave_no_gap);
+    RUN_TEST(test_dots_join_without_a_seam);
     RUN_TEST(test_an_empty_sector_draws_nothing);
     RUN_TEST(test_shapes_larger_than_the_page_are_cut);
     RUN_TEST(test_text_follows_its_alignment);

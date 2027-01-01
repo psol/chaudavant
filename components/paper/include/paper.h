@@ -5,6 +5,7 @@
 // montre, ni ce que veut dire un geste. Il l'annonce, depuis ses propres tâches.
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "driver/gpio.h"
 #include "driver/spi_common.h"
@@ -24,7 +25,10 @@ typedef enum {
 } wheel_t;
 
 typedef struct {
-    void (*touched)(int x, int y); // Le doigt se pose.
+    // Le doigt se pose, puis un point toutes les 21 ms environ tant qu'il reste posé, même immobile. `ms` est l'heure de la
+    // mesure.
+    void (*touched)(int x, int y, uint32_t ms);
+    void (*moved)(int x, int y, uint32_t ms);
     void (*lifted)(void);
     void (*wheel)(wheel_t direction);
     void (*drawn)(void);           // Le dessin lancé par paper_show() est fini, ou a échoué.
@@ -35,8 +39,10 @@ typedef struct {
 bool paper_init(const paper_events_t *events);
 
 typedef enum {
-    PAPER_CHANGES, // Seulement les zones changées.
+    PAPER_CHANGES, // Seulement les zones changées, et celles qu'un mode rapide a salies.
     PAPER_WHOLE,   // Tout l'écran, avec un clignotement.
+    // Seulement les zones changées, vite. L'image précédente laisse des traces, jusqu'au prochain dessin PAPER_CHANGES.
+    PAPER_FAST,
 } paper_mode_t;
 
 // Montre cette page, de PAPER_WIDTH sur PAPER_HEIGHT. Rend la main une fois l'image transférée. Attendre `drawn` avant le

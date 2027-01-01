@@ -10,7 +10,7 @@ static bool overlap(rect_t a, rect_t b)
     return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-static rect_t join(rect_t a, rect_t b)
+rect_t rect_join(rect_t a, rect_t b)
 {
     int x = a.x < b.x ? a.x : b.x, y = a.y < b.y ? a.y : b.y;
     int right = a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w;
@@ -30,13 +30,12 @@ static bool tile_differs(const page_t *before, const page_t *after, int column, 
     return false;
 }
 
-// Ajoute une zone. Celles qui la touchent se réunissent à elle. S'il n'y a plus de place, elle se joint à la dernière.
-static int add(rect_t *zones, int count, rect_t zone)
+int page_changes_add(rect_t zones[PAGE_CHANGES_MAX], int count, rect_t zone)
 {
     for (int i = 0; i < count; i++) {
         rect_t wider = {zones[i].x - 1, zones[i].y - 1, zones[i].w + 2, zones[i].h + 2};
         if (overlap(wider, zone) || count == PAGE_CHANGES_MAX) {
-            zone = join(zones[i], zone);
+            zone = rect_join(zones[i], zone);
             zones[i] = zones[--count];
             i = -1; // Plus grande, elle peut en toucher d'autres.
         }
@@ -54,7 +53,7 @@ int page_changes(const page_t *before, const page_t *after, rect_t zones[PAGE_CH
                 int x = column * PAGE_TILE, y = row * PAGE_TILE;
                 int width = after->width - x < PAGE_TILE ? after->width - x : PAGE_TILE;
                 int height = after->height - y < PAGE_TILE ? after->height - y : PAGE_TILE;
-                count = add(zones, count, (rect_t){x, y, width, height});
+                count = page_changes_add(zones, count, (rect_t){x, y, width, height});
             }
         }
     }

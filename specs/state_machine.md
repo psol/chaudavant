@@ -100,7 +100,7 @@ S'y ajoutent les données à dessiner : les plages, le jour affiché, l'heure, �
   de la vue. C'est une fonction pure : les tests vérifient ses priorités sans comparer d'images.
 - **La vue se recalcule à chaque dessin.** Elle n'est pas dans l'état, donc elle n'est jamais en retard sur lui.
 - **La vue est une copie,** sans adresse vers l'état. La boucle peut ainsi la comparer à la dernière dessinée, même si l'état a changé sur
-  place entre-temps. Pendant un réglage, elle contient déjà l'heure du cadran.
+  place entre-temps. L'heure du cadran n'y entre qu'à sa fermeture : ouvert, [il se dessine seul](design.md#le-cadran-un-contrôle-modal).
 
 **Sources :** [Redux](https://redux.js.org/recipes/computingderiveddata) recommande un état minimal et des valeurs calculées à part.
 [Android](https://developer.android.com/topic/architecture/ui-layer/stateholders) prépare l'état de l'écran hors de l'interface.
@@ -116,7 +116,7 @@ des extraits de recherche.
 | Horloge | Une échéance est arrivée, ou une minute est passée |
 | Serveur de temps | Lu, ou sans réponse |
 | Échange avec la prise | Correction commencée, fini avec le rapport, échoué à cause du serveur de temps ou de la prise. Chacune porte le numéro de l'échange |
-| Contrôleur | Réveillé par la molette ou par l'horloge, charge de la batterie, dessin terminé, enregistrement en flash raté |
+| Contrôleur | Réveillé par la molette ou par l'horloge, charge de la batterie, dessin terminé, heure montrée par le cadran, enregistrement en flash raté |
 | Console | Plage ajoutée, renommée ou retirée. Mode technique commencé ou fini. Prise mise en service |
 
 ## Au démarrage
@@ -186,13 +186,16 @@ est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
 | Aucun | Molette vers le haut | | Feuille |
 | Aucun, cadran | Échange du réveil fini | Prise commandée à la main, aucun problème | Feuille |
 | Feuille | Molette vers le bas | | Aucun |
-| Cadran | 2 secondes sans toucher, ou toucher ailleurs | | Aucun |
+| Cadran | Délai écoulé sans toucher, ou toucher ailleurs | | Aucun |
 | Cadran | Autre heure touchée | Prise accessible | Cadran sur cette heure |
+| Cadran | Il va montrer une autre heure | | Cadran : cette heure est retenue, corrigée si besoin (`SAI-07`, `SAI-08`) |
 | Cadran | Molette | | Cadran : elle est ignorée |
 | Tous | Écran verrouillé | | Aucun |
 
 - Quelle que soit la façon dont le cadran se ferme, l'heure réglée est gardée.
-- Les 2 secondes partent du dernier toucher ou, s'il est plus tardif, du dernier « dessin terminé ». Le doigt posé les suspend.
+- Le délai est de 6 secondes, ou de 1 seconde si l'heure a été réglée par le doigt qui a ouvert le cadran, sans se lever. Un appui sur le
+  cadran rétablit les 6 secondes.
+- Il part du dernier toucher ou, s'il est plus tardif, du dernier « dessin terminé ». Le doigt posé le suspend.
 - Si la feuille s'ouvre sous le doigt, le geste en cours n'a plus d'effet. Il faut lever le doigt.
 - Si la prise devient inaccessible, le cadran déjà ouvert le reste. Le message s'affiche à sa fermeture.
 

@@ -130,12 +130,16 @@ add_host_test(test_paint
 
 set(screen ${root}/components/screen)
 set(screen_sources ${screen}/screen.c ${screen}/targets.c ${screen}/ring.c ${screen}/lanes.c ${screen}/slots_around.c
-    ${screen}/week.c ${screen}/center.c ${screen}/logo.c)
+    ${screen}/week.c ${screen}/center.c ${screen}/logo.c ${screen}/dial.c ${screen}/dial_image.c)
 set(screen_includes ${screen}/include ${paint}/include ${app}/include ${actions}/include ${clock}/include
     ${slots}/include ${local_time}/include)
 add_host_test(test_screen
     SOURCES test_screen.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
     INCLUDES ${screen_includes})
+add_host_test(test_dial
+    SOURCES test_dial.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
+    INCLUDES ${screen_includes})
+target_compile_definitions(test_dial PRIVATE STROKE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/strokes")
 # Chaque dessin passe d'abord par le test, qui mesure la distance entre les textes et le reste.
 add_host_test(test_screen_legibility
     SOURCES test_screen_legibility.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
@@ -182,9 +186,9 @@ set(gestures ${root}/trials/time_controls/main)
 add_host_test(test_screen_layouts
     SOURCES examples/test_screen_layouts.c
         ${screen_layouts}/main/main.c ${screen_layouts}/main/view.c ${screen_layouts}/main/plan.c
-        ${screen_layouts}/main/paint.c ${screen_layouts}/main/cat.c ${gestures}/gesture.c ${actions}/action_queue.c
+        ${screen_layouts}/main/paint.c ${screen_layouts}/main/cat.c ${gestures}/gesture.c
         ${screen_layouts}/third_party/inter/font_inter.c ${screen_layouts}/third_party/dm_sans/font_dm_sans.c
-    INCLUDES examples/fake_esp ${screen_layouts}/main ${gestures} ${actions}/include ${root}/trials/screen_speed/main
+    INCLUDES examples/fake_esp ${screen_layouts}/main ${gestures} ${root}/trials/screen_speed/main
     OPTIONS -Wno-unused-parameter -Wno-sign-compare)
 
 # Remplace les images de référence par celles que les tests dessinent. À relire avant de commiter.

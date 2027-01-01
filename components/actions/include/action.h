@@ -6,21 +6,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Comment la file traite l'action.
-typedef enum {
-    ACTION_SINGLE,   // Appui, horloge, prise : toujours gardée, livrée dans l'ordre et sans attendre.
-    ACTION_REPEATED, // Pas d'un geste répétitif, molette tenue ou glissé : livrée au rythme de l'écran.
-    ACTION_RELEASED, // L'utilisateur relâche : abandonne la répétition en attente.
-    ACTION_DRAWN,    // Dessin terminé : l'écran montre l'image.
-} action_role_t;
-
 // Ce qui est arrivé. Les tables qui disent ce que cela change sont dans specs/state_machine.md.
 // Un toucher nomme ce que l'utilisateur a touché sur l'écran qu'il voyait, pas ce qui en résulte.
 typedef enum {
     // Toucher.
     ACTION_SLOT,      // Nom d'une plage : `slot`.
     ACTION_HOUR,      // Heure d'une plage : `slot`, `end`.
-    ACTION_DIAL,      // Cadran, touché ou glissé : `minute`.
+    ACTION_DIAL,      // Cadran. L'heure visée n'est pas encore affichée : voir ACTION_DIAL_SHOWN.
     ACTION_DAY,       // Jour du semainier : `day`.
     ACTION_BUTTON,    // `button`.
     ACTION_ELSEWHERE, // Rien de tout cela.
@@ -42,6 +34,7 @@ typedef enum {
     ACTION_WOKEN_BY_CLOCK,
     ACTION_BATTERY, // `charge`.
     ACTION_SCREEN_DRAWN,
+    ACTION_DIAL_SHOWN, // Le cadran va montrer cette heure : `minute`. Elle est retenue, même si le doigt se lève (SAI-02).
     ACTION_SAVE_FAILED,
     // Console.
     ACTION_SLOT_ADDED,   // La demande suit un autre chemin, comme pour les deux suivantes : transition_input_t.
@@ -51,9 +44,9 @@ typedef enum {
     ACTION_MODE_ENDED,
     ACTION_PLUG_PROVISIONED,
     ACTION_TYPE_COUNT, // Nombre de types que reçoit la fonction de transition.
-    // Un point touché, tel que le donne le pilote : `x`, `y`. La boucle principale le remplace par l'une des actions du
-    // toucher, d'après l'écran que l'utilisateur voyait.
-    ACTION_TOUCH,
+    // Ce que donne le pilote du toucher : `point`. La boucle principale garde ces deux types pour elle.
+    ACTION_TOUCH, // Le doigt se pose. Elle le remplace par l'une des actions du toucher, d'après l'écran affiché.
+    ACTION_MOVE,  // Le doigt est encore posé, au même endroit ou ailleurs. Seul le cadran s'en sert.
 } action_type_t;
 
 typedef enum {
@@ -77,20 +70,19 @@ typedef enum {
 } technical_mode_t;
 
 typedef struct {
-    action_role_t role;
     action_type_t type;
     // Les données de l'action, selon son type. La file ne les lit pas.
     union {
         int32_t value; // Pour un essai de la file seule.
         struct {
             int16_t x, y; // En pixels, dans le sens de l'écran.
-        };
+            uint32_t ms;  // L'heure de la mesure, pour connaître la vitesse du doigt. Seuls les écarts comptent.
+        } point;
         struct {
             int8_t slot;
             bool end; // L'heure de fin, sinon celle de début.
         };
-        // L'heure visée et non un écart : une répétition abandonnée ne fausse pas la suivante.
-        int16_t minute; // MINUTE_NONE au centre du cadran, qui ne règle rien.
+        int16_t minute;
         int8_t day;     // 0 pour aujourd'hui.
         int8_t charge;  // En pour cent.
         button_t button;
@@ -101,8 +93,6 @@ typedef struct {
         } exchange;
     };
 } action_t;
-
-#define MINUTE_NONE (-1)
 
 // La file garde une copie : l'émetteur peut être une autre tâche, et sa variable n'existe plus à la lecture. Une action
 // reste donc petite, et ne porte jamais d'adresse. Des données plus grandes passent par une boîte aux lettres, qui les

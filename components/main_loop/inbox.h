@@ -12,7 +12,6 @@
 
 size_t inbox_take(action_t *actions, size_t max);
 bool inbox_is_ready(void);
-void inbox_drawing_started(void);
 // La copie du dernier rapport. Faux s'il n'y en a pas.
 bool inbox_read_report(exchange_report_t *report);
 // Le plus ancien événement à noter au journal. Faux s'il n'y en a pas.

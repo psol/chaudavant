@@ -50,7 +50,7 @@ flowchart LR
 
 - **Saisie, horloge et prise** n'envoient que des actions abstraites. L'état peut donc changer
   à cause de l'utilisateur ou de la prise, par le même chemin.
-- **La file** absorbe la lenteur de l'écran. Elle ne connaît ni l'état ni l'écran, et se teste
+- **La file** garde les actions pendant que la boucle calcule une image. Elle ne connaît ni l'état ni l'écran, et se teste
   sur l'hôte.
 - **L'état, les transitions et la vue** sont décrits dans [state_machine.md](state_machine.md). Les effets sur le matériel sont rendus
   comme des demandes, jamais exécutés sur place.
@@ -83,7 +83,7 @@ qu'elles s'échangent : tout se copie, avec les services de FreeRTOS. Aucune rè
 
 | Échange entre tâches | Moyen |
 |---|---|
-| Une action d'une autre tâche vers l'état | La file d'actions. Une seule fonction prend le verrou, dépose l'action et réveille la boucle. Si la file est pleine, l'émetteur attend et recommence |
+| Une action d'une autre tâche vers l'état | La file d'actions. Une seule fonction prend le verrou, dépose l'action et réveille la boucle. Si la file est pleine, l'émetteur attend et recommence, sauf pour [un point du doigt](#le-cadran-un-contrôle-modal) |
 | Le rapport de la prise, une demande de la console | Une boîte aux lettres : une file FreeRTOS d'une seule place (`xQueueOverwrite`). L'émetteur y copie ses données, puis dépose l'action. La boucle en tire sa propre copie, et ignore celle qui n'a pas le numéro attendu |
 | La réponse à la console | Une boîte aux lettres, lue par la tâche de la console |
 | La demande d'échange vers le Bluetooth | Une boîte aux lettres, lue par une seule tâche permanente. Il n'y a donc jamais deux échanges à la fois |
@@ -97,7 +97,8 @@ enregistrement raté, elle appelle directement la fonction de transition, une fo
 **Le même code dans tous les firmwares :** le composant `main_loop` ne connaît pas le matériel. Le firmware lui donne ses fonctions : montrer une
 page, parler à la prise, enregistrer, écrire au journal, dormir. Un firmware temporaire peut ainsi simuler la prise et l'horloge.
 
-**Du point touché à l'action :** le pilote du toucher ne donne que le point où le doigt se pose. Le dessin rend, avec l'image, la liste des zones
+**Du point touché à l'action :** le pilote du toucher donne le point où le doigt se pose, puis ses mouvements, qui ne servent qu'au
+[cadran](#le-cadran-un-contrôle-modal). Le dessin rend, avec l'image, la liste des zones
 à toucher. La boucle y cherche l'action, dans la liste de l'écran que l'utilisateur voit : celle de l'image suivante ne sert qu'une fois
 le dessin terminé.
 
@@ -117,7 +118,8 @@ traite au lieu de dormir.
 - **Une mémoire allouée par l'émetteur et libérée par la boucle.** Il faudrait la libérer dans tous les cas, même pour un rapport ignoré ou
   une file pleine. En C, un oubli ne se voit pas.
 - **Un verrou autour d'une zone partagée.** Il faut penser à le prendre à chaque accès. La boîte aux lettres le fait elle-même.
-- **Une file FreeRTOS pour les actions.** Elle ne sait ni remplacer une répétition en attente, ni attendre la fin d'un dessin.
+- **Une file FreeRTOS pour les actions.** Elle conviendrait depuis que la file ne filtre plus rien. Mais la nôtre est déjà écrite, et les
+  tests de l'hôte s'en servent.
 
 ### Énergie : trois niveaux de repos
 
@@ -372,68 +374,55 @@ La prise qui passe seule à l'heure d'été manque ensuite ses tâches, extincti
 
 **Limite :** contrôleur éteint cette nuit-là, la prise manque des plages, probablement toutes celles de la journée.
 
-### Gestes répétitifs filtrés par la file
+### Le cadran, un contrôle modal
 
-Une molette tenue ou un glissé produit des actions bien plus vite que l'écran ne se redessine.
-La file ne garde qu'une répétition en attente, la plus récente, et ne la livre qu'une fois le dessin
-précédent terminé. Elle l'abandonne si l'utilisateur relâche. L'état ne
-dépasse donc pas ce qui est affiché (`SAI-02`). Les autres actions sont toutes gardées, dans l'ordre, et n'attendent
-jamais une répétition : ni les appuis distincts, ni l'horloge, ni la prise.
+Un glissé donne un point toutes les 21 ms environ, et l'écran met 150 ms au mieux à se dessiner. Il faut donc trier ces
+points, sans jamais retenir une heure que l'utilisateur n'a pas vue (`SAI-02`).
 
-Pour un glissé, la répétition porte l'heure visée, pas un écart : en abandonner une ne fausse pas la suivante.
+**Décision :** pendant qu'il est ouvert, le [cadran](screen_design.md#le-cadran-de-réglage) reçoit tous les points du doigt et se dessine
+seul. Ce n'est pas une tâche FreeRTOS, mais quelques fonctions ([dial.h](../components/screen/include/dial.h)) que la boucle principale
+appelle. Le doigt et le dessin avancent ainsi chacun à leur tour, sans verrou ni copie.
 
-La file ne connaît pas l'écran. Elle apprend le début et la fin d'un dessin par deux chemins différents, et c'est voulu :
+| Moment | Ce que fait la boucle |
+|---|---|
+| Le doigt touche une heure | L'état ouvre le cadran. La boucle dessine l'écran du jour, puis le cadran par-dessus |
+| Le doigt se pose, glisse ou se lève | Le cadran note l'heure visée. Il ne dessine rien |
+| L'écran est libre, et l'heure visée n'est pas celle de l'image | Elle donne cette heure à l'état, puis le cadran redessine les cases qui changent, et l'image part à l'écran |
+| Le cadran se ferme | L'écran du jour se redessine en entier |
 
-- **Le début est un appel de fonction.** La boucle principale lance elle-même le dessin : une action serait un message à elle-même, et
-  l'état n'a rien à en apprendre.
-- **La fin est une action,** « dessin terminé ». Elle vient de l'extérieur, comme un appui. Elle réveille la boucle, et l'état s'en sert :
-  le délai de fermeture du cadran part du dernier dessin affiché.
+- **L'état du cadran est un paramètre,** pas une variable globale : une variable de la boucle, qu'elle passe à chaque appel. Il contient
+  l'heure visée, l'heure dessinée et où en est le geste. Il disparaît avec le cadran.
+- **La fonction de transition reste seule à changer l'état d'application.** Elle reçoit l'heure au moment où son dessin commence. Au lever,
+  l'heure retenue est donc déjà affichée ou en train de l'être. Une heure visée, mais jamais dessinée, est oubliée. Le cadran peut ensuite se
+  fermer de n'importe quelle façon : l'état a déjà la bonne heure.
+- **Elle peut corriger cette heure,** par exemple 23:55 en 23:45 pour un début (`SAI-08`). Le cadran dessine l'heure corrigée.
+- **Une seule page en mémoire :** le cadran se dessine dans celle de la boucle, par-dessus l'écran du jour. Seules quelques cases changent
+  d'une image à l'autre.
+- **Le reste de l'écran attend.** L'état continue de suivre la prise et l'horloge, mais rien ne se redessine avant la fermeture.
+- **La file garde tout, dans l'ordre.** Seul un point d'un doigt déjà posé peut se perdre, si elle est pleine : le pilote n'attend pas, car
+  le point suivant arrive 21 ms plus tard. Un appui et un lever attendent toujours leur place.
 
-La règle est générale : ce qui arrive de l'extérieur est une action, ce que la boucle fait elle-même est un appel.
+**Une action se copie, et reste petite :** 16 octets au plus. L'émetteur peut être une autre tâche, donc une référence vers sa variable ne
+serait plus valable à la lecture. Des données plus grandes, comme les tâches lues dans la prise, passent par une
+[boîte aux lettres](#tâches-et-synchronisation) : l'action dit seulement qu'elles y sont.
 
-**Une action se copie, et reste petite :** 16 octets. L'émetteur peut être une autre tâche, donc une référence vers sa variable ne serait
-plus valable à la lecture. Déposer et retirer une action prend 3 nanosecondes sur l'hôte, contre 145 ms pour une image sur la carte. Des
-données plus grandes, comme les tâches lues dans la prise, passent par une [boîte aux lettres](#tâches-et-synchronisation) : l'action dit
-seulement qu'elles y sont.
+**Écarté :**
 
-Ce filtre vient de [retimer](https://github.com/psol/retimer).
+- **Une tâche FreeRTOS pour le cadran.** Elle partagerait l'écran et l'état avec la boucle, donc il faudrait des verrous. La boucle n'a
+  rien d'autre à faire pendant un réglage.
+- **Un filtre dans la file d'actions,** comme dans [retimer](https://github.com/psol/retimer) : elle ne gardait que le dernier mouvement,
+  et ne le livrait qu'à la fin du dessin. Il a été écrit, puis retiré. Le cadran a besoin de tous les points, pour savoir si le doigt
+  ralentit.
+- **Tous les points dans la file jusqu'à la fin du dessin.** Elle se remplirait.
+- **Garder l'heure de l'image précédente** si le doigt se lève pendant un dessin. L'heure retenue serait différente de celle que
+  l'écran finit d'afficher.
+- **Ignorer la fin du geste,** où le doigt bouge un peu en se levant. On ne saurait plus d'avance quelle heure est retenue.
 
-#### Faut-il laisser le temps de lire chaque valeur ?
+#### Si un geste indirect et répété revient
 
-Dans retimer, la file attend encore 200 ms après chaque dessin. Ici, elle n'attend pas. Cela dépend du geste :
-
-| Geste | Pourquoi | Attente après le dessin |
-|---|---|---|
-| **Direct :** le doigt est posé sur la valeur, comme sur le cadran | Le doigt désigne déjà la valeur. Attendre ne fait que ralentir | Aucune |
-| **Indirect et répété :** une molette tenue fait défiler les valeurs | On ne sait quand relâcher qu'en lisant l'écran. Sans attente, la valeur suivante part avant qu'on ait lu | 200 ms dans retimer |
-| **Indirect, sans répétition :** un appui sur la molette | Un appui a un seul effet : il n'y a rien à relâcher à temps | Aucune |
-
-La molette ne répète rien : elle [ouvre et ferme la feuille](screen_design.md#la-feuille), et déverrouille l'écran. L'attente n'est donc pas
-dans le code.
-
-**Si un geste indirect et répété revient,** il faut la remettre pour lui seul. La file note l'heure de « dessin terminé », et ne livre la
-répétition que 200 ms plus tard. L'action doit alors dire de quel geste elle vient. Un relâchement pendant l'attente abandonne la
-répétition, comme pendant un dessin. Le code de retimer (`event_queue.c`) fait déjà cela.
-
-**Essai :** au doigt sur le M5Paper, avec le cadran de `trials/screen_layouts`. La simulation joue le même firmware sur l'hôte, avec un
-doigt qui tourne sans s'arrêter. Elle compte les durées mesurées sur la carte : 145 ms de calcul par image, puis le transfert et le dessin.
-
-| Cadran | Au doigt | Une nouvelle image, en simulation |
-|---|---|---|
-| Sans file : l'image se recalcule à chaque mouvement, même pendant le dessin | Fluide | Toutes les 230 ms environ, au plus rapide |
-| Avec la file, sans attente | Aucune différence sentie | Toutes les 305 ms environ |
-| Avec la file, et 200 ms d'attente | Plus lent | Toutes les 505 ms environ, par calcul |
-
-**Limite :** un seul essai, par une seule personne. Un vrai réglage ne montre que quelques images, car le doigt s'arrête.
-
-#### Si le cadran devient trop lent
-
-Le temps passe dans le calcul de l'image, pas dans la file. On commence donc par [ce calcul](#calcul-des-textes-en-courbe) : tout
-l'écran en profite, et le code de la file ne change pas.
-
-**Écarté pour l'instant :** calculer l'image suivante pendant que l'écran dessine. En simulation, une nouvelle image arrive alors toutes
-les 160 ms. Mais la file garde deux répétitions au lieu d'une, et la boucle doit calculer une image sur une copie de l'état, puis la
-jeter si l'utilisateur relâche. L'écart entre 230 et 305 ms ne s'est pas senti au doigt : la clarté du code passe avant.
+Sur le cadran, le doigt désigne la valeur : attendre après un dessin ne ferait que ralentir. Une molette tenue, elle, fait défiler les
+valeurs, et on ne sait quand relâcher qu'en lisant l'écran. Il faut alors laisser le temps de lire : retimer attend 200 ms après chaque
+dessin. La molette ne répète rien ici : elle [ouvre et ferme la feuille](screen_design.md#la-feuille), et déverrouille l'écran.
 
 ### Bluetooth entre le contrôleur et la prise
 
@@ -481,21 +470,26 @@ redessine.
 **Validé :** choisir des plages et des jours, et verrouiller l'écran, pendant un essai d'un quart d'heure
 ([constat](hardware.md#suivi-du-doigt-et-traces)).
 
+**Le cadran suit le doigt en A2,** un mode rapide qui n'efface pas l'image précédente et peut laisser des traces. À sa fermeture, tout ce
+qu'il a sali se redessine en GC16.
+
+**Validé :** le mainteneur a réglé des heures en DU puis en A2, le 2027-01-01, sans voir de différence de propreté. Une case change en
+0,2 seconde en A2, et en 0,3 seconde en DU. **Écarté :** DU, plus lent sans avantage visible.
+
 **Pas encore validé :**
 
-- **Le cadran,** dans [#35](https://github.com/psol/chaudavant/issues/35). Le GC16 est sans doute trop lent pour suivre le doigt.
 - **Un dessin complet de temps en temps,** dans [#43](https://github.com/psol/chaudavant/issues/43). Il efface les traces qui s'accumulent.
   La fiche technique de l'écran du CoreInk en demande un au moins toutes les 24 heures
   ([notes de retimer](https://github.com/psol/retimer/blob/master/docs/coreink.md)). Le M5Paper a un autre écran, pour lequel M5Stack ne
   donne aucune consigne.
 
-**Écarté :** ne redessiner que les zones changées, en mode rapide, puis les nettoyer une fois le doigt levé, comme le firmware
+**Écarté pour l'écran du jour :** ne redessiner que les zones changées, en mode rapide, puis les nettoyer une fois le doigt levé, comme le firmware
 d'essai `screen_layouts`. L'image précédente laisse beaucoup de traces.
 
 ### Calcul des textes en courbe
 
 Les noms et les heures des plages [suivent l'anneau](screen_design.md#les-plages-autour-de-lanneau). Incliner un
-caractère demande un calcul par pixel, et toute l'image est redessinée à chaque pas du cadran. Ce calcul doit donc être
+caractère demande un calcul par pixel, et l'ouverture du cadran redessine toute l'image. Ce calcul doit donc être
 optimisé : soit par des opérations entières, soit par un cache des textes déjà inclinés. Le même soin vaut pour les
 arcs.
 

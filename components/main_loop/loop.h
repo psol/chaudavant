@@ -3,6 +3,7 @@
 
 // Le traitement de la boucle principale, sans FreeRTOS : les tests le font tourner sur l'hôte.
 
+#include "dial.h"
 #include "journal_note.h"
 #include "main_loop.h"
 #include "screen.h"
@@ -19,6 +20,7 @@ typedef struct {
     bool drawing, has_drawn;
     view_t drawn;                // La dernière vue dessinée.
     targets_t displayed, coming; // Les zones de l'écran affiché, et celles de l'image en cours de dessin.
+    dial_t dial;                 // Le cadran, tant que l'état dit qu'il est ouvert.
     // Le journal. Ce que note la boucle elle-même attend ici la fin du dessin. Au-delà, c'est la même erreur qui se répète.
     journal_event_t own_events[OWN_EVENTS_MAX];
     int own_count;

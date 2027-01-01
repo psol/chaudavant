@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "dial.h"
 #include "random_runs.h"
 #include "screen.h"
 #include "unity.h"
@@ -60,6 +61,17 @@ static void add_drawn(const char *text, ink_t ink)
             black[at] = ink == PAINT_BLACK;
             continue;
         }
+        if (ink == PAINT_WHITE) { // Les chiffres d'une case choisie : du noir tout autour.
+            for (int dy = -GAP; dy <= GAP; dy += GAP) {
+                for (int dx = -GAP; dx <= GAP; dx += GAP) {
+                    if (!black[(y + dy) * SCREEN_WIDTH + x + dx]) {
+                        report(text, x, y);
+                    }
+                }
+            }
+            near_text[at] = id;
+            continue;
+        }
         if (x < EDGE || y < EDGE || x >= SCREEN_WIDTH - EDGE || y >= SCREEN_HEIGHT - EDGE) {
             report(text, x, y);
             continue;
@@ -77,7 +89,7 @@ static void add_drawn(const char *text, ink_t ink)
             }
         }
     }
-    for (int i = 0; text && i < count; i++) {
+    for (int i = 0; text && ink == PAINT_BLACK && i < count; i++) {
         black[list[i]] = id;
     }
     memset(new_bits, 0, sizeof(new_bits));
@@ -215,6 +227,26 @@ static void test_AFF_10_no_text_touches_anything(void)
     random_runs(300, check_random_screen);
 }
 
+// Le cadran, avec les noms les plus larges que l'on accepte : chaque heure avec 5 minutes de plus que la précédente.
+static void test_SAI_10_the_dial_is_legible(void)
+{
+    static const char *const NAMES[] = {"Réveil tardif", "Moustache", "Après-midi", "&&&&&&&&&", "Télétravail", "Maman dort"};
+    for (int hour = 0; hour < 24; hour++) {
+        slot_t slot = {0};
+        strcpy(slot.name, NAMES[hour % 6]);
+        TEST_ASSERT_TRUE(screen_name_fits(slot.name));
+        int minute = hour * 60 + hour % 12 * SLOT_STEP;
+        finger_t finger = {hour % 2 ? 0 : SCREEN_WIDTH - 1, hour < 12 ? 0 : SCREEN_HEIGHT - 1, 0};
+        dial_t dial;
+        paint_clear(&page);
+        dial_open(&dial, &slot, hour % 2, minute, finger);
+        dial_draw(&dial, &page, minute);
+        char message[240];
+        snprintf(message, sizeof(message), "%s : %s %d:%02d", problem, slot.name, minute / 60, minute % 60);
+        TEST_ASSERT_TRUE_MESSAGE(!problem[0], message);
+    }
+}
+
 // La mesure elle-même : un nom trop long se voit.
 static void test_a_name_too_long_is_seen(void)
 {
@@ -231,6 +263,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_AFF_10_no_text_touches_anything);
+    RUN_TEST(test_SAI_10_the_dial_is_legible);
     RUN_TEST(test_a_name_too_long_is_seen);
     return UNITY_END();
 }

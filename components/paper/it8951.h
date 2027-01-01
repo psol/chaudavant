@@ -17,6 +17,7 @@ typedef struct {
 // Numéros envoyés au contrôleur, voir specs/hardware.md.
 typedef enum {
     PANEL_GC16 = 2, // Efface l'image précédente. Environ 0,5 seconde.
+    PANEL_A2 = 6,   // Ne passe qu'au noir et au blanc, sans effacer l'image précédente. Environ 0,15 seconde.
 } panel_mode_t;
 
 typedef bool (*panel_pixel_t)(int x, int y, const void *context); // Vrai pour un pixel noir.

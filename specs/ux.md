@@ -431,10 +431,6 @@ affichés. L'utilisateur relâche sur 10:00 et obtient 11:00.
 
 **Note :** la vitesse de l'écran est une contrainte du matériel, pas un critère.
 
-**À revoir :** sur le M5Paper, l'heure bouge encore de quelques minutes après le lâcher, alors que
-l'utilisateur croyait avoir fini. La cause probable est le dessin en cours au relâchement, que le
-critère 1 accepte. Une piste est de garder la valeur du dessin précédent.
-
 ### SAI-03 Pas de demande de confirmation
 
 Un choix s'applique sans demande de confirmation, tout de suite ou après une courte temporisation.

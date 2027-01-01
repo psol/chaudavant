@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "action_queue.h"
 #include "driver/gpio.h"
 #include "epd.h"
 #include "esp_timer.h"
@@ -67,7 +66,6 @@ static const struct {
     {&view.trial.plug, {PLUG_ANSWERS, PLUG_UNREACHABLE, PLUG_SWITCHED}, 3, false},
     {&view.trial.time_checked, {0, 1}, 2, false},
     {&view.trial.battery, {82, LOW_BATTERY}, 2, false},
-    {&view.trial.paced, {0, 1}, 2, false},
     {&view.trial.keeps_flick, {1, 0}, 2, false},
 };
 
@@ -342,58 +340,9 @@ static void stroke_move(stroke_t *stroke, const touch_sample_t *sample)
     }
 }
 
-// Le même suivi, au rythme de la file d'actions du produit (ticket #15). Un dessin est déjà en cours au début.
-static int follow_stroke_paced(stroke_t *stroke, int shown, touch_sample_t *sample)
-{
-    static action_queue_t queue;
-    action_t action;
-    int pushed = shown, drawings = 0;
-    bool drawing = true;
-    action_queue_init(&queue);
-    action_queue_drawing_started(&queue);
-    while (!failed) {
-        while (next_touch(sample, 0) && sample->down) {
-            stroke_move(stroke, sample);
-            if (stroke_value(stroke) != pushed) {
-                pushed = stroke_value(stroke);
-                action_queue_push(&queue, (action_t){.role = ACTION_REPEATED, .value = pushed});
-            }
-        }
-        if (!sample->down) {
-            action_queue_push(&queue, (action_t){.role = ACTION_RELEASED});
-        }
-        if (drawing && screen_is_idle()) {
-            drawing = false;
-            action_queue_push(&queue, (action_t){.role = ACTION_DRAWN});
-        }
-        while (action_queue_pop(&queue, &action, 1)) {
-            if (action.role == ACTION_REPEATED && action.value != shown) {
-                shown = view.value = action.value;
-                action_queue_drawing_started(&queue);
-                compose();
-                flush();
-                drawing = true;
-                drawings++;
-            }
-        }
-        if (!sample->down) {
-            break;
-        }
-        vTaskDelay(1);
-    }
-    int aimed = stroke_value(stroke);
-    printf("LIFT %d drawings, finger at %d:%02d, kept %d:%02d\n", drawings, aimed / 60,
-           aimed % 60, shown / 60, shown % 60);
-    touched_us = sample->at_us;
-    return shown;
-}
-
 // Suit le doigt jusqu'au lever. La valeur retenue est la dernière envoyée à l'écran (SAI-02).
 static int follow_stroke(stroke_t *stroke, int shown, touch_sample_t *sample)
 {
-    if (view.trial.paced) {
-        return follow_stroke_paced(stroke, shown, sample);
-    }
     int composed = shown;
     while (!failed) {
         while (next_touch(sample, 0) && sample->down) {
@@ -516,7 +465,7 @@ static bool edit_time(const target_t *target, touch_sample_t *sample)
         show_value(shown);
         shown = follow_stroke(&stroke, shown, sample);
     }
-    printf("QUEUE %d, flick %s\n", view.trial.paced, view.trial.keeps_flick ? "kept" : "dropped");
+    printf("FLICK %s\n", view.trial.keeps_flick ? "kept" : "dropped");
     printf("EDIT %s %s %d:%02d to %d:%02d in %.1f s\n", slot_names[target->slot],
            view.editing_end ? "end" : "start", view.before / 60, view.before % 60, shown / 60,
            shown % 60, (touched_us - start) / 1e6);

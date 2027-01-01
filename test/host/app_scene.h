@@ -67,7 +67,7 @@ void scene_do(action_t action);
 void scene_do_type(action_type_t type);
 void scene_touch_slot(int slot);
 void scene_touch_hour(int slot, bool end);
-void scene_turn_dial(int minute);
+void scene_turn_dial(int minute); // Un appui sur le cadran, qui montre alors cette heure.
 void scene_touch_day(int day);
 void scene_touch_button(button_t button);
 slot_result_t scene_request(action_type_t type, slot_request_t request);

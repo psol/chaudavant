@@ -12,6 +12,7 @@
 #include "journal_note.h"
 #include "local_time.h"
 #include "loop.h"
+#include "random_runs.h"
 #include "scenario.h"
 #include "unity.h"
 
@@ -34,7 +35,7 @@ static struct {
     bool needs_agreement;
     exchange_report_t report;
     bool has_report;
-    int draws, minute_draws, exchanges, sleeps, saves, failed_saves;
+    int draws, minute_draws, dial_draws, exchanges, sleeps, saves, failed_saves;
     bool flash_is_broken;
     journal_note_t notes[8]; // La file,
     int note_count;
@@ -62,11 +63,6 @@ size_t inbox_take(action_t *actions, size_t max)
 bool inbox_is_ready(void)
 {
     return action_queue_is_ready(&queue);
-}
-
-void inbox_drawing_started(void)
-{
-    action_queue_drawing_started(&queue);
 }
 
 bool inbox_read_report(exchange_report_t *report)
@@ -105,13 +101,14 @@ static bool save(const app_saved_t *saved)
     return !board.flash_is_broken;
 }
 
-static void show(const page_t *page, bool only_minute)
+static void show(const page_t *page, show_t what)
 {
     TEST_ASSERT_EQUAL_INT64_MESSAGE(NEVER, board.drawn_at, "Deux dessins à la fois");
     memcpy(shown_bits, page->bits, sizeof(shown_bits));
     board.drawn_at = now_ms() + board.draw_ms;
     board.draws++;
-    board.minute_draws += only_minute;
+    board.minute_draws += what == SHOW_MINUTE;
+    board.dial_draws += what == SHOW_DIAL;
 }
 
 static void start_exchange(const exchange_request_t *request)
@@ -151,7 +148,7 @@ static void run_tasks(void)
 {
     if (now_ms() >= board.drawn_at) {
         board.drawn_at = NEVER;
-        post((action_t){.role = ACTION_DRAWN, .type = ACTION_SCREEN_DRAWN});
+        post((action_t){.type = ACTION_SCREEN_DRAWN});
     }
     if (now_ms() >= board.answer_at) {
         board.answer_at = NEVER;
@@ -193,13 +190,12 @@ static void deliver(const scenario_event_t *event, void *context)
     (void)context;
     static bool down;
     if (event->kind == SCENARIO_TOUCH) {
-        if (!down) { // Comme le pilote : le début de l'appui, puis le lever.
-            post((action_t){.type = ACTION_TOUCH, .x = event->x, .y = event->y});
-        }
+        // Comme le pilote : le début de l'appui, chaque mouvement, puis le lever.
+        post((action_t){.type = down ? ACTION_MOVE : ACTION_TOUCH, .point = {event->x, event->y, now_ms()}});
         down = true;
     } else if (event->kind == SCENARIO_LIFT) {
         down = false;
-        post((action_t){.role = ACTION_RELEASED, .type = ACTION_LIFT});
+        post((action_t){.type = ACTION_LIFT});
     } else if (event->kind == SCENARIO_WHEEL) {
         post((action_t){.type = ACTION_WHEEL_DOWN});
     }
@@ -214,7 +210,9 @@ static void play(void)
 
 static void wait(int64_t ms)
 {
+    TEST_ASSERT_TRUE_MESSAGE(scenario_is_over(&scenario), "Des gestes attendent encore play()");
     advance(sim.us + ms * 1000, NULL);
+    scenario_init(&scenario, &sim); // Le geste suivant part de maintenant.
 }
 
 // Où toucher ------------------------------------------------------------------------------------------
@@ -230,6 +228,53 @@ static void tap_slot(int place, int count)
                  lroundf(440 + (place < above ? -1 : 1) * radius * cosf(angle)));
 }
 
+// L'heure de début ou de fin de la plage à cette place, parmi quatre.
+typedef struct {
+    int x, y;
+} place_t;
+
+static place_t hour_of_slot(int place, bool end)
+{
+    bool below = place >= 2;
+    float radius = 266 + (below ? 57 : 67), angle = (place % 2 ? 19 : -19) * (float)M_PI / 180;
+    angle += (end ? 1 : -1) * 40 / radius;
+    return (place_t){lroundf(270 + radius * sinf(angle)), lroundf(440 + (below ? 1 : -1) * radius * cosf(angle))};
+}
+
+static void tap_at(place_t place)
+{
+    scenario_tap(&scenario, place.x, place.y);
+}
+
+// Le cadran ouvert par un doigt posé là. Son centre ne suit le doigt que dans ces limites.
+static place_t dial_center(place_t finger)
+{
+    int x = finger.x < 236 ? 236 : finger.x > 304 ? 304 : finger.x, y = finger.y;
+    return (place_t){x, y < 440 ? y < 236 ? 236 : y > 244 ? 244 : y : y < 700 ? 700 : y > 724 ? 724 : y};
+}
+
+static place_t around(place_t center, float turn, float radius)
+{
+    float angle = turn * 2 * (float)M_PI;
+    return (place_t){lroundf(center.x + radius * sinf(angle)), lroundf(center.y - radius * cosf(angle))};
+}
+
+static place_t dial_hour(place_t center, int hour)
+{
+    return around(center, hour % 12 / 12.0f, hour < 12 ? 88 : 136);
+}
+
+static place_t dial_minutes(place_t center, int minute)
+{
+    return around(center, minute / 60.0f, 199);
+}
+
+static void open_dial(place_t hour)
+{
+    tap_at(hour);
+    scenario_wait(&scenario, 1200); // Le temps de le voir, pas celui de sa fermeture.
+}
+
 static void tap_day(int day)
 {
     scenario_tap(&scenario, 54 + 72 * day, 864);
@@ -239,6 +284,16 @@ static bool is_chosen(int slot, int day)
 {
     return slot_is_active(&loop.state.program, slot, day);
 }
+
+static span_t span_of(int slot)
+{
+    return loop.state.program.slots[slot].span;
+}
+
+#define ASSERT_SPAN(slot, from, to) do { \
+        TEST_ASSERT_EQUAL_INT(from, span_of(slot).start); \
+        TEST_ASSERT_EQUAL_INT(to, span_of(slot).end); \
+    } while (0)
 
 // La scène --------------------------------------------------------------------------------------------
 
@@ -294,7 +349,6 @@ static void test_SAI_01_one_tap_chooses_or_removes_each_slot(void)
     }
 }
 
-// Le réglage d'une heure, l'autre moitié de ces deux besoins, est dans le ticket #35.
 static void test_SAI_09_today_is_chosen_like_any_other_day(void)
 {
     for (int day = 0; day < DAY_COUNT; day++) {
@@ -316,6 +370,30 @@ static void test_SAI_09_today_is_chosen_like_any_other_day(void)
     }
 }
 
+// Une heure change pour tous les jours à la fois. Le même geste la règle, quel que soit le jour affiché.
+static void test_SAI_09_an_hour_is_set_the_same_way_today(void)
+{
+    for (int day = 0; day < 2; day++) {
+        setUp();
+        wait(20000);
+        tap_day(day);
+        if (day) { // Seules les plages choisies montrent leurs heures.
+            tap_slot(2, 4);
+        }
+        scenario_wait(&scenario, 1000);
+        place_t start = hour_of_slot(2, false);
+        open_dial(start);
+        tap_at(dial_hour(dial_center(start), 17));
+        play();
+        wait(DIAL_DELAY_MS + 3000);
+        ASSERT_SPAN(2, 17 * 60, 19 * 60);
+        TEST_ASSERT_EQUAL_INT(day, loop.drawn.shown_day);
+        wait(SEND_DELAY_MS + 3 * ANSWER_MS);
+        schedule_t wanted = schedule_for_day(&loop.state.program, 0);
+        TEST_ASSERT_TRUE(schedule_equal(&wanted, &board.plug.schedule));
+    }
+}
+
 static void test_AFF_01_choose_and_check_without_leaving_the_screen(void)
 {
     wait(20000);
@@ -329,6 +407,342 @@ static void test_AFF_01_choose_and_check_without_leaving_the_screen(void)
     TEST_ASSERT_TRUE(paint_is_black(&shown, lroundf(270 + 172 * sinf(ring)), lroundf(440 - 172 * cosf(ring))));
     TEST_ASSERT_TRUE(paint_is_black(&shown, lroundf(54 + 3 * 72 + 13 * sinf(ring)), lroundf(864 - 13 * cosf(ring))));
 }
+
+static void test_AFF_01_set_an_hour_without_leaving_the_screen(void)
+{
+    wait(20000);
+    place_t end = hour_of_slot(2, true);
+    open_dial(end);
+    tap_at(dial_hour(dial_center(end), 20));
+    play();
+    wait(DIAL_DELAY_MS + 3000);
+    ASSERT_SPAN(2, 18 * 60, 20 * 60);
+    // L'écran du jour est revenu seul, avec la plage plus longue, dans l'anneau et le semainier.
+    TEST_ASSERT_EQUAL_INT(CONTROL_NONE, loop.drawn.control);
+    float ring = 7.5f * (float)M_PI / 6;
+    TEST_ASSERT_TRUE(paint_is_black(&shown, lroundf(270 + 219 * sinf(ring)), lroundf(440 - 219 * cosf(ring))));
+    TEST_ASSERT_TRUE(paint_is_black(&shown, lroundf(54 + 23 * sinf(ring)), lroundf(864 - 23 * cosf(ring))));
+}
+
+// Le cadran ---------------------------------------------------------------------------------------------
+
+// Une plage de 14 h à 16 h, à la place de la troisième.
+static void start_at_14(void)
+{
+    setUp();
+    loop.state.program.slots[2].span = (span_t){14 * 60, 16 * 60};
+    loop.state.plug.accepted = loop.state.program;
+    wait(20000);
+}
+
+static const int DRAW_MS[] = {20, 150, 250, 600};
+#define DRAW_COUNT 4
+
+// 14:00 vers 14:45, puis vers 9:15, d'abord en tapant.
+static void test_SAI_10_1_set_an_hour_by_tapping(void)
+{
+    for (int i = 0; i < DRAW_COUNT; i++) {
+        start_at_14();
+        board.draw_ms = DRAW_MS[i];
+        place_t start = hour_of_slot(2, false), center = dial_center(start);
+        open_dial(start);
+        tap_at(dial_minutes(center, 45));
+        play();
+        wait(DIAL_DELAY_MS + 3000);
+        ASSERT_SPAN(2, 14 * 60 + 45, 16 * 60);
+        open_dial(start);
+        tap_at(dial_hour(center, 9));
+        tap_at(dial_minutes(center, 15));
+        play();
+        wait(DIAL_DELAY_MS + 3000);
+        ASSERT_SPAN(2, 9 * 60 + 15, 16 * 60);
+    }
+}
+
+// Les mêmes sans lever le doigt.
+static void test_SAI_10_2_set_an_hour_in_one_stroke(void)
+{
+    for (int i = 0; i < DRAW_COUNT; i++) {
+        start_at_14();
+        board.draw_ms = DRAW_MS[i];
+        place_t start = hour_of_slot(2, false), center = dial_center(start), to = dial_minutes(center, 45);
+        static sim_stroke_t stroke;
+        sim_stroke_begin(&stroke, start.x, start.y);
+        sim_stroke_line(&stroke, center.x, center.y, 300);
+        sim_stroke_line(&stroke, to.x, to.y, 300);
+        sim_stroke_hold(&stroke, 1500);
+        scenario_stroke(&scenario, &stroke);
+        play();
+        wait(DIAL_DELAY_MS + 3000);
+        ASSERT_SPAN(2, 14 * 60 + 45, 16 * 60);
+        place_t hour = dial_hour(center, 9);
+        to = dial_minutes(center, 15);
+        sim_stroke_begin(&stroke, start.x, start.y);
+        sim_stroke_hold(&stroke, 300);
+        sim_stroke_line(&stroke, center.x, center.y, 200);
+        sim_stroke_line(&stroke, hour.x, hour.y, 300);
+        sim_stroke_hold(&stroke, 300);
+        sim_stroke_line(&stroke, to.x, to.y, 400);
+        sim_stroke_hold(&stroke, 1500);
+        scenario_stroke(&scenario, &stroke);
+        play();
+        wait(DIAL_DELAY_MS + 3000);
+        ASSERT_SPAN(2, 9 * 60 + 15, 16 * 60);
+    }
+}
+
+// Du noir plein, et non un point du fond des minutes.
+static bool is_filled(place_t place)
+{
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            if (!paint_is_black(&shown, place.x + dx, place.y + dy)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// Ce que montre le cadran, lu dans l'image : la case noire de chaque cercle.
+static int minute_shown(place_t center)
+{
+    int found = MINUTE_NONE, count = 0;
+    for (int hour = 0; hour < 24; hour++) {
+        place_t cell = around(center, hour % 12 / 12.0f, hour < 12 ? 73 : 121);
+        if (paint_is_black(&shown, cell.x, cell.y)) {
+            found = hour * 60;
+            count++;
+        }
+    }
+    for (int minute = 0; minute < 60; minute += 5) {
+        place_t cell = around(center, minute / 60.0f, 166);
+        if (is_filled(cell)) {
+            found += minute;
+            count++;
+        }
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, count, "Une case par cercle au plus");
+    return found;
+}
+
+// Des doigts qui glissent et tapent au hasard, sur un écran plus ou moins lent : ce qui est retenu est ce qu'on a vu.
+static void check_random_strokes(random_t *random)
+{
+    start_at_14();
+    board.draw_ms = random_between(random, 1, 1000);
+    bool end = random_chance(random, 50);
+    place_t hour = hour_of_slot(2, end), center = dial_center(hour);
+    static sim_stroke_t stroke;
+    sim_stroke_begin(&stroke, hour.x, hour.y);
+    for (int gesture = random_between(random, 1, 4); gesture > 0; gesture--) {
+        for (int lines = random_between(random, 0, 3); lines > 0; lines--) {
+            place_t to = around(center, random_between(random, 0, 11) / 12.0f, random_between(random, 0, 240));
+            sim_stroke_line(&stroke, to.x, to.y, random_between(random, 30, 800));
+            sim_stroke_hold(&stroke, random_between(random, 0, 300));
+        }
+        scenario_stroke(&scenario, &stroke);
+        scenario_wait(&scenario, random_between(random, 0, 300));
+        play();
+        place_t next = around(center, random_between(random, 0, 11) / 12.0f, random_between(random, 0, 230));
+        sim_stroke_begin(&stroke, next.x, next.y);
+    }
+    wait(1500); // Le temps de finir les dessins, pas de fermer le cadran.
+    const control_state_t *dial = &loop.state.control;
+    if (dial->kind != CONTROL_DIAL || dial->end != end || board.drawn_at != NEVER) {
+        return; // Un geste a touché à côté.
+    }
+    // Un geste a pu le fermer et le rouvrir, à une autre place.
+    int seen = minute_shown((place_t){lroundf(loop.dial.center.x), lroundf(loop.dial.center.y)});
+    wait(DIAL_DELAY_MS + 3000);
+    span_t span = span_of(2);
+    TEST_ASSERT_EQUAL_INT(seen, (end ? span.end : span.start) % DAY_END);
+    TEST_ASSERT_TRUE(span_is_valid(span)); // SAI-08
+}
+
+static void test_SAI_02_1_the_hour_kept_is_the_one_shown(void)
+{
+    random_runs(100, check_random_strokes);
+}
+
+// Au lever, l'heure retenue est déjà affichée ou en cours de dessin : aucun autre dessin ne suit.
+static void test_SAI_02_1_nothing_is_drawn_after_the_lift(void)
+{
+    for (int i = 0; i < DRAW_COUNT; i++) {
+        for (int turn_ms = 200; turn_ms <= 1200; turn_ms += 100) {
+            start_at_14();
+            board.draw_ms = DRAW_MS[i];
+            place_t start = hour_of_slot(2, false), center = dial_center(start), from = dial_minutes(center, 0);
+            open_dial(start);
+            static sim_stroke_t stroke;
+            sim_stroke_begin(&stroke, from.x, from.y);
+            sim_stroke_hold(&stroke, 700);
+            sim_stroke_turn(&stroke, center.x, center.y, 300, turn_ms);
+            scenario_stroke(&scenario, &stroke);
+            play();
+            int draws = board.draws;
+            wait(1900);
+            TEST_ASSERT_EQUAL_INT(draws, board.draws);
+            TEST_ASSERT_EQUAL_INT(span_of(2).start, 14 * 60); // Encore ouvert : le programme attend.
+            TEST_ASSERT_EQUAL_INT(minute_shown(center), loop.state.control.span.start);
+        }
+    }
+}
+
+static void test_SAI_02_2_a_tap_on_the_dial_has_one_effect(void)
+{
+    start_at_14();
+    place_t start = hour_of_slot(2, false), center = dial_center(start);
+    open_dial(start);
+    play();
+    int draws = board.dial_draws;
+    tap_at(dial_hour(center, 9));
+    play();
+    wait(1500);
+    TEST_ASSERT_EQUAL_INT(draws + 1, board.dial_draws);
+    TEST_ASSERT_EQUAL_INT(9 * 60, minute_shown(center));
+}
+
+static void test_SAI_02_3_taps_on_the_dial_count_during_a_drawing(void)
+{
+    start_at_14();
+    board.draw_ms = 1000;
+    place_t start = hour_of_slot(2, false), center = dial_center(start);
+    open_dial(start);
+    tap_at(dial_hour(center, 9)); // Ce dessin commence,
+    tap_at(dial_hour(center, 10)); // et ceux-ci l'attendent.
+    tap_at(dial_minutes(center, 15));
+    play();
+    wait(8000);
+    ASSERT_SPAN(2, 10 * 60 + 15, 16 * 60);
+}
+
+static void test_SAI_07_the_dial_moves_the_other_hour(void)
+{
+    // Début au-delà de la fin : la durée est gardée.
+    start_at_14();
+    place_t start = hour_of_slot(2, false);
+    open_dial(start);
+    tap_at(dial_hour(dial_center(start), 18));
+    play();
+    wait(DIAL_DELAY_MS + 3000);
+    ASSERT_SPAN(2, 18 * 60, 20 * 60);
+}
+
+// Le cadran ne montre jamais une heure impossible : il montre celle que la plage reçoit.
+static void test_SAI_08_the_dial_shows_the_hour_the_slot_gets(void)
+{
+    start_at_14();
+    place_t start = hour_of_slot(2, false), center = dial_center(start);
+    open_dial(start);
+    tap_at(dial_hour(center, 23));
+    tap_at(dial_minutes(center, 55));
+    play();
+    wait(1500);
+    TEST_ASSERT_EQUAL_INT(23 * 60 + 45, minute_shown(center));
+    wait(DIAL_DELAY_MS + 3000);
+    ASSERT_SPAN(2, 23 * 60 + 45, 24 * 60);
+}
+
+static void test_an_end_at_midnight_is_shown_at_0(void)
+{
+    start_at_14();
+    place_t end = hour_of_slot(2, true), center = dial_center(end);
+    open_dial(end);
+    tap_at(dial_hour(center, 0));
+    play();
+    wait(1500);
+    TEST_ASSERT_EQUAL_INT(0, minute_shown(center));
+    wait(DIAL_DELAY_MS + 3000);
+    ASSERT_SPAN(2, 14 * 60, 24 * 60);
+}
+
+// Pendant un réglage, rien d'autre ne change à l'écran, même quand la minute passe. Puis tout se met à jour.
+static void test_only_the_dial_changes_while_it_is_open(void)
+{
+    start_at_14();
+    wait(30000);
+    place_t start = hour_of_slot(2, false), center = dial_center(start), from = dial_minutes(center, 0);
+    open_dial(start);
+    play();
+    static uint8_t before[sizeof(shown_bits)];
+    memcpy(before, shown_bits, sizeof(before));
+    static sim_stroke_t stroke;
+    sim_stroke_begin(&stroke, from.x, from.y);
+    sim_stroke_turn(&stroke, center.x, center.y, 180, 1000);
+    sim_stroke_hold(&stroke, 15000);
+    scenario_stroke(&scenario, &stroke);
+    int minute = now().utc / 60;
+    play();
+    TEST_ASSERT_NOT_EQUAL(minute, now().utc / 60);
+    TEST_ASSERT_EQUAL_INT(CONTROL_DIAL, loop.state.control.kind);
+    wait(1000);
+    int changed = 0;
+    for (int y = 0; y < SCREEN_HEIGHT; y++) {
+        for (int x = 0; x < SCREEN_WIDTH; x++) {
+            uint8_t mask = 0x80 >> x % 8;
+            if ((before[PAGE_BYTES(SCREEN_WIDTH, 1) * y + x / 8] ^ shown_bits[PAGE_BYTES(SCREEN_WIDTH, 1) * y + x / 8]) &
+                mask) {
+                TEST_ASSERT_LESS_THAN_FLOAT(236, hypotf(x - center.x, y - center.y));
+                changed++;
+            }
+        }
+    }
+    TEST_ASSERT_GREATER_THAN_INT(0, changed);
+    wait(DIAL_DELAY_MS + 3000);
+    TEST_ASSERT_EQUAL_INT(CONTROL_NONE, loop.drawn.control);
+}
+
+static void test_a_touch_elsewhere_closes_the_dial_and_keeps_the_hour(void)
+{
+    start_at_14();
+    place_t start = hour_of_slot(2, false);
+    open_dial(start);
+    tap_at(dial_minutes(dial_center(start), 30));
+    scenario_wait(&scenario, 1000);
+    tap_slot(0, 4);
+    play();
+    wait(1000);
+    TEST_ASSERT_EQUAL_INT(CONTROL_NONE, loop.state.control.kind);
+    TEST_ASSERT_FALSE(is_chosen(0, 0)); // Le toucher n'a fait que fermer le cadran.
+    ASSERT_SPAN(2, 14 * 60 + 30, 16 * 60);
+}
+
+static void test_another_hour_opens_at_once(void)
+{
+    start_at_14();
+    tap_slot(0, 4);
+    scenario_wait(&scenario, 2000);
+    place_t start = hour_of_slot(2, false), other = hour_of_slot(0, true);
+    open_dial(start);
+    tap_at(dial_minutes(dial_center(start), 30));
+    scenario_wait(&scenario, 1000);
+    open_dial(other);
+    play();
+    TEST_ASSERT_EQUAL_INT(CONTROL_DIAL, loop.state.control.kind);
+    TEST_ASSERT_EQUAL_INT(8 * 60, minute_shown(dial_center(other)));
+    ASSERT_SPAN(2, 14 * 60 + 30, 16 * 60);
+    tap_at(dial_hour(dial_center(other), 10));
+    play();
+    wait(DIAL_DELAY_MS + 3000);
+    ASSERT_SPAN(0, 7 * 60, 10 * 60);
+}
+
+static void test_the_dial_closes_some_time_after_the_last_drawing(void)
+{
+    start_at_14();
+    tap_at(hour_of_slot(2, false));
+    play();
+    while (board.drawn_at != NEVER) {
+        wait(10);
+    }
+    wait(DIAL_DELAY_MS - 50);
+    TEST_ASSERT_EQUAL_INT(CONTROL_DIAL, loop.state.control.kind);
+    wait(100);
+    TEST_ASSERT_EQUAL_INT(CONTROL_NONE, loop.state.control.kind);
+}
+
+// Les autres parcours -------------------------------------------------------------------------------------
 
 // Un même appui a le même effet, que le changement précédent soit en attente, en cours d'envoi ou confirmé.
 static void test_SAI_05_a_tap_has_the_same_effect_during_an_exchange(void)
@@ -515,6 +929,21 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_SAI_01_one_tap_chooses_or_removes_each_slot);
     RUN_TEST(test_SAI_09_today_is_chosen_like_any_other_day);
+    RUN_TEST(test_SAI_09_an_hour_is_set_the_same_way_today);
+    RUN_TEST(test_AFF_01_set_an_hour_without_leaving_the_screen);
+    RUN_TEST(test_SAI_10_1_set_an_hour_by_tapping);
+    RUN_TEST(test_SAI_10_2_set_an_hour_in_one_stroke);
+    RUN_TEST(test_SAI_02_1_the_hour_kept_is_the_one_shown);
+    RUN_TEST(test_SAI_02_1_nothing_is_drawn_after_the_lift);
+    RUN_TEST(test_SAI_02_2_a_tap_on_the_dial_has_one_effect);
+    RUN_TEST(test_SAI_02_3_taps_on_the_dial_count_during_a_drawing);
+    RUN_TEST(test_SAI_07_the_dial_moves_the_other_hour);
+    RUN_TEST(test_SAI_08_the_dial_shows_the_hour_the_slot_gets);
+    RUN_TEST(test_an_end_at_midnight_is_shown_at_0);
+    RUN_TEST(test_only_the_dial_changes_while_it_is_open);
+    RUN_TEST(test_a_touch_elsewhere_closes_the_dial_and_keeps_the_hour);
+    RUN_TEST(test_another_hour_opens_at_once);
+    RUN_TEST(test_the_dial_closes_some_time_after_the_last_drawing);
     RUN_TEST(test_AFF_01_choose_and_check_without_leaving_the_screen);
     RUN_TEST(test_SAI_05_a_tap_has_the_same_effect_during_an_exchange);
     RUN_TEST(test_quick_taps_are_all_kept_when_the_screen_is_very_slow);

@@ -15,13 +15,20 @@
 #include "journal_event.h"
 #include "paint.h"
 
+// Ce qui change dans l'image à montrer.
+typedef enum {
+    SHOW_SCREEN, // N'importe quoi.
+    SHOW_MINUTE, // Seulement l'heure affichée.
+    SHOW_DIAL,   // Un cadran s'ouvre ou suit le doigt : l'image doit venir vite. Le prochain SHOW_SCREEN efface ses traces.
+} show_t;
+
 // Ce que le firmware sait faire. Ces fonctions sont appelées par la tâche de la boucle principale.
 typedef struct {
     instant_t (*now)(void);
     bool (*save)(const app_saved_t *saved); // Enregistre en flash. Rend faux en cas d'échec.
     // Lance le dessin de la page, sans attendre la fin. La page ne sert plus au retour. À la fin, même en cas d'erreur, une
-    // autre tâche dépose ACTION_SCREEN_DRAWN. `only_minute` : seule l'heure affichée a changé.
-    void (*show)(const page_t *page, bool only_minute);
+    // autre tâche dépose ACTION_SCREEN_DRAWN.
+    void (*show)(const page_t *page, show_t what);
     // L'échange avec la prise, voir exchange_request_t. La demande est à copier.
     void (*start_exchange)(const exchange_request_t *request);
     void (*correct)(uint32_t number);          // L'échange de ce numéro peut corriger la prise.
@@ -48,6 +55,10 @@ _Noreturn void main_loop_run(const main_loop_start_t *start);
 // Dépose une action et réveille la boucle. Si la file est pleine, attend et recommence. C'est le seul chemin vers l'état.
 // La boucle principale ne l'appelle jamais : elle s'attendrait elle-même.
 void post_action(action_t action);
+
+// Le doigt est encore posé : un point, et l'heure de sa mesure. Si la file est pleine, ce point est perdu : le suivant
+// arrive 21 ms plus tard, alors qu'un appui ou un lever doit attendre sa place.
+void post_finger_move(int x, int y, uint32_t ms);
 
 // L'échange est fini : copie le rapport dans sa boîte aux lettres, puis dépose ACTION_EXCHANGE_DONE.
 void post_exchange_report(const exchange_report_t *report);

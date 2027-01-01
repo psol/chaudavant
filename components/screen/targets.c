@@ -44,11 +44,12 @@ action_t screen_action_at(const targets_t *targets, int x, int y)
 {
     action_t action = {.type = ACTION_ELSEWHERE};
     float best = TOUCH_MARGIN;
+    // À distance égale, la dernière gagne : elle est dessinée par-dessus.
     for (int i = 0; i < targets->count; i++) {
         const target_t *target = &targets->targets[i];
         float distance = target->is_sector ? distance_to_sector(target->center, target->sector, x, y)
                                            : distance_to_rect(target->rect, x, y);
-        if (distance < best) {
+        if (distance < TOUCH_MARGIN && distance <= best) {
             best = distance;
             action = target->action;
         }

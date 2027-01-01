@@ -23,7 +23,7 @@ typedef struct {
     bool mode_ended;
     // Étape 2.
     bool woken;   // Réveillé par l'utilisateur.
-    bool gesture; // Toucher ou molette, sauf le geste qui réveille, un glissé et le doigt levé.
+    bool gesture; // Toucher ou molette, sauf le geste qui réveille et le doigt levé.
     bool used;    // Le toucher n'a fait que fermer le cadran.
     // Étapes 3 et 4.
     bool program_changed;
@@ -251,7 +251,7 @@ static void update_screen(step_t *step)
     }
     if (touch || wheel || action->type == ACTION_LIFT) {
         screen->gesture_ms = state->now.ms;
-        step->gesture = action->type != ACTION_LIFT && action->role != ACTION_REPEATED;
+        step->gesture = action->type != ACTION_LIFT;
     }
     if (touch || action->type == ACTION_LIFT) {
         screen->finger = touch;
@@ -294,6 +294,7 @@ static void open_dial(step_t *step)
                                        .end = step->action->end,
                                        .initial = span,
                                        .span = span,
+                                       .opening = true,
                                        .until_ms = state->now.ms + DIAL_DELAY_MS};
     state->chosen_day = day;
 }
@@ -301,7 +302,7 @@ static void open_dial(step_t *step)
 static void turn_dial(control_state_t *dial, int minute)
 {
     if (minute < 0 || minute > DAY_END) {
-        return; // Le centre du cadran ne règle rien.
+        return;
     }
     minute -= minute % SLOT_STEP;
     dial->span = dial->end ? span_with_end(dial->initial, minute) : span_with_start(dial->initial, minute);
@@ -312,12 +313,14 @@ static void update_dial(step_t *step)
     app_state_t *state = step->state;
     control_state_t *dial = &state->control;
     action_type_t type = step->action->type;
-    if (type == ACTION_DIAL) {
+    if (type == ACTION_DIAL_SHOWN) {
         turn_dial(dial, step->action->minute);
-    }
-    if (type == ACTION_DIAL || type == ACTION_LIFT || type == ACTION_SCREEN_DRAWN) {
+        dial->slid |= dial->opening;
+    } else if (type == ACTION_DIAL || type == ACTION_LIFT || type == ACTION_SCREEN_DRAWN) {
+        dial->opening &= type == ACTION_SCREEN_DRAWN;
+        dial->slid &= type != ACTION_DIAL;
         // « Dessin terminé » : le délai laisse le temps de voir l'image.
-        dial->until_ms = state->now.ms + DIAL_DELAY_MS;
+        dial->until_ms = state->now.ms + (dial->slid ? DIAL_SLIDE_DELAY_MS : DIAL_DELAY_MS);
     } else if (is_touch(type)) {
         step->used = true;
         close_dial(step);

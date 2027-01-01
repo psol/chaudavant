@@ -68,13 +68,10 @@ typedef struct {
 
     bool slots_react;  // Les plages réagissent au toucher.
     int shown_day;
-    program_t program; // L'heure en cours de réglage comprise.
-    int order[SLOT_MAX]; // Ordre des plages (AFF-09). Il ne change pas pendant un réglage.
+    program_t program; // Sans l'heure en cours de réglage : elle n'y entre qu'à la fermeture du cadran.
+    int order[SLOT_MAX]; // Ordre des plages (AFF-09).
 
     control_kind_t control;
-    // Le cadran.
-    int dial_slot;
-    bool dial_end;
     // La feuille. Un bouton sans effet est grisé.
     change_t undo, redo;
     bool can_undo, can_redo;

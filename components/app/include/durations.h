@@ -7,7 +7,8 @@
 #define MINUTE_MS (60 * SECOND_MS)
 
 #define LOCK_DELAY_MS (2 * MINUTE_MS)      // Sans geste, l'écran se verrouille (SAI-06, HYP-08).
-#define DIAL_DELAY_MS (2 * SECOND_MS)      // Sans toucher, le cadran se ferme.
+#define DIAL_DELAY_MS (6 * SECOND_MS)      // Réglé en tapant, le cadran se ferme sans toucher.
+#define DIAL_SLIDE_DELAY_MS SECOND_MS      // Réglé sans lever le doigt, il se ferme plus vite.
 #define SEND_DELAY_MS (10 * SECOND_MS)     // La temporisation avant l'envoi (SAI-03). Durée à confirmer dans #36.
 #define CONFIRMATION_MS (10 * SECOND_MS)   // La coche reste affichée (AFF-17).
 #define EXCHANGE_MAX_MS (2 * MINUTE_MS)    // Au-delà, l'échange est abandonné.

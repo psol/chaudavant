@@ -96,7 +96,11 @@ static void draw_slot(const view_t *view, page_t *page, targets_t *targets, int 
     float half = row->line_half / row->line, dash = DASH_HALF / place->time;
     paint_sector(page, CENTER, sector(place, row->line - SLOT_LINE / 2.0f, row->line + SLOT_LINE / 2.0f, angle - half,
                                       angle + half), PAINT_BLACK);
-    // Le tiret est au centre, une heure de chaque côté. Leurs zones à toucher viendront avec le cadran (ticket #35).
+    // Le tiret est au centre, une heure de chaque côté. Chacune réagit sur la moitié de la place.
+    targets_add_sector(targets, CENTER, sector(place, split, split + TIME_DEPTH, angle - half_step, angle),
+                       (action_t){.type = ACTION_HOUR, .slot = slot});
+    targets_add_sector(targets, CENTER, sector(place, split, split + TIME_DEPTH, angle, angle + half_step),
+                       (action_t){.type = ACTION_HOUR, .slot = slot, .end = true});
     draw_time(page, place, shown->span.start, false, view->slots_react);
     draw_time(page, place, shown->span.end, true, view->slots_react);
     paint_sector(page, CENTER, sector(place, place->time - 1, place->time + 1, angle - dash, angle + dash), PAINT_BLACK);

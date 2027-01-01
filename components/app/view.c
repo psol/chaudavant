@@ -152,11 +152,6 @@ view_t app_view(const app_state_t *state)
         view.minute = local_from_utc(state->now.utc).second / 60;
     }
     slot_order(&state->program, view.order);
-    if (state->control.kind == CONTROL_DIAL) {
-        view.dial_slot = state->control.slot;
-        view.dial_end = state->control.end;
-        view.program.slots[state->control.slot].span = state->control.span;
-    }
     return view;
 }
 
@@ -177,10 +172,10 @@ bool view_equal_except_minute(const view_t *a, const view_t *b)
     return a->unlocked == b->unlocked && a->center == b->center && a->center_text == b->center_text &&
            a->band == b->band && a->band_button == b->band_button && a->since == b->since &&
            a->slots_react == b->slots_react && a->shown_day == b->shown_day && a->program.today == b->program.today &&
-           program_equal(&a->program, &b->program) && a->control == b->control && a->dial_slot == b->dial_slot &&
-           a->dial_end == b->dial_end && change_equal(&a->undo, &b->undo) && change_equal(&a->redo, &b->redo) &&
-           a->can_undo == b->can_undo && a->can_redo == b->can_redo && a->plug_line == b->plug_line &&
-           a->plug_button == b->plug_button && a->charge == b->charge && a->battery_low == b->battery_low;
+           program_equal(&a->program, &b->program) && a->control == b->control &&
+           change_equal(&a->undo, &b->undo) && change_equal(&a->redo, &b->redo) && a->can_undo == b->can_undo &&
+           a->can_redo == b->can_redo && a->plug_line == b->plug_line && a->plug_button == b->plug_button &&
+           a->charge == b->charge && a->battery_low == b->battery_low;
 }
 
 bool view_equal(const view_t *a, const view_t *b)

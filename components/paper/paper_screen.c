@@ -23,6 +23,7 @@ static uint8_t shown_bits[PAGE_BYTES(PAPER_WIDTH, PAPER_HEIGHT)];
 static page_t shown = {PAPER_WIDTH, PAPER_HEIGHT, shown_bits}; // Ce que montre l'écran.
 static bool is_ready;                                          // Faux après une panne : il faut le rallumer.
 static bool is_shown;                                          // Faux au départ et après une panne.
+static rect_t stained;                                         // Ce que les modes rapides ont sali. Vide si w est nul.
 
 // Le panneau est en paysage : la page y est tournée d'un quart de tour.
 static bool panel_is_black(int x, int y, const void *context)
@@ -36,11 +37,11 @@ static panel_area_t to_panel(rect_t rect)
     return (panel_area_t){left, PAPER_WIDTH - rect.x - rect.w, right - left, rect.w};
 }
 
-static bool draw(const page_t *page, const rect_t *zones, int count)
+static bool draw(const page_t *page, const rect_t *zones, int count, panel_mode_t mode)
 {
     for (int i = 0; i < count; i++) {
         panel_area_t area = to_panel(zones[i]);
-        if (!it8951_load(area, panel_is_black, page) || !it8951_start(area, PANEL_GC16)) {
+        if (!it8951_load(area, panel_is_black, page) || !it8951_start(area, mode)) {
             return false;
         }
     }
@@ -52,8 +53,19 @@ void paper_show(const page_t *page, paper_mode_t mode)
     xSemaphoreTake(lock, portMAX_DELAY);
     rect_t zones[PAGE_CHANGES_MAX] = {{0, 0, PAPER_WIDTH, PAPER_HEIGHT}};
     is_ready = is_ready || it8951_init();
-    int count = mode == PAPER_WHOLE || !is_shown ? 1 : page_changes(&shown, page, zones);
-    is_ready = is_shown = is_ready && draw(page, zones, count);
+    bool whole = mode == PAPER_WHOLE || !is_shown, fast = !whole && mode == PAPER_FAST;
+    int count = whole ? 1 : page_changes(&shown, page, zones);
+    if (fast) {
+        for (int i = 0; i < count; i++) {
+            stained = stained.w ? rect_join(stained, zones[i]) : zones[i];
+        }
+    } else {
+        if (stained.w && !whole) {
+            count = page_changes_add(zones, count, stained);
+        }
+        stained = (rect_t){0};
+    }
+    is_ready = is_shown = is_ready && draw(page, zones, count, fast ? PANEL_A2 : PANEL_GC16);
     memcpy(shown_bits, page->bits, sizeof(shown_bits));
     if (!is_shown) {
         ESP_LOGE(TAG, "No answer from the screen");

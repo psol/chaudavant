@@ -39,7 +39,7 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 | Le même, grisé | Feuille | Une action sans effet pour l'instant | Disparaît |
 | Forme pleine | Anneau | Plage choisie | Reste |
 | Forme vide, au bord noir | Anneau | Plage non choisie | Reste |
-| Case noire, chiffres blancs | Cadran, heures d'une plage | La valeur en cours de réglage | Sans objet |
+| Case noire, chiffres blancs | Cadran | La valeur en cours de réglage | Sans objet |
 | Trait épais sur toute la largeur | Bas de l'écran | Début du bandeau de message ou de la feuille | Reste pour le bandeau si la prise est inaccessible. Disparaît avec la feuille |
 | Petite batterie, plus ou moins pleine | En haut à droite | La charge du contrôleur | Reste, mais disparaît contrôleur éteint (`AFF-05`) |
 
@@ -444,34 +444,70 @@ Les gestes et la durée d'ouverture sont dans
 
 - un trait épais, avec 0 à 11 h à l'intérieur et 12 à 23 h à l'extérieur ;
 - l'heure et les minutes choisies dans une case noire, de la même forme qu'une plage ;
-- les minutes de 5 en 5, plus loin, séparées des heures par un blanc. Ce blanc semble aider à ne pas confondre
-  15 h et 15 minutes ;
+- les minutes de 5 en 5, autour, sur un fond de petits points noirs, pour ne pas confondre 15 h et 15 minutes. Un blanc ne suffit
+  pas : l'essai l'a montré. Les pistes écartées sont [plus bas](#15-h-et-15-minutes) ;
+- une case choisie remplit tout son cercle. Le même blanc la sépare du trait et du fond des minutes : ses deux bords suivent les leurs ;
 - pas de cercle extérieur ni de séparation entre les cases : l'anneau n'en a pas non plus ;
-- au centre, « Début » ou « Fin », et le nom de la plage dessous. L'heure ne s'y répète pas : on la lit sur les
-  cercles ;
+- au centre, le nom de la plage sur la ligne du milieu : c'est là qu'il a le plus de place entre 9 h et 3 h. « Début » s'écrit au-dessus du
+  nom, « Fin » au-dessous : la place du mot dit déjà laquelle des deux on règle. L'heure ne s'y répète pas : on la lit sur les cercles ;
 - un fond blanc qui cache ce qu'il y a dessous, presque jusqu'à la limite sensible.
 
 | Mesure | Rayon |
 |---|---|
-| Cases de 0 à 11 h | 64 à 106 |
+| Cases de 0 à 11 h | 70 à 106. Un nom de la [largeur permise](#les-plages-autour-de-lanneau) garde ainsi au moins 3 pixels de blanc |
 | Trait | 112 |
-| Cases de 12 à 23 h | 118 à 154 |
-| Minutes | 181 à 217 |
+| Cases de 12 à 23 h | 118 à 158 |
+| Minutes, avec leur fond de points | 162 à 214 |
 | Fond blanc | 236 |
 | Limite entre le matin et l'après-midi, au toucher | 112 |
-| Limite entre les heures et les minutes, au toucher | 170 |
+| Limite entre les heures et les minutes, au toucher | 160 |
 | Limite sensible | 248. À moins de 45, le centre ne règle rien |
+
+Haut des lettres, depuis le centre : 38 au-dessus pour « Début », 8 au-dessus pour le nom, 17 au-dessous pour « Fin ». Une case choisie fait 26° de large.
+
+Les points font 2 pixels sur 2, en quinconce, un pas de 4 entre deux rangées. Leur grille est celle de la page : une case redessinée
+se raccorde donc aux voisines. Les chiffres des minutes gardent un blanc d'au moins 2 pixels.
 
 Son comportement :
 
 - Il s'ouvre sous le doigt, du côté de la plage réglée. L'autre moitié de l'anneau reste ainsi visible. Son centre va de
   236 à 304 en largeur. En hauteur, il va de 236 à 244 pour une plage du haut, de 700 à 724 pour une plage du bas.
-- **Tout suit en direct :** l'anneau, l'autre heure de la plage et le semainier. Seul l'ordre des plages attend.
-- **Il se ferme** 2 secondes après le dernier toucher. Le doigt posé suspend ce délai, et chaque toucher sur le
-  cadran le relance. Le délai laisse d'abord au dernier dessin le temps d'apparaître.
+- **Ouvert, lui seul change.** L'anneau, l'autre heure de la plage, le semainier et l'heure attendent sa fermeture. Il cache de toute façon
+  l'autre heure, et on ne regarde que lui.
+- **Au doigt :** un appui choisit le chiffre touché. Un doigt qui glisse choisit une heure s'il s'y attarde : 100 ms dans un rayon de
+  8 pixels. Il peut donc traverser les autres sans les choisir. Avec 20 pixels, le doigt qui repartait de 14 h vers les minutes
+  choisissait 2 h en repassant le trait. Sur le cercle des minutes, la valeur le suit, jusqu'au lever.
+- **Le doigt qui l'a ouvert** n'agit qu'après s'être déplacé de 30 pixels. Près du bord, il est en effet posé sur un chiffre qu'il ne vise
+  pas. Les minutes ne réagissent qu'une fois qu'il est passé sur les heures.
+- **Une fois sur les minutes, le doigt ne revient plus aux heures,** jusqu'au lever. S'il s'est trompé d'heure, par exemple 2 h au lieu de
+  14 h, l'utilisateur lève le doigt et recommence : le cadran se ferme vite. **Écarté :** détecter un retour vers les heures. Un doigt qui
+  déborde un peu changerait l'heure sans le vouloir.
+- **Au lever,** il garde la case choisie dans l'image affichée, ou dans celle en train de se dessiner (`SAI-02`). Peu importe où est le
+  doigt. Un trait fini avant que le cadran n'apparaisse ne change donc rien.
+- **Il se ferme seul,** plus ou moins vite selon le geste :
+  - **En tapant** pour ouvrir, puis pour choisir : 6 secondes après le dernier toucher. Il faut le temps de lire et de viser.
+  - **Sans lever le doigt** depuis l'ouverture jusqu'au réglage : 1 seconde après le lever. Ce geste est terminé, attendre ralentirait pour
+    rien. Un appui sur le cadran avant la fermeture, pour corriger, rend les 6 secondes.
+- Le doigt posé suspend ce délai. Il laisse d'abord au dernier dessin le temps d'apparaître. **Écarté :** le même délai pour les deux
+  gestes. À 2 et 4 secondes, il était trop court en tapant ; à 4 et 8 secondes, trop long en glissant.
 - **Toucher ailleurs** le ferme et garde la valeur. Si c'est une autre heure, elle s'ouvre aussitôt. Sinon, ce
   toucher ne fait rien d'autre : il ne choisit ni plage ni jour.
 - **À minuit :** une fin réglée à 0:00 veut dire 24:00. Le cadran montre alors 0 h, et la plage 24:00.
+
+### 15 h et 15 minutes
+
+Ces deux nombres sont côte à côte, et l'utilisateur les confondait encore malgré un blanc de 27 pixels entre les deux cercles. Le
+mainteneur a comparé quatre dessins sur le M5Paper. Le fond de points l'emporte : lisible, et sans exception aux autres signes.
+
+**Écarté :**
+
+- **Un cercle fin entre les heures et les minutes.** Essayé. Un trait de plus, moins net que le fond.
+- **Un arc entre les deux 15 seulement.** Essayé. Léger, mais c'est une exception.
+- **Les minutes en blanc sur un anneau noir.** Essayé. Impossible à confondre, et moins lourd sur l'eInk que sur un écran
+  d'ordinateur, mais ce serait la seule sélection marquée en blanc.
+- **Écrire « :15 » pour les minutes.** Dessiné seulement. Trop subtil.
+- **Écrire « 15h » pour les heures.** Dessiné seulement. Les chiffres se touchent presque.
+- **Un vrai gris.** Le mode rapide de l'écran ne connaît que le noir et le blanc.
 
 ## Le toucher
 

@@ -29,11 +29,10 @@ typedef struct {
     int plug;          // plug_t : répond, inaccessible, ou commandée à la main (AFF-15).
     int time_checked;  // 0 : heure non vérifiée depuis 24 heures (AFF-04).
     int battery;       // Charge de la batterie, en %.
-    int paced;         // 1 : le cadran passe par la file d'actions du produit (SAI-02).
     int keeps_flick;   // 1 : un trait levé avant tout dessin garde l'heure visée.
 } trial_t;
 
-#define OPTION_COUNT 12
+#define OPTION_COUNT 11
 #define LOW_BATTERY 10  // En %. Valeur d'essai, le vrai seuil sera mesuré au banc (NRJ-02).
 
 typedef struct {
