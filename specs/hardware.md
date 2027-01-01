@@ -279,6 +279,11 @@ L'horloge avance d'environ 2,8 secondes par jour, de façon régulière. Sans re
 permise par `EXE-02` serait atteinte en trois semaines environ. Remettre la prise à l'heure une fois par
 semaine laisse une marge de 40 secondes.
 
+**Composant :** sur les photos d'un [démontage](https://community.home-assistant.io/t/shelly-plug-m-gen3-teardown/1026231), on voit un quartz
+de 40 MHz à côté du processeur, mais ni puce RTC, ni pile. Le processeur compte donc probablement le temps avec ce quartz. Cela
+expliquerait sa précision, proche de celle de [l'horloge RTC du M5Paper](#dérive-de-lhorloge-rtc-contrôleur-éteint), et
+[l'heure perdue](#reprise-après-une-coupure-de-courant) à chaque coupure de courant.
+
 **Essai :** 2026-12-29 et 2026-12-30, un seul réglage de l'heure, puis une mesure toutes les 30 minutes
 pendant 24 heures, par rapport à un serveur de temps. L'écart passe de -0,2 à +2,5 secondes. L'heure du
 Mac confirme la valeur finale. Température non relevée.
