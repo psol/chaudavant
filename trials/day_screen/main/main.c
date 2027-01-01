@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Firmware temporaire des tickets #34 et #35. Il assemble les composants du produit. L'horloge et la prise sont simulées, et les
+// Firmware temporaire des tickets #34 à #36. Il assemble les composants du produit. L'horloge et la prise sont simulées, et les
 // choix ne sont pas gardés en flash. Seul le journal est vrai. Le déroulé est dans README.md.
 #include <inttypes.h>
 #include <stdio.h>

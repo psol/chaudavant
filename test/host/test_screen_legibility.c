@@ -36,6 +36,24 @@ static void report(const char *what, int x, int y)
     }
 }
 
+// Une forme blanche peut cacher un texte, comme le bandeau les noms des jours, mais en entier. Coupé, il reste signalé.
+static void cover_texts(const int *list, int count)
+{
+    static bool cut[1000];
+    memset(cut, 0, sizeof(cut));
+    for (int i = 0; i < count; i++) {
+        black[list[i]] = 0;
+    }
+    for (int i = 0; i < SIZE; i++) {
+        cut[black[i]] = true;
+    }
+    for (int i = 0; i < count; i++) {
+        if (near_text[list[i]] && !cut[near_text[list[i]]]) {
+            near_text[list[i]] = 0;
+        }
+    }
+}
+
 // Regarde ce que `drawn` vient de recevoir, puis l'ajoute.
 static void add_drawn(const char *text, ink_t ink)
 {
@@ -51,6 +69,9 @@ static void add_drawn(const char *text, ink_t ink)
                 list[count++] = y * SCREEN_WIDTH + x;
             }
         }
+    }
+    if (!text && ink == PAINT_WHITE) {
+        cover_texts(list, count);
     }
     for (int i = 0; i < count; i++) {
         int at = list[i], x = at % SCREEN_WIDTH, y = at / SCREEN_WIDTH;
@@ -193,6 +214,14 @@ static view_t random_view(random_t *random, int count, const char *const *names,
                    .shown_day = random_between(random, 0, DAY_COUNT - 1), .charge = random_between(random, 0, 100)};
     view.center = view.unlocked ? CENTER_HOUR : CENTER_LOGO;
     view.slots_react = view.unlocked;
+    if (view.unlocked && random_chance(random, 60)) {
+        static const center_text_t TEXTS[] = {CENTER_TEXT_MODIFIED, CENTER_TEXT_SYNCING, CENTER_TEXT_SAVED,
+                                              CENTER_TEXT_ANSWERS, CENTER_TEXT_PLUG_ON, CENTER_TEXT_PLUG_OFF};
+        view.center = (center_t)random_between(random, CENTER_PLUG_WAITING, CENTER_PLUG_CHECKED);
+        view.center_text = TEXTS[random_between(random, 0, 5)];
+        view.band = random_chance(random, 50) ? BAND_NONE : random_chance(random, 50) ? BAND_TURNS_ON : BAND_TURNS_OFF;
+        view.band_button = view.band ? BUTTON_UNDO : BUTTON_NONE;
+    }
     view.program.today = 20831 + random_between(random, 0, 6);
     for (int i = 0; i < count; i++) {
         int start = random_between(random, 0, (DAY_END - SLOT_MIN) / SLOT_STEP) * SLOT_STEP;
@@ -247,6 +276,35 @@ static void test_SAI_10_the_dial_is_legible(void)
     }
 }
 
+// Les blancs annoncés dans screen_design.md, avec une plage du matin de chaque côté du texte.
+static void test_AFF_17_the_center_is_clear_of_the_morning(void)
+{
+    const struct {
+        center_text_t text;
+        int gap;
+    } CASES[] = {{CENTER_TEXT_MODIFIED, 24}, {CENTER_TEXT_SYNCING, 20}, {CENTER_TEXT_SAVED, 24},
+                 {CENTER_TEXT_ANSWERS, 24},  {CENTER_TEXT_PLUG_ON, 24}, {CENTER_TEXT_PLUG_OFF, 24}};
+    for (int i = 0; i < 6; i++) {
+        view_t view = {.unlocked = true, .center = CENTER_PLUG_WAITING, .center_text = CASES[i].text};
+        slot_add(&view.program, "Tigre", (span_t){240, 480});
+        slot_set_active(&view.program, 0, 0, true);
+        draw(&view);
+        // Le bord des plages du matin est à 152 du centre (270, 440).
+        int farthest = 0;
+        for (int y = 340; y < 530; y++) {
+            for (int x = 130; x < 410; x++) {
+                int square = (x - 270) * (x - 270) + (y - 440) * (y - 440);
+                if (square < 148 * 148 && square > farthest && paint_is_black(&page, x, y)) {
+                    farthest = square;
+                }
+            }
+        }
+        int room = 152 - CASES[i].gap;
+        TEST_ASSERT_GREATER_THAN_INT(0, farthest);
+        TEST_ASSERT_LESS_OR_EQUAL_INT_MESSAGE(room * room, farthest, "Le texte est trop près d'une plage");
+    }
+}
+
 // La mesure elle-même : un nom trop long se voit.
 static void test_a_name_too_long_is_seen(void)
 {
@@ -264,6 +322,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_AFF_10_no_text_touches_anything);
     RUN_TEST(test_SAI_10_the_dial_is_legible);
+    RUN_TEST(test_AFF_17_the_center_is_clear_of_the_morning);
     RUN_TEST(test_a_name_too_long_is_seen);
     return UNITY_END();
 }

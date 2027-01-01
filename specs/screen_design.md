@@ -4,7 +4,7 @@ Le langage visuel du contrôleur et le comportement exact de l'affichage. Ce fic
 l'écran remplit les besoins de [ux.md](ux.md). Les mesures sont en pixels, pour le M5Paper en portrait,
 540 × 960.
 
-Le composant [`screen`](../components/screen/) le dessine, sauf les parties des tickets [#35](https://github.com/psol/chaudavant/issues/35) à
+Le composant [`screen`](../components/screen/) le dessine, sauf les parties des tickets [#37](https://github.com/psol/chaudavant/issues/37) et
 [#38](https://github.com/psol/chaudavant/issues/38), que montre le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/). Chaque
 règle vient d'un essai ou d'une discussion : on peut la changer, avec une meilleure raison.
 
@@ -168,7 +168,7 @@ information que le reste de l'écran ne montre pas.
 | Situation, de la plus prioritaire à la moins prioritaire | Au centre |
 |---|---|
 | Une heure est en cours de réglage | Rien : le cadran cache une moitié de l'anneau et [dit déjà tout](#le-cadran-de-réglage) |
-| Un échange avec la prise est en cours (`AFF-17`). Contrôleur réveillé seul : seulement s'il corrige la prise | La prise avec trois points, et « Synchronisation… » |
+| Un échange avec la prise est en cours (`AFF-17`). Contrôleur réveillé seul : seulement s'il corrige la prise | La prise avec deux flèches qui tournent, et « Synchronisation » |
 | Heure inconnue, aucune prise mise en service ou prise inaccessible (`AFF-04`) | Le chat « Problème ». [La cause](#un-problème) est dans le bandeau. Dessous, « Batterie faible » si c'est aussi le cas |
 | Un changement n'est pas encore dans la prise (`AFF-17`) | La prise avec trois points, et « Modifié » |
 | La communication vient d'être confirmée (`AFF-17`) | La prise cochée, avec « Enregistré » ou « La prise répond » |
@@ -203,7 +203,7 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
 | Moment | Signe | Texte |
 |---|---|---|
 | Dès le changement, pendant la temporisation | Trois points | « Modifié » |
-| Pendant tout échange avec la prise | Trois points | « Synchronisation… » |
+| Pendant tout échange avec la prise | Deux flèches qui tournent | « Synchronisation » |
 | Après un envoi relu | Coche | « Enregistré » |
 | Après une simple lecture, au réveil ou pour un jour que la prise ne contient pas encore | Coche | « La prise répond » |
 | Après « Allumer 1 h », « Éteindre » ou « Rallumer » (`EXE-05`, `AFF-15`), ou un changement qui allume ou éteint la prise (`SAI-11`) | Coche | « Prise éteinte » ou « Prise allumée » |
@@ -217,13 +217,17 @@ La même prise de courant sert avant et après. Seuls le signe sur son coin et l
   [plug-ok.svg](images/plug-ok.svg).
 - Le texte est en SemiBold 28, avec le haut des majuscules à y = 492.
 - L'ensemble est assez haut pour laisser au moins 24 pixels de blanc entre « La prise répond » et une plage du matin,
-  même de 4:00 à 8:00. « Synchronisation… » est plus long et n'en laisse qu'environ 8, pendant quelques secondes. C'est un calcul : à
-  vérifier sur l'écran.
+  même de 4:00 à 8:00. « Synchronisation » est plus long et en laisse 20. Il s'écrit sans points de suspension : avec eux, il n'en
+  restait que 8, et les flèches disent déjà que l'échange continue.
+- **Un signe par étape.** Les trois points disent qu'un changement attend, les flèches que la prise et le contrôleur se parlent, la
+  coche que c'est fini. Avec trois points pour les deux premières, seul le texte les distinguait.
+- **Essayé par le mainteneur sur le M5Paper,** avec une prise simulée : les trois signes, leurs textes, les deux annonces d'un effet
+  immédiat et l'attente de 10 secondes. Tout est clair pour lui. Il connaît le produit : un nouvel utilisateur reste à essayer.
 - La coche reste 10 secondes, puis l'heure revient. Un nouveau choix ou le réglage d'une heure l'enlève tout de
   suite.
 - **Un seul texte pour tous les échanges.** Ce qui compte, c'est de voir que le contrôleur parle à la prise, puis qu'elle a confirmé ou non.
-- L'image ci-dessus date d'avant ce texte unique : elle montre encore « Enregistrement… ».
-- Si le contrôleur s'est réveillé seul et corrige la prise, « Synchronisation… » s'affiche pendant l'envoi. Il n'y a ensuite pas de
+- L'image ci-dessus date d'avant ce texte unique : elle montre encore « Enregistrement… », et trois points pendant l'échange.
+- Si le contrôleur s'est réveillé seul et corrige la prise, « Synchronisation » s'affiche pendant l'envoi. Il n'y a ensuite pas de
   coche : l'écran verrouillé revient tout de suite, pour économiser la batterie.
 - On peut la manquer sans conséquence : si l'envoi échoue, un problème s'affiche et reste.
 
@@ -338,7 +342,10 @@ Il montre les alertes d'`AFF-14`, sur le modèle du
   réglant une heure, et quel que soit le jour affiché : l'anneau ne montre pas cet effet.
 - Il reste jusqu'à la [confirmation](#la-confirmation), ou jusqu'au toucher suivant. Ce toucher garde son effet normal, sauf
   sur le bandeau lui-même.
-- « Annuler » défait le changement, y compris l'heure qui a bougé avec, puis le bandeau disparaît.
+- **On ne ferme que ce qui est affiché.** Un cadran ouvert cache l'annonce, et les appuis pour régler une autre heure ne l'effacent pas :
+  elle s'affiche à sa fermeture.
+- « Annuler » défait le dernier changement, y compris l'heure qui a bougé avec. Le bandeau disparaît, sauf si un changement plus ancien
+  doit encore allumer ou éteindre la prise : un second appui l'annule à son tour.
 - Feuille ouverte, il n'y a pas de bandeau : la [ligne de la prise](#la-ligne-de-la-prise) porte le même texte. « Annuler » ou
   « Rétablir », juste au-dessus, revient en arrière.
 
@@ -358,7 +365,7 @@ revient est dans `AFF-04` et `AFF-14`.
 - Il n'y a pas de délai : le bandeau attend un geste, la fin du problème ou la veille.
 - Toucher le bandeau à côté du bouton le ferme aussi, si le problème peut être ignoré. Les points sous les heures rappellent
   discrètement que le reste de l'écran réagit toujours.
-- Pendant un échange, le bouton disparaît et le centre montre « Synchronisation… ». S'il réussit, le bandeau se ferme, et la
+- Pendant un échange, le bouton disparaît et le centre montre « Synchronisation ». S'il réussit, le bandeau se ferme, et la
   [confirmation](#la-confirmation) s'affiche. S'il échoue, le bouton revient.
 - S'il y a plusieurs situations : l'heure inconnue, la prise inaccessible, la batterie faible, l'état inexpliqué, puis l'heure non vérifiée. « Non vérifiée »
   se lit de toute façon au centre.
@@ -377,7 +384,7 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 - **Rien à l'écran n'annonce la feuille,** et elle n'a pas de bouton pour la fermer. MMD demande une sortie visible. On s'en écarte :
   le geste s'apprend une fois, comme secouer un iPhone pour annuler.
 - Elle s'ouvre d'elle-même au réveil pour une prise commandée à la main (`AFF-15`), dès que la prise a répondu, et reste ouverte si cet état
-  change. Un cadran ouvert se ferme, et l'heure réglée est gardée. « Synchronisation… » a prévenu que l'écran pouvait encore changer.
+  change. Un cadran ouvert se ferme, et l'heure réglée est gardée. « Synchronisation » a prévenu que l'écran pouvait encore changer.
 - **L'anneau remonte,** pour deux raisons. La feuille est plus haute, donc toutes ses lignes tiennent. Et le mouvement confirme
   le geste : on pousse la molette vers le haut, et la feuille pousse le contenu de l'écran vers le haut.
 - **Les noms des plages disparaissent,** pour laisser cette place. L'anneau et le jour affiché suffisent à montrer l'effet d'une
@@ -522,18 +529,6 @@ mainteneur a comparé quatre dessins sur le M5Paper. Le fond de points l'emporte
 | Bouton du bandeau | Toute la hauteur du bandeau, du bord droit de l'écran à 8 à gauche du cadre |
 | Bouton de la feuille | Toute la hauteur de la ligne, soit 74, sur la même largeur |
 
-## L'envoi à la prise
-
-**Suggestion, non validée, à retravailler.** Le firmware d'essai simule l'envoi, sans contacter la
-prise. L'algorithme d'envoi est dans [design.md](design.md#envoi-du-lendemain-dès-le-soir). La temporisation (`SAI-03`) est prévue
-dans [#36](https://github.com/psol/chaudavant/issues/36).
-
-- Tout nouveau choix pendant l'attente la fait repartir du début, une annulation aussi.
-- Rien ne part pendant qu'un cadran est ouvert.
-- Un choix qui ne change pas la journée contenue dans la prise, comme un choix pour un jour lointain, n'envoie
-  rien. Le contrôleur relit quand même la prise, pour confirmer que la communication est bonne (`AFF-17`).
-- Si la prise devient inaccessible, l'envoi attend, et l'écran se bloque. Il reprend quand elle répond (`AFF-04`).
-
 ## Une plage en cours
 
 Une plage en cours se choisit et se règle comme les autres. Si le changement allume ou éteint la prise tout de suite
@@ -566,7 +561,8 @@ La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bou
 
 | Élément | Mesure |
 |---|---|
-| Marges | 24 |
+| Marges | 24, mais 20 dans le bandeau : avec 24, « Prise inaccessible depuis 20:30 » finirait à 5 du bouton |
+| Icône du bandeau | disque de rayon 20, à 14 du texte |
 | Haut des majuscules | jour 24 |
 | Cadre d'un bouton | trait de 4, coins arrondis de 10, 54 de haut, 14 de chaque côté du mot |
 | Batterie | 30 × 16, plus 3 pour la borne, en haut à y = 24 |
@@ -640,10 +636,9 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 
 ## À régler
 
-- **La durée de la temporisation.** L'essai prend 10 secondes, sans que ce soit décidé.
-- **Le début d'un envoi.** « Synchronisation… » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
+- **Le début d'un envoi.** « Synchronisation » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
   [#27](https://github.com/psol/chaudavant/issues/27).
-- **« Synchronisation nécessaire » et « Synchronisation… ».** Ces textes n'ont pas encore été essayés sur l'écran.
+- **« Synchronisation nécessaire ».** Ce texte n'a pas encore été essayé sur l'écran.
 - **Aucune prise mise en service.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie à la console.
 - **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
   bouton n'a rien fait.

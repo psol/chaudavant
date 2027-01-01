@@ -37,6 +37,41 @@
 #define DOTS_STEP 7
 #define DOT_SIZE 3
 
+// La prise au centre de l'anneau. Tout part de PLUG_Y, sauf le texte. Dessin de référence : specs/images/plug-ok.svg.
+#define PLUG_Y (RING_Y - 32)
+#define PLUG_LEFT 61        // Du centre de l'anneau au bord gauche : la prise et son signe sont centrés ensemble.
+#define PLUG_TOP 53
+#define PLUG_SIZE 107
+#define PLUG_CORNER 21
+#define PLUG_STROKE 7       // Comme le trait du chat.
+#define PLUG_FACE_X 8       // Du milieu du rond à gauche du centre de l'anneau.
+#define PLUG_FACE_RADIUS 35
+#define PLUG_HOLE_X 12      // D'un trou au milieu du rond.
+#define PLUG_HOLE_Y 2
+#define PLUG_HOLE_RADIUS 6
+#define SIGN_X 42           // Le signe, sur le coin de la prise,
+#define SIGN_Y 44
+#define SIGN_RADIUS 23
+#define SIGN_GAP 6          // et le blanc qui l'en sépare.
+#define SIGN_DOT_STEP 11
+#define SIGN_DOT_RADIUS 4
+#define SIGN_ARROW_RADIUS 13 // Au milieu du trait des flèches.
+#define SIGN_ARROW_STROKE 3.5f
+#define SIGN_ARROW_HEAD 13   // Largeur de la pointe à sa base.
+#define CENTER_TEXT_GAP 52  // Du centre de l'anneau au haut des majuscules.
+
+// Le bandeau de message.
+#define BAND_HEIGHT 96
+#define BAND_LINE 6         // Trait du haut.
+#define BAND_MARGIN 20      // Plus petite que MARGIN : « Prise inaccessible depuis 20:30 » touche presque son bouton.
+#define BAND_ICON_RADIUS 20
+#define BAND_ICON_GAP 14    // De l'icône au texte.
+#define BUTTON_HEIGHT 54
+#define BUTTON_PADDING 14   // De chaque côté du mot, à l'intérieur du trait.
+#define BUTTON_STROKE 4
+#define BUTTON_CORNER 10
+#define BUTTON_TOUCH 8      // La zone à toucher commence avant le cadre, et va jusqu'au bord de l'écran.
+
 // Le semainier.
 #define WEEK_X 54           // Centre du premier petit anneau.
 #define WEEK_Y 864

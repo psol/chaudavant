@@ -154,6 +154,34 @@ static void test_reference_midnight_beside_noon(void)
     check("slots_midnight_noon", REFERENCE_PLAIN);
 }
 
+static void check_center(const char *name, center_t center, center_text_t text)
+{
+    view.center = center;
+    view.center_text = text;
+    check(name, REFERENCE_PLAIN);
+}
+
+static void test_reference_confirmation(void)
+{
+    fill_week();
+    check_center("plug_modified", CENTER_PLUG_WAITING, CENTER_TEXT_MODIFIED);
+    check_center("plug_syncing", CENTER_PLUG_SYNCING, CENTER_TEXT_SYNCING);
+    check_center("plug_saved", CENTER_PLUG_CHECKED, CENTER_TEXT_SAVED);
+    check_center("plug_answers", CENTER_PLUG_CHECKED, CENTER_TEXT_ANSWERS);
+    check_center("plug_on", CENTER_PLUG_CHECKED, CENTER_TEXT_PLUG_ON);
+    check_center("plug_off", CENTER_PLUG_CHECKED, CENTER_TEXT_PLUG_OFF);
+}
+
+static void test_reference_immediate_effect(void)
+{
+    fill_week();
+    view.band_button = BUTTON_UNDO;
+    view.band = BAND_TURNS_ON;
+    check_center("band_turns_on", CENTER_PLUG_WAITING, CENTER_TEXT_MODIFIED);
+    view.band = BAND_TURNS_OFF;
+    check("band_turns_off", REFERENCE_PLAIN);
+}
+
 // Comme la boucle principale : l'écran du jour, puis le cadran par-dessus. Le doigt a touché cette heure en x, y.
 static void check_dial(const char *name, int slot, bool end, int minute, int x, int y)
 {
@@ -415,6 +443,28 @@ static void test_a_touch_just_beside_a_day_counts(void)
     TEST_ASSERT_EQUAL_INT(ACTION_ELSEWHERE, screen_action_at(&targets, 54, 834 - 12).type);
 }
 
+// Le bandeau cache les jours : il ne les touche jamais. Cinq plages choisies donnent le plus grand nombre de zones.
+static void test_the_band_hides_the_days(void)
+{
+    for (int i = 0; i < SLOT_MAX; i++) {
+        add("Objectif", AT(8 + i, 0), AT(9 + i, 0), true);
+    }
+    view.band = BAND_TURNS_ON;
+    view.band_button = BUTTON_UNDO;
+    draw();
+    for (int y = 864; y < SCREEN_HEIGHT; y += 5) {
+        for (int x = 0; x < SCREEN_WIDTH; x += 5) {
+            action_t action = screen_action_at(&targets, x, y);
+            TEST_ASSERT_EQUAL_INT(x < 390 ? ACTION_ELSEWHERE : ACTION_BUTTON, action.type);
+            TEST_ASSERT_EQUAL_INT(x < 390 ? BUTTON_NONE : BUTTON_UNDO, action.button);
+        }
+    }
+    TEST_ASSERT_EQUAL_INT(ACTION_DAY, screen_action_at(&targets, 54, 850).type); // Juste au-dessus.
+    view.band_button = BUTTON_NONE;
+    draw();
+    TEST_ASSERT_EQUAL_INT(ACTION_ELSEWHERE, screen_action_at(&targets, 500, 910).type);
+}
+
 // Décidé avec le mainteneur : une seule limite, et le nom est refusé au-delà.
 static void test_a_name_too_wide_is_refused(void)
 {
@@ -440,6 +490,8 @@ int main(void)
     RUN_TEST(test_reference_three_slots_across_noon);
     RUN_TEST(test_reference_slots_at_midnight);
     RUN_TEST(test_reference_midnight_beside_noon);
+    RUN_TEST(test_reference_confirmation);
+    RUN_TEST(test_reference_immediate_effect);
     RUN_TEST(test_reference_dial);
     RUN_TEST(test_reference_dial_with_a_long_name);
     RUN_TEST(test_AFF_02_each_piece_of_information_shows);
@@ -453,5 +505,6 @@ int main(void)
     RUN_TEST(test_elsewhere_does_not_touch_a_zone);
     RUN_TEST(test_a_name_reacts_down_to_the_ring);
     RUN_TEST(test_a_touch_just_beside_a_day_counts);
+    RUN_TEST(test_the_band_hides_the_days);
     return UNITY_END();
 }

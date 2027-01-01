@@ -111,7 +111,7 @@ add_host_test(test_network_dialog
 
 # La logique du contrôleur : app_scene remplace la boucle principale et la prise.
 set(app ${root}/components/app)
-foreach(name test_transition test_transition_table test_app_random test_view)
+foreach(name test_transition test_transition_table test_app_random test_view test_change_feedback)
     add_host_test(${name}
         SOURCES ${name}.c app_scene.c ${app}/app_state.c ${app}/deadline.c ${app}/derived.c ${app}/history.c
             ${app}/transition.c ${app}/view.c ${clock}/clock_check.c ${slots}/slots.c ${slots}/program.c
@@ -130,7 +130,7 @@ add_host_test(test_paint
 
 set(screen ${root}/components/screen)
 set(screen_sources ${screen}/screen.c ${screen}/targets.c ${screen}/ring.c ${screen}/lanes.c ${screen}/slots_around.c
-    ${screen}/week.c ${screen}/center.c ${screen}/logo.c ${screen}/dial.c ${screen}/dial_image.c)
+    ${screen}/week.c ${screen}/center.c ${screen}/band.c ${screen}/logo.c ${screen}/dial.c ${screen}/dial_image.c)
 set(screen_includes ${screen}/include ${paint}/include ${app}/include ${actions}/include ${clock}/include
     ${slots}/include ${local_time}/include)
 add_host_test(test_screen

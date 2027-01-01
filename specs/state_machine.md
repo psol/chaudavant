@@ -85,8 +85,8 @@ L'écran ne reçoit pas l'état. Il reçoit la vue, qui ne contient que des rép
 
 | Champ | Valeurs |
 |---|---|
-| Centre de l'anneau | Rien, heure, heure non vérifiée, prise avec trois points, prise cochée, chat « Problème », logo |
-| Texte du centre | Aucun, « Modifié », « Synchronisation… », « Enregistré », « La prise répond », « Prise allumée », « Prise éteinte », la cause d'un problème |
+| Centre de l'anneau | Rien, heure, heure non vérifiée, prise avec trois points, prise avec deux flèches, prise cochée, chat « Problème », logo |
+| Texte du centre | Aucun, « Modifié », « Synchronisation », « Enregistré », « La prise répond », « Prise allumée », « Prise éteinte », la cause d'un problème |
 | Bandeau | Aucun, chaque problème, « La prise va s'allumer », « La prise va s'éteindre » |
 | Bouton du bandeau | Aucun, « Réessayer », « Annuler » |
 | Ligne de la prise dans la feuille | Chaque ligne de [ce tableau](screen_design.md#la-ligne-de-la-prise) |
@@ -228,7 +228,8 @@ jamais deux à la fois.
 | Tout sauf en cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | Prise accessible | En cours, avec la commande et les changements en attente |
 | Aucun, confirmé | Programme changé | Prise accessible | En attente, 10 secondes |
 | Aucun | 30 minutes depuis le début du dernier essai, réussi ou non | Cadran fermé | En cours |
-| En attente | Programme changé | | En attente, 10 secondes de plus |
+| En attente | Programme changé, mais encore différent de celui du dernier échange réussi | | En attente, 10 secondes de plus |
+| En attente | Programme revenu à celui du dernier échange réussi | | Aucun |
 | En attente | Fin de l'attente, ou écran verrouillé | Cadran fermé | En cours |
 | En cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | Prise accessible | En cours. La commande est notée |
 | En cours | Écran déverrouillé | | En cours : il compte comme celui du réveil |
@@ -241,6 +242,9 @@ jamais deux à la fois.
 
 - **Qui fait quoi :** l'échange reçoit une copie du programme et du dernier envoi. Il compare avec `plug_check()`, corrige et relit. La
   fonction de transition juge ensuite le rapport final, avec le même programme.
+- **Un changement annulé pendant l'attente,** par « Annuler » ou par un deuxième appui, ne laisse rien à envoyer. L'attente s'arrête sans
+  échange. Sinon, l'écran montrerait « Synchronisation », puis « La prise répond », sans raison visible. Si un seul changement sur deux
+  est annulé, l'autre part normalement.
 - **Avant la première commande à la prise,** « correction commencée » demande de noter en flash qu'un envoi commence. L'échange attend que
   ce soit fait. Sinon, une coupure ressemblerait à une prise modifiée par quelqu'un d'autre. L'accord porte le numéro de l'échange, comme
   l'abandon.
@@ -273,7 +277,7 @@ Le nombre d'essais et les délais se règlent avec la vraie prise, dans [#18](ht
 |---|---|
 | Écran déverrouillé | Tous les problèmes sont annoncés, aucun n'est ignoré |
 | Geste, sauf « Réessayer » et le doigt levé | Le problème visible dans le bandeau est ignoré, lui seul. Le suivant prend sa place. Ceux qui attendaient un geste sont annoncés |
-| Changement qui allume ou éteint la prise tout de suite | L'effet immédiat est à annoncer, jusqu'au geste suivant |
+| Changement qui allume ou éteint la prise tout de suite | L'effet immédiat est à annoncer, jusqu'au geste suivant. Un geste fait cadran ouvert ne compte pas : l'annonce était cachée. « Annuler » non plus, si l'effet doit encore avoir lieu |
 | Échange demandé par un geste, fini | Les problèmes trouvés sont annoncés |
 | Problème résolu | Il est oublié |
 
@@ -297,7 +301,8 @@ service et la prise inaccessible. Dans toutes ces tables, « prise accessible »
 | Affichage | Enregistrer l'énumération de ce qu'il faut afficher | Elle pourrait être en retard sur l'état. La recalculer à chaque dessin ne coûte presque rien |
 | Affichage | Laisser l'écran choisir entre l'heure, le chat et un texte | La logique du produit finirait dans le dessin, en tests dispersés |
 | Jour affiché | Le figer tant que le doigt est posé, ou dès le premier toucher | Il faudrait suivre la saisie, pour des cas presque irréels. Un jour choisi suffit |
-| Feuille ouverte seule | Attendre que le doigt se lève, ou renoncer si l'utilisateur a commencé | Il faudrait mémoriser l'événement. « Synchronisation… » prévient déjà que l'écran peut changer |
+| Feuille ouverte seule | Attendre que le doigt se lève, ou renoncer si l'utilisateur a commencé | Il faudrait mémoriser l'événement. « Synchronisation » prévient déjà que l'écran peut changer |
+| Changement annulé pendant l'attente | Interroger quand même la prise | Remarqué à l'essai : l'écran annonce un échange alors que rien n'a changé |
 | Molette pendant un réglage | Fermer le cadran et ouvrir la feuille | Un geste involontaire interromprait la saisie |
 | Commande manuelle | Attendre la fin de la temporisation, ou l'envoyer dans un second échange | On attend un effet immédiat, et un seul échange suffit pour tout |
 | Commande manuelle | La renvoyer après un échec | Le chauffage s'allumerait une demi-heure plus tard, sans personne |

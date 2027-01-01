@@ -13,7 +13,8 @@ typedef enum {
     CENTER_NOTHING, // Le cadran cache le centre.
     CENTER_HOUR,
     CENTER_HOUR_UNVERIFIED,
-    CENTER_PLUG_WAITING, // La prise avec trois points.
+    CENTER_PLUG_WAITING, // La prise avec trois points : un changement attend.
+    CENTER_PLUG_SYNCING, // Avec deux flèches qui tournent.
     CENTER_PLUG_CHECKED,
     CENTER_PROBLEM,      // Le chat « Problème ».
     CENTER_LOGO,

@@ -1,6 +1,6 @@
 # Day screen trial
 
-Temporary firmware of tickets #34 and #35, for the M5Paper v1.1. It runs the product components: day screen, dial, main loop,
+Temporary firmware of tickets #34 to #36, for the M5Paper v1.1. It runs the product components: day screen, dial, message band, main loop,
 state machine and drivers. The clock and the plug are simulated, and choices are not saved. The
 journal is real: it goes to the microSD card, if there is one, and to the `journal` partition.
 

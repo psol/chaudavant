@@ -248,7 +248,7 @@ static const struct {
      ". . . J . . R R R R LN . . . N . "
      "T T . . . . R F . . f . . . LNM . ."},
     {"feuille, en attente", sheet_waiting,
-     ". . . J P . R R R R LNJR . . . N . "
+     ". . . J PA . R R R R LNJR . . . N . "
      "T T . . . . R F . . f . . . LNJM . ."},
     {"feuille, en cours", sheet_running,
      ". . . J . . O O O . LN . . . N . "
@@ -266,7 +266,7 @@ static const struct {
      "PJIW DJI I JI I I I I I R I I . SI I . "
      "T T . . . . R . . . f . . . LM . ."},
     {"effet immédiat annoncé", effect,
-     "Pe De e Je Pe e e e e R e e . Se e . "
+     "Pe De e Je PeA e e e e R e e . Se e . "
      "T T . . . . R F . . f . . . LJeM . ."},
     {"mode technique", mode,
      ". . . . . . . . . . . . . . . . "

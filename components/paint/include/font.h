@@ -25,7 +25,7 @@ typedef struct {
 bool font_has(const font_t *font, const char *text);
 
 // Textes droits : ponctuation, chiffres et lettres d'Europe de l'Ouest.
-extern const font_t font_small, font_medium, font_title;
+extern const font_t font_small, font_medium, font_title, font_button;
 
 // Textes en courbe, dessinés trois fois trop grands : paint_text_arc les réduit et les tourne.
 #define ARC_NAME_SIZE 78

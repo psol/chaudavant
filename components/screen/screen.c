@@ -37,4 +37,5 @@ void screen_draw(const view_t *view, page_t *page, targets_t *targets)
     draw_center(view, page);
     draw_slots_around(view, page, targets);
     draw_week(view, page, targets);
+    draw_band(view, page, targets);
 }

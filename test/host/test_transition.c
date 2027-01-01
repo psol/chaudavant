@@ -684,6 +684,58 @@ static void test_undo_in_the_band(void)
     TEST_ASSERT_EQUAL_INT(BAND_NONE, scene_view().band);
 }
 
+// Bogue : le cadran cache l'annonce, et l'appui suivant sur le cadran l'effaçait avant qu'on l'ait vue.
+static void set_two_hours_in_a_row(void)
+{
+    scene_touch_slot(LONG); // 15:00–16:00. Il est 12:00.
+    TEST_ASSERT_EQUAL_INT(BAND_NONE, scene_view().band);
+    scene_touch_hour(LONG, false);
+    scene_turn_dial(AT(11, 0));
+    scene_touch_hour(TIGRE, true); // Sans attendre la fermeture. Cette heure-là n'a pas d'effet immédiat.
+    TEST_ASSERT_EQUAL_INT(BAND_NONE, scene_view().band);
+    scene_turn_dial(AT(10, 0));
+}
+
+static void test_the_dial_does_not_swallow_an_immediate_effect(void)
+{
+    set_two_hours_in_a_row();
+    scene_wait(DIAL_DELAY_MS);
+    TEST_ASSERT_EQUAL_INT(BAND_TURNS_ON, scene_view().band);
+    // « Annuler » défait l'heure de Tigre : la prise doit encore s'allumer. Puis celle de Long.
+    scene_touch_button(BUTTON_UNDO);
+    TEST_ASSERT_EQUAL_INT(AT(11, 0), span(TIGRE).end);
+    TEST_ASSERT_EQUAL_INT(AT(11, 0), span(LONG).start);
+    TEST_ASSERT_EQUAL_INT(BAND_TURNS_ON, scene_view().band);
+    TEST_ASSERT_EQUAL_INT(BUTTON_UNDO, scene_view().band_button);
+    scene_touch_button(BUTTON_UNDO);
+    TEST_ASSERT_EQUAL_INT(AT(15, 0), span(LONG).start);
+    TEST_ASSERT_EQUAL_INT(BAND_NONE, scene_view().band);
+}
+
+static void test_closing_the_dial_by_a_touch_keeps_the_immediate_effect(void)
+{
+    set_two_hours_in_a_row();
+    scene_do_type(ACTION_ELSEWHERE); // Ferme le cadran.
+    TEST_ASSERT_EQUAL_INT(BAND_TURNS_ON, scene_view().band);
+    scene_do_type(ACTION_ELSEWHERE); // Cette fois, l'annonce était affichée.
+    TEST_ASSERT_EQUAL_INT(BAND_NONE, scene_view().band);
+}
+
+// La ligne de la prise l'a déjà dit : le bandeau ne le répète pas.
+static void test_the_sheet_also_shows_the_immediate_effect(void)
+{
+    scene_do_type(ACTION_WHEEL_UP);
+    scene_touch_day(0);
+    scene_do_type(ACTION_WHEEL_DOWN);
+    scene_touch_slot(OBJECTIF);
+    scene_do_type(ACTION_WHEEL_UP);
+    scene_touch_button(BUTTON_UNDO);
+    scene_touch_button(BUTTON_REDO);
+    TEST_ASSERT_EQUAL_INT(PLUG_LINE_TURNS_ON, scene_view().plug_line);
+    scene_do_type(ACTION_WHEEL_DOWN);
+    TEST_ASSERT_EQUAL_INT(BAND_NONE, scene_view().band);
+}
+
 static void test_no_immediate_effect_if_a_gesture_already_did_it(void)
 {
     scene_press_plug_button();
@@ -1067,6 +1119,9 @@ int main(void)
     RUN_TEST(test_adding_a_slot_today_after_sending_tomorrow);
     RUN_TEST(test_immediate_effect_is_announced_until_the_next_gesture);
     RUN_TEST(test_undo_in_the_band);
+    RUN_TEST(test_the_dial_does_not_swallow_an_immediate_effect);
+    RUN_TEST(test_closing_the_dial_by_a_touch_keeps_the_immediate_effect);
+    RUN_TEST(test_the_sheet_also_shows_the_immediate_effect);
     RUN_TEST(test_no_immediate_effect_if_a_gesture_already_did_it);
     RUN_TEST(test_a_gesture_ignores_only_the_visible_problem);
     RUN_TEST(test_a_problem_found_alone_waits_for_a_gesture);

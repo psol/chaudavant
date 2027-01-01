@@ -14,6 +14,7 @@ typedef struct {
     effects_t *effects;
     // Avant l'action.
     unsigned visible_problem;
+    bool dial_was_open; // Il cachait les alertes.
     bool planned_on;
     // Étape 1.
     bool done;           // L'échange en cours est fini,
@@ -514,7 +515,11 @@ static void update_exchange(step_t *step)
     if (step->done || step->failed) {
         finish_exchange(step);
     } else if (step->program_changed && exchange->phase != EXCHANGE_RUNNING && !app_blocked(state)) {
-        wait_before_sending(state);
+        if (program_equal(&state->program, &state->plug.accepted)) {
+            exchange->phase = EXCHANGE_NONE; // Tout est revenu comme avant : rien à envoyer.
+        } else {
+            wait_before_sending(state);
+        }
     }
     if (exchange->phase == EXCHANGE_RUNNING) {
         exchange->at_wake_up |= step->woken;
@@ -554,7 +559,8 @@ static void update_alerts(step_t *step)
     if (step->gesture && !is_button(step, BUTTON_RETRY)) {
         alerts->ignored |= step->visible_problem;
         alerts->announced |= problems;
-        alerts->effect = false;
+        // On ne ferme que ce qui était affiché. Après « Annuler », l'effet reste annoncé s'il aura encore lieu.
+        alerts->effect &= step->dial_was_open || is_button(step, BUTTON_UNDO);
     }
     if (step->program_changed && app_is_planned_on(state, &state->program) != step->planned_on) {
         alerts->effect = app_immediate_effect(state) != EFFECT_NONE;
@@ -607,6 +613,7 @@ void transition(app_state_t *state, const action_t *action, const transition_inp
         .input = input,
         .effects = effects,
         .visible_problem = app_visible_problem(state),
+        .dial_was_open = state->control.kind == CONTROL_DIAL,
     };
     note(&step);
     update_screen(&step);

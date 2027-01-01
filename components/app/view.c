@@ -12,7 +12,7 @@ typedef struct {
 static center_view_t locked_center(const app_state_t *state, blocked_t blocked, unsigned problems)
 {
     if (state->exchange.phase == EXCHANGE_RUNNING && state->exchange.correcting) {
-        return (center_view_t){CENTER_PLUG_WAITING, CENTER_TEXT_SYNCING};
+        return (center_view_t){CENTER_PLUG_SYNCING, CENTER_TEXT_SYNCING};
     }
     if (problems & PROBLEM_BATTERY) {
         return (center_view_t){CENTER_PROBLEM, CENTER_TEXT_BATTERY};
@@ -39,7 +39,7 @@ static center_view_t unlocked_center(const app_state_t *state, blocked_t blocked
         return (center_view_t){CENTER_NOTHING, CENTER_TEXT_NONE};
     }
     if (state->exchange.phase == EXCHANGE_RUNNING) {
-        return (center_view_t){CENTER_PLUG_WAITING, CENTER_TEXT_SYNCING};
+        return (center_view_t){CENTER_PLUG_SYNCING, CENTER_TEXT_SYNCING};
     }
     if (blocked) {
         return (center_view_t){CENTER_PROBLEM, problems & PROBLEM_BATTERY ? CENTER_TEXT_BATTERY : CENTER_TEXT_NONE};

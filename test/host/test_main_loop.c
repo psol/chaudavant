@@ -865,6 +865,88 @@ static void test_the_choices_reach_the_plug(void)
     TEST_ASSERT_EQUAL_INT(CONFIRMED_SAVED, loop.state.exchange.confirmation);
 }
 
+// Un effet immédiat, au doigt ----------------------------------------------------------------------------
+
+// Le trait du bandeau, et le cadre de son bouton.
+static bool band_shows(void)
+{
+    return paint_is_black(&shown, 20, 866) && paint_is_black(&shown, 530, 866) && paint_is_black(&shown, 400, 915);
+}
+
+static void tap_undo(void)
+{
+    scenario_tap(&scenario, 459, 915);
+}
+
+// À 12:00, avancer le début d'Objectif à 11 h allume la prise. Puis régler la fin de Tigre, de l'autre côté de l'anneau, sans
+// attendre que le cadran se ferme.
+static void set_two_hours_in_a_row(void)
+{
+    start_at_14();
+    place_t start = hour_of_slot(2, false), end = hour_of_slot(0, true);
+    tap_slot(0, 4);
+    scenario_wait(&scenario, 1000);
+    open_dial(start);
+    tap_at(dial_hour(dial_center(start), 11));
+    scenario_wait(&scenario, 1200);
+    open_dial(end);
+    tap_at(dial_hour(dial_center(end), 9));
+    play();
+}
+
+static void test_SAI_11_5_the_band_waits_for_the_end_of_the_dial(void)
+{
+    set_two_hours_in_a_row();
+    TEST_ASSERT_FALSE(band_shows());
+    wait(DIAL_DELAY_MS + 1500);
+    ASSERT_SPAN(0, 7 * 60, 9 * 60);
+    ASSERT_SPAN(2, 11 * 60, 16 * 60);
+    TEST_ASSERT_TRUE(band_shows());
+    TEST_ASSERT_FALSE(board.plug.on);
+    wait(SEND_DELAY_MS + 2 * ANSWER_MS);
+    TEST_ASSERT_TRUE(board.plug.on);
+    TEST_ASSERT_FALSE(band_shows());
+    TEST_ASSERT_EQUAL_INT(CENTER_TEXT_PLUG_ON, loop.drawn.center_text);
+}
+
+static void test_SAI_11_5_undo_by_finger(void)
+{
+    set_two_hours_in_a_row();
+    wait(DIAL_DELAY_MS + 1500);
+    tap_undo();
+    play();
+    wait(1500);
+    ASSERT_SPAN(0, 7 * 60, 8 * 60);
+    ASSERT_SPAN(2, 11 * 60, 16 * 60);
+    TEST_ASSERT_TRUE(band_shows()); // La prise doit encore s'allumer.
+    tap_undo();
+    play();
+    wait(1500);
+    ASSERT_SPAN(2, 14 * 60, 16 * 60);
+    TEST_ASSERT_FALSE(band_shows());
+    wait(SEND_DELAY_MS + 2 * ANSWER_MS);
+    TEST_ASSERT_FALSE(board.plug.on);
+}
+
+// À côté du bouton, le bandeau se ferme, sans changer le jour caché dessous. Ailleurs, le toucher garde son effet.
+static void test_a_touch_closes_the_band(void)
+{
+    for (int on_the_band = 0; on_the_band < 2; on_the_band++) {
+        set_two_hours_in_a_row();
+        wait(DIAL_DELAY_MS + 1500);
+        if (on_the_band) {
+            scenario_tap(&scenario, 200, 915);
+        } else {
+            tap_slot(1, 4);
+        }
+        play();
+        wait(1500);
+        TEST_ASSERT_FALSE(band_shows());
+        TEST_ASSERT_EQUAL_INT(0, loop.drawn.shown_day);
+        TEST_ASSERT_EQUAL(!on_the_band, is_chosen(1, 0));
+    }
+}
+
 // Le journal --------------------------------------------------------------------------------------------
 
 static void post_sync(void)
@@ -953,6 +1035,9 @@ int main(void)
     RUN_TEST(test_the_locked_screen_is_drawn_once_then_sleeps);
     RUN_TEST(test_a_failed_save_is_tried_again_once_at_a_time);
     RUN_TEST(test_the_choices_reach_the_plug);
+    RUN_TEST(test_SAI_11_5_the_band_waits_for_the_end_of_the_dial);
+    RUN_TEST(test_SAI_11_5_undo_by_finger);
+    RUN_TEST(test_a_touch_closes_the_band);
     RUN_TEST(test_JRN_01_an_event_is_written_once_the_screen_is_drawn);
     RUN_TEST(test_JRN_01_1_a_periodic_wake_up_is_noted);
     RUN_TEST(test_JRN_01_2_a_failed_save_is_noted);

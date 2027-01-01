@@ -67,7 +67,7 @@ static void test_center_unlocked(void)
     state->battery.low = false;
     assert_center(CENTER_PROBLEM, CENTER_TEXT_NONE);
     state->exchange.phase = EXCHANGE_RUNNING;
-    assert_center(CENTER_PLUG_WAITING, CENTER_TEXT_SYNCING);
+    assert_center(CENTER_PLUG_SYNCING, CENTER_TEXT_SYNCING);
     state->control.kind = CONTROL_DIAL;
     assert_center(CENTER_NOTHING, CENTER_TEXT_NONE);
 }
@@ -95,7 +95,7 @@ static void test_center_locked(void)
     state->exchange.phase = EXCHANGE_RUNNING;
     assert_center(CENTER_PROBLEM, CENTER_TEXT_NONE);
     state->exchange.correcting = true;
-    assert_center(CENTER_PLUG_WAITING, CENTER_TEXT_SYNCING);
+    assert_center(CENTER_PLUG_SYNCING, CENTER_TEXT_SYNCING);
     TEST_ASSERT_FALSE(scene_view().slots_react);
 }
 
