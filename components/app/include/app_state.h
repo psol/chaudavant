@@ -129,7 +129,7 @@ typedef struct {
     bool save_retried; // et l'a déjà été.
 } app_state_t;
 
-// Ce qui est enregistré en flash (ticket #19). Des zéros la première fois.
+// Ce qui est enregistré en flash (ticket #19). Des zéros la première fois : app_state_start() crée alors les plages d'exemple.
 typedef struct {
     program_t program, accepted;
     plug_record_t record;

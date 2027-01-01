@@ -150,8 +150,7 @@ enregistrer, et mesure chacun :
 - **Aucun texte n'en touche un autre,** ni un trait, ni le bord de l'écran. Le test connaît la place de chaque texte au moment où il
   le dessine.
 - **Les blancs, les tailles de police et les zones à toucher** respectent les mesures de [screen_design.md](screen_design.md).
-- **Chaque texte tient dans sa place,** avec le nom de plage le plus long permis. Cette longueur
-  [reste à fixer](screen_design.md#à-régler).
+- **Chaque texte tient dans sa place,** avec le nom de plage [le plus long permis](screen_design.md#les-plages-autour-de-lanneau).
 - **L'anneau** respecte les points 2 à 4 d'`AFF-10` : surfaces, blanc entre deux plages, plage de midi en une seule pièce.
 
 **Essai :** avec 178 horaires et le dessin actuel, il reste toujours au moins 5 pixels autour des textes. Avec un nom trop

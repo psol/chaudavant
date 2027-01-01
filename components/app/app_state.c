@@ -58,7 +58,7 @@ app_state_t app_state_start(const app_saved_t *saved, instant_t now, bool clock_
                  .accepted = saved->accepted,
                  .wifi_until = saved->wifi_until},
         .battery = {.charge = charge, .low = battery_is_low(saved->battery_low, charge)},
-        .program = saved->program,
+        .program = saved->program.count ? saved->program : program_new(),
     };
     // Le contrôleur a redémarré pendant que le WiFi de la prise était actif : le mode reprend pour le temps qui
     // reste. S'il n'en reste pas, le premier échange coupe ce WiFi.

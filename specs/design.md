@@ -91,38 +91,15 @@ qu'elles s'échangent : tout se copie, avec les services de FreeRTOS. Aucune rè
 | Un événement à noter au journal | Une file FreeRTOS. La boucle l'écrit entre deux dessins, car le journal n'accepte qu'une tâche et la carte partage le bus de l'écran |
 
 **La boucle ne dépose rien dans la file.** Elle seule la vide : si la file était pleine, elle s'attendrait elle-même. Pour l'heure ou un
-enregistrement raté, elle appelle directement la fonction de transition, une fois la précédente finie. Dans cet exemple, les noms des
-fonctions de la boucle restent à fixer :
+enregistrement raté, elle appelle directement la fonction de transition, une fois la précédente finie. Voir `apply()` dans
+[loop.c](../components/main_loop/loop.c).
 
-```c
-// Traite une action jusqu'au bout, qu'elle vienne de la file ou de la boucle.
-static void apply(action_t action)
-{
-    bool save_failed;
-    do {
-        transition_input_t input = read_input(&action); // L'heure, et les copies des boîtes aux lettres.
-        effects_t effects;
-        transition(&state, &action, &input, &effects);
-        save_failed = effects.save && !save_to_flash(); // Avant les autres effets.
-        run_other_effects(&effects); // La veille est seulement notée : elle attend la fin du dessin.
-        // Une action de la boucle : pas de file, un simple appel. La transition ne redemande l'enregistrement qu'une fois.
-        action = (action_t){.type = ACTION_SAVE_FAILED};
-    } while (save_failed);
-}
+**Le même code dans tous les firmwares :** le composant `main_loop` ne connaît pas le matériel. Le firmware lui donne ses fonctions : montrer une
+page, parler à la prise, enregistrer, écrire au journal, dormir. Un firmware temporaire peut ainsi simuler la prise et l'horloge.
 
-static void handle_actions(void)
-{
-    // Actions des autres tâches : elles passent par la file.
-    size_t count = take_actions(actions, ACTION_QUEUE_SIZE); // action_queue_pop() sous le verrou.
-    for (size_t i = 0; i < count; i++) {
-        apply(actions[i]);
-    }
-    // Une échéance est arrivée : là non plus, pas de file.
-    if (now_ms() >= app_next_deadline(&state)) {
-        apply((action_t){.type = ACTION_TIME});
-    }
-}
-```
+**Du point touché à l'action :** le pilote du toucher ne donne que le point où le doigt se pose. Le dessin rend, avec l'image, la liste des zones
+à toucher. La boucle y cherche l'action, dans la liste de l'écran que l'utilisateur voit : celle de l'image suivante ne sert qu'une fois
+le dessin terminé.
 
 **Réveil de la boucle :** elle attend une notification, au plus jusqu'à la prochaine échéance. Aucun minuteur n'est à gérer.
 
@@ -496,12 +473,21 @@ La première connexion au réseau WiFi de la maison se règle au même endroit, 
 
 ### Rafraîchissement de l'écran
 
-**Solution à valider sur le M5Paper.**
+**Sur l'écran du jour, seules les zones changées se redessinent,** en GC16. Ce mode efface l'image précédente. Le composant `paper`
+compare la nouvelle page à celle que montre l'écran, par carreaux de 32 pixels. Les zones qui se touchent se réunissent, car deux dessins
+au même endroit abîment l'image. Après un démarrage ou une panne de l'écran, le contrôleur ne sait plus ce qu'il montre : tout se
+redessine.
 
-- **Partiel** pendant la navigation : rapide, sans clignotement.
-- **Complet** quand un choix est appliqué : plus lent, il clignote, mais efface les traces.
-- **Complet au moins une fois par 24 heures**, comme le conseille le fabricant pour la longévité
-  de l'écran.
+**Validé :** choisir des plages et des jours, et verrouiller l'écran, pendant un essai d'un quart d'heure
+([constat](hardware.md#suivi-du-doigt-et-traces)).
+
+**Pas encore validé :**
+
+- **Le cadran,** dans [#35](https://github.com/psol/chaudavant/issues/35). Le GC16 est sans doute trop lent pour suivre le doigt.
+- **Un dessin complet de temps en temps,** dans [#43](https://github.com/psol/chaudavant/issues/43). Il efface les traces qui s'accumulent.
+  La fiche technique de l'écran du CoreInk en demande un au moins toutes les 24 heures
+  ([notes de retimer](https://github.com/psol/retimer/blob/master/docs/coreink.md)). Le M5Paper a un autre écran, pour lequel M5Stack ne
+  donne aucune consigne.
 
 **Écarté :** ne redessiner que les zones changées, en mode rapide, puis les nettoyer une fois le doigt levé, comme le firmware
 d'essai `screen_layouts`. L'image précédente laisse beaucoup de traces.
@@ -535,7 +521,7 @@ Le contrôleur n'a pas de clavier. Tout ce qui demande de la saisie ou qui sert 
 | Relier le contrôleur au WiFi de la maison (`HOR-01`) | Nom du réseau, mot de passe | Connexion réussie ou non, heure lue. Le mot de passe n'est jamais réaffiché (`SEC-03`) | Oui | Oui |
 | Choisir le fuseau horaire (`HOR-03`) | Le fuseau | L'heure locale | Non : fixé dans le firmware | Oui |
 | Ajouter une plage (`PLG-06`) | Nom, début, fin | La liste des plages, ou la raison du refus | Oui | Oui |
-| Renommer ou retirer une plage (`PLG-06`) | La plage, son nouveau nom | La liste des plages | Oui | Oui |
+| Renommer ou retirer une plage (`PLG-06`, `PLG-07`) | La plage, son nouveau nom | La liste des plages, ou la raison du refus | Oui | Oui |
 | Mettre en service ou remplacer une prise (`SRV-01`, `SRV-02`, `SRV-04`) | Lancer, choisir la prise s'il y en a plusieurs à portée | L'étape en cours, puis réussite ou échec | Oui | Oui |
 | Activer ou couper le WiFi de la prise (`SRV-04`) | Activer, couper | Actif ou coupé | Oui | Oui |
 | Lire le journal gardé sans carte (`JRN-03`) | Tout, ou seulement les incidents | Les lignes gardées | Oui | Oui |

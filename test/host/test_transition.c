@@ -762,6 +762,9 @@ static void test_first_start_reads_only_the_server(void)
     scene_answer();
     ASSERT_PHASE(EXCHANGE_NONE);
     TEST_ASSERT_EQUAL_INT(BAND_NO_PLUG, scene_view().band);
+    // Les plages d'exemple (PLG-07), une fois l'heure connue.
+    TEST_ASSERT_EQUAL_INT(3, scene.state.program.count);
+    TEST_ASSERT_TRUE(slot_is_active(&scene.state.program, 0, 0));
     // Sans prise, et l'heure lue depuis peu, il n'y a rien à échanger.
     scene_wait(LOCK_DELAY_MS);
     TEST_ASSERT_TRUE(scene.effects.sleep);

@@ -1,12 +1,9 @@
 # Besoins vérifiés sur l'hôte qui n'ont pas encore de test, avec le ticket qui l'écrira.
 # On retire la ligne en même temps qu'on ajoute le test : check_identifiers.py échoue sinon.
 
-AFF-01 #34
-AFF-02 #34
 AFF-03 #18
 AFF-04 #38
 AFF-05 #39
-AFF-10 #34
 AFF-11 #39
 AFF-14 #38
 AFF-15 #37
@@ -21,11 +18,8 @@ HOR-03 #30
 NRJ-01 #20
 NRJ-02 #38
 PLG-05 #19
-SAI-01 #34
 SAI-04 #37
-SAI-05 #34
 SAI-06 #39
-SAI-09 #34
 SAI-10 #35
 SAI-11 #36
 SAI-12 #37

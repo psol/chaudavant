@@ -120,6 +120,41 @@ foreach(name test_transition test_transition_table test_app_random test_view)
             ${local_time}/include)
 endforeach()
 
+# Le dessin.
+set(paint ${root}/components/paint)
+set(paint_sources ${paint}/shapes.c ${paint}/text.c ${paint}/page_changes.c ${paint}/third_party/inter/font_inter.c
+    ${paint}/third_party/dm_sans/font_dm_sans.c)
+add_host_test(test_paint
+    SOURCES test_paint.c ${paint_sources}
+    INCLUDES ${paint}/include)
+
+set(screen ${root}/components/screen)
+set(screen_sources ${screen}/screen.c ${screen}/targets.c ${screen}/ring.c ${screen}/lanes.c ${screen}/slots_around.c
+    ${screen}/week.c ${screen}/center.c ${screen}/logo.c)
+set(screen_includes ${screen}/include ${paint}/include ${app}/include ${actions}/include ${clock}/include
+    ${slots}/include ${local_time}/include)
+add_host_test(test_screen
+    SOURCES test_screen.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
+    INCLUDES ${screen_includes})
+# Chaque dessin passe d'abord par le test, qui mesure la distance entre les textes et le reste.
+add_host_test(test_screen_legibility
+    SOURCES test_screen_legibility.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
+    INCLUDES ${screen_includes})
+foreach(function paint_clear paint_rect paint_rounded paint_box paint_sector paint_ring paint_image paint_text
+        paint_text_arc)
+    target_link_options(test_screen_legibility PRIVATE "-Wl,--wrap=${function}")
+endforeach()
+
+set(app_sources ${app}/app_state.c ${app}/deadline.c ${app}/derived.c ${app}/history.c ${app}/transition.c ${app}/view.c
+    ${clock}/clock_check.c ${slots}/slots.c ${slots}/program.c ${slots}/schedule.c ${slots}/plug_record.c
+    ${slots}/plug_check.c ${local_time}/local_time.c)
+set(main_loop ${root}/components/main_loop)
+set(day_screen ${root}/trials/day_screen/main)
+add_host_test(test_main_loop
+    SOURCES test_main_loop.c ${main_loop}/loop.c ${main_loop}/journal_note.c ${day_screen}/fake_plug.c ${actions}/action_queue.c ${screen_sources}
+        ${paint_sources} ${app_sources}
+    INCLUDES ${main_loop} ${main_loop}/include ${day_screen} ${journal}/include ${screen_includes})
+
 # Exemples et tests des outils --------------------------------------------------------------------
 
 add_host_test(test_tools SOURCES examples/test_tools.c)

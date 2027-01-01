@@ -4,7 +4,8 @@ Le langage visuel du contrôleur et le comportement exact de l'affichage. Ce fic
 l'écran remplit les besoins de [ux.md](ux.md). Les mesures sont en pixels, pour le M5Paper en portrait,
 540 × 960.
 
-Le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/) montre ce dessin. Chaque
+Le composant [`screen`](../components/screen/) le dessine, sauf les parties des tickets [#35](https://github.com/psol/chaudavant/issues/35) à
+[#38](https://github.com/psol/chaudavant/issues/38), que montre le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/). Chaque
 règle vient d'un essai ou d'une discussion : on peut la changer, avec une meilleure raison.
 
 ![L'écran verrouillé, puis réveillé, le réglage d'une heure et l'annonce d'un effet immédiat](images/screen.png)
@@ -16,7 +17,8 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 - **Un seul thème, le cercle.** Les noms des plages suivent l'anneau. L'anneau, les petits anneaux du semainier et
   le cadran de réglage suivent la même logique : le matin à l'intérieur, l'après-midi à l'extérieur. On ne
   l'apprend qu'une fois.
-- **L'anneau montre, les noms choisissent.** Toucher l'anneau n'a aucun effet.
+- **L'anneau montre, les noms choisissent.** Toucher l'anneau n'a aucun effet. Mais un nom réagit jusqu'au bord de l'anneau : on a
+  envie de toucher là où l'écran se noircit.
 - **La vue d'ensemble et le détail.** L'anneau montre le rapport entre les plages, le texte autour donne
   leur nom et leurs heures.
 - **Des signes légers.** Un trait a l'épaisseur de celui de l'anneau. Plus épais, il alourdit tout l'écran.
@@ -45,8 +47,8 @@ règle vient d'un essai ou d'une discussion : on peut la changer, avec une meill
 
 De haut en bas (`AFF-02`) :
 
-1. **Le jour affiché :** « Demain » ou « Jeudi », en grand, à gauche. « Aujourd'hui » s'écrit plus petit. Le jour
-   affiché au départ suit `AFF-11`. Une petite batterie, plus ou moins pleine, est à droite.
+1. **Le jour affiché :** « Aujourd'hui », « Demain » ou « Jeudi », en grand, à gauche, toujours à la même taille. Les images
+   de ce fichier montrent encore « Aujourd'hui » plus petit. Le jour affiché au départ suit `AFF-11`. Une petite batterie, plus ou moins pleine, est à droite.
 2. **Les premières plages,** au-dessus de l'anneau.
 3. **L'anneau,** avec l'heure ou le logo au centre.
 4. **Les plages suivantes,** au-dessous de l'anneau.
@@ -150,7 +152,12 @@ l'impression d'un bogue : cinq formes pour quatre plages.
 
 Le passage a 10 minutes de large, 5 de chaque côté de midi.
 
-À minuit, il n'y a rien à traverser : une plage tient dans une journée (`PLG-01`).
+À minuit, il n'y a rien à traverser : une plage tient dans une journée (`PLG-01`). Mais minuit et midi sont au même endroit, en haut du
+cercle. 0:00–1:00 et 11:00–12:00 s'y toucheraient et paraîtraient n'être qu'une plage, comme 23:00–24:00 et 12:00–13:00.
+
+- **S'il y a une plage de chaque côté,** celle de minuit laisse 10 minutes de blanc en haut du cercle. Le blanc est du côté de minuit, car
+  la plage de midi peut traverser le trait.
+- Une plage de minuit seule va jusqu'en haut.
 
 ## Le centre de l'anneau
 
@@ -273,6 +280,7 @@ les textes peuvent être proches de l'anneau sans paraître le toucher.
 
 - **L'ordre** est celui du temps (`AFF-09`), de gauche à droite, au-dessus puis au-dessous. Les égalités sont celles de
   l'anneau : la plus courte d'abord, puis la plus ancienne. Avec un nombre impair, la rangée du haut en a une de plus.
+- **Chaque rangée est centrée.** Deux plages sont donc l'une au-dessus de l'anneau, l'autre au-dessous, au milieu.
 - **La place d'un nom ne dit rien de son heure.** Elle ne dépend que de l'ordre. Seules les formes pleines de
   l'anneau montrent les heures.
 - **Une plage non choisie** ne montre que son nom. Un jour vide reste ainsi très léger.
@@ -286,7 +294,7 @@ les textes peuvent être proches de l'anneau sans paraître le toucher.
 
 Les rayons partent du centre de l'anneau et visent le milieu du texte :
 
-| Mesure | 3 ou 4 plages | 5 plages |
+| Mesure | 2 à 4 plages | 5 plages |
 |---|---|---|
 | Trait, 5 d'épaisseur | 266 | 280 |
 | Longueur du trait | 112 | 94 |
@@ -297,6 +305,9 @@ Les rayons partent du centre de l'anneau et visent le milieu du texte :
 
 - À cinq plages, des rayons plus grands donnent plus de largeur à chaque nom.
 - Au-dessus, les heures sont plus loin du nom : leur souligné de points se trouve entre les deux.
+- **Un nom fait au plus 145 pixels de large,** en gras, à la taille de cinq plages : « Après-midi » passe, « Bibliothèque » non. Un nom
+  plus long est refusé à la saisie, comme un caractère que la police n'a pas. La limite ne dépend pas du nombre de plages : en
+  ajouter une ne rend jamais un nom trop long. **Écarté :** écrire les noms longs plus petit. Ils se liraient moins bien de loin.
 
 ## Le semainier
 
@@ -469,7 +480,7 @@ Son comportement :
 
 | Zone | Taille |
 |---|---|
-| Nom d'une plage | Un secteur de toute la largeur de la place, blanc et trait compris : environ 190 × 50, ou 155 × 50 à cinq plages |
+| Nom d'une plage | Un secteur de toute la largeur de la place, du bord de l'anneau à mi-chemin des heures : environ 190 × 78, ou 155 × 92 à cinq plages |
 | Heure de début, heure de fin | La moitié de cette largeur chacune, 48 de haut |
 | Jour de la semaine | 72 de large, de y = 834 au bas de l'écran |
 | Bouton du bandeau | Toute la hauteur du bandeau, du bord droit de l'écran à 8 à gauche du cadre |
@@ -600,10 +611,5 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 - **Aucune prise mise en service.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie à la console.
 - **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
   bouton n'a rien fait.
-- **Une plage qui touche minuit et une autre qui passe midi :** le passage de midi recouvre les 5 premières
-  minutes de la journée et les 5 dernières.
-- **Un nom long :** au-delà d'environ 190 pixels, ou 155 à cinq plages, il touche le nom voisin.
 - **La place des noms :** vérifier avec d'autres personnes que personne n'y cherche une heure, puisque les noms
   entourent une horloge.
-- **« Aujourd'hui » en petit :** il devait éviter le 12 de l'anneau, qui n'est plus écrit. Il pourrait donc avoir la
-  taille des autres jours.

@@ -13,6 +13,19 @@ static bool name_is_valid(const char *name)
     return name[0] != '\0' && strlen(name) < SLOT_NAME_SIZE;
 }
 
+program_t program_new(void)
+{
+    // Elles ne se chevauchent pas et ne passent pas midi : un écran simple, avec le matin et l'après-midi.
+    program_t program = {0};
+    slot_add(&program, "Félix", (span_t){7 * 60, 8 * 60});
+    slot_add(&program, "Caramel", (span_t){10 * 60 + 30, 11 * 60 + 30});
+    slot_add(&program, "Moustache", (span_t){14 * 60, 18 * 60});
+    for (int day = 0; day < DAY_COUNT; day++) {
+        slot_set_active(&program, 0, day, true);
+    }
+    return program;
+}
+
 slot_result_t slot_add(program_t *program, const char *name, span_t span)
 {
     if (program->count >= SLOT_MAX) {
@@ -62,6 +75,9 @@ slot_result_t slot_remove(program_t *program, int slot)
 {
     if (!exists(program, slot)) {
         return SLOT_REFUSED_UNKNOWN;
+    }
+    if (program->count <= SLOT_COUNT_MIN) {
+        return SLOT_REFUSED_FEW;
     }
     program->count--;
     memmove(&program->slots[slot], &program->slots[slot + 1],
@@ -132,8 +148,9 @@ void program_set_today(program_t *program, int32_t today)
     if (passed == 0 || passed == -1) {
         return;
     }
+    bool was_unknown = !program->today;
     program->today = today;
-    if (passed < 0) {
+    if (passed < 0 || was_unknown) {
         return;
     }
     for (int day = 0; day < DAY_COUNT; day++) {

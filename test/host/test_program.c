@@ -285,6 +285,34 @@ static void test_equal_programs(void)
     TEST_ASSERT_FALSE(program_equal(&program, &other));
 }
 
+static void test_PLG_07_1_a_new_controller_has_three_slots(void)
+{
+    program_t new = program_new();
+    TEST_ASSERT_EQUAL_INT(3, new.count);
+    program_set_today(&new, 20831); // L'heure est lue plus tard : la plage active le reste.
+    for (int day = 0; day < DAY_COUNT; day++) {
+        TEST_ASSERT_EQUAL_INT(1, day_union(&new, day).count);
+        TEST_ASSERT_TRUE(slot_is_active(&new, 0, day));
+    }
+    program_set_today(&new, 20832); // Ensuite, les jours passent normalement.
+    TEST_ASSERT_TRUE(slot_is_active(&new, 0, DAY_COUNT - 2));
+    TEST_ASSERT_FALSE(slot_is_active(&new, 0, DAY_COUNT - 1));
+}
+
+static void test_PLG_07_2_two_slots_always_remain(void)
+{
+    program_t program = {0};
+    span_t span = {480, 540};
+    slot_add(&program, "Tigre", span);
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_FEW, slot_remove(&program, 0));
+    slot_add(&program, "Glacier", span);
+    slot_add(&program, "Long", span);
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_remove(&program, 0));
+    program_t before = program;
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_FEW, slot_remove(&program, 1));
+    TEST_ASSERT_TRUE(program_equal(&before, &program));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -303,5 +331,7 @@ int main(void)
     RUN_TEST(test_days_follow_the_date);
     RUN_TEST(test_days_survive_a_clock_set_back);
     RUN_TEST(test_equal_programs);
+    RUN_TEST(test_PLG_07_1_a_new_controller_has_three_slots);
+    RUN_TEST(test_PLG_07_2_two_slots_always_remain);
     return UNITY_END();
 }

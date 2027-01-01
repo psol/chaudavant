@@ -263,6 +263,8 @@ void scene_wake(action_type_t cause)
     scene.state = app_state_start(&scene.flash, scene.now, !scene.clock_lost, 80);
     // Recalculée à chaque démarrage, l'alerte de batterie s'enregistre avec le premier échange.
     scene.flash.battery_low = scene.state.battery.low;
+    // Les plages d'exemple aussi : d'ici là, chaque démarrage recrée les mêmes.
+    scene.flash.program = scene.state.program;
     scene_do_type(cause);
 }
 

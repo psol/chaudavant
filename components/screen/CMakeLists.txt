@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
+idf_component_register(SRCS "screen.c" "targets.c" "ring.c" "lanes.c" "slots_around.c" "week.c" "center.c" "logo.c"
+                       INCLUDE_DIRS "include"
+                       REQUIRES actions app paint)

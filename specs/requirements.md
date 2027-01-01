@@ -157,6 +157,24 @@ L'utilisateur peut ajouter une plage, la renommer ou la retirer.
 **Note :** c'est une opération rare. Elle ne se fait pas à l'écran, voir
 [design.md](design.md#saisie-des-textes-et-mise-en-service).
 
+### PLG-07 Au moins deux plages
+
+Le contrôleur, même neuf, a toujours au moins deux plages.
+
+**Justification :** avec une seule plage, il n'y a rien à choisir, et l'application n'a pas de sens.
+
+**Critère de satisfaction :**
+
+1. Un contrôleur neuf a trois plages d'exemple. L'une est active chaque jour, les deux autres non. Elles se règlent, se renomment et se
+   retirent comme les autres.
+2. S'il ne reste que deux plages, en retirer une est refusé, et rien ne change.
+
+**Vérification :** hôte.
+
+**Note :** les plages d'exemple portent des noms de chat, comme le logo : Félix, de 7:00 à 8:00, active, Caramel, de 10:30 à 11:30, et
+Moustache, de 14:00 à 18:00. Elles ne se chevauchent pas et ne passent pas midi : l'écran reste simple, et montre déjà le matin et
+l'après-midi.
+
 ### EXE-01 Exécution sans le contrôleur
 
 Une fois programmée, la prise s'allume et s'éteint seule, sans intervention du contrôleur.

@@ -159,3 +159,32 @@ view_t app_view(const app_state_t *state)
     }
     return view;
 }
+
+static bool change_equal(const change_t *a, const change_t *b)
+{
+    return a->kind == b->kind && a->slot == b->slot && a->day == b->day && a->active == b->active &&
+           a->before.start == b->before.start && a->before.end == b->before.end && a->after.start == b->after.start &&
+           a->after.end == b->after.end;
+}
+
+bool view_equal_except_minute(const view_t *a, const view_t *b)
+{
+    for (int i = 0; i < a->program.count; i++) {
+        if (a->order[i] != b->order[i]) {
+            return false;
+        }
+    }
+    return a->unlocked == b->unlocked && a->center == b->center && a->center_text == b->center_text &&
+           a->band == b->band && a->band_button == b->band_button && a->since == b->since &&
+           a->slots_react == b->slots_react && a->shown_day == b->shown_day && a->program.today == b->program.today &&
+           program_equal(&a->program, &b->program) && a->control == b->control && a->dial_slot == b->dial_slot &&
+           a->dial_end == b->dial_end && change_equal(&a->undo, &b->undo) && change_equal(&a->redo, &b->redo) &&
+           a->can_undo == b->can_undo && a->can_redo == b->can_redo && a->plug_line == b->plug_line &&
+           a->plug_button == b->plug_button && a->charge == b->charge && a->battery_low == b->battery_low;
+}
+
+bool view_equal(const view_t *a, const view_t *b)
+{
+    bool shows_hour = a->center == CENTER_HOUR || a->center == CENTER_HOUR_UNVERIFIED;
+    return view_equal_except_minute(a, b) && (!shows_hour || a->minute == b->minute);
+}

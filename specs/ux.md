@@ -646,7 +646,7 @@ Viser quatre plages visibles en même temps.
 lisibilité.
 
 **Critère de satisfaction :** trois plages restent acceptables si la présentation est très
-bonne. Deux, c'est trop peu. Cinq, c'est le maximum : au-delà, l'écran est trop chargé.
+bonne. Deux, c'est le minimum (`PLG-07`). Cinq, c'est le maximum : au-delà, l'écran est trop chargé.
 
 **Vérification :** aucune, c'est une indication pour concevoir. L'essai de 3 à 6 plages sur le M5Paper donne le
 maximum.

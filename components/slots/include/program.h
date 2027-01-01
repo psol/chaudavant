@@ -10,7 +10,8 @@
 #include "slots.h"
 
 #define DAY_COUNT 7 // Nombre de jours du programme, aujourd'hui compris.
-#define SLOT_MAX 5  // Nombre de plages au plus (PLG-06).
+#define SLOT_MAX 5  // Nombre de plages au plus (PLG-06),
+#define SLOT_COUNT_MIN 2 // et au moins (PLG-07).
 
 // Les plages actives d'un jour : le bit 0 pour la plage slots[0], le bit 1 pour slots[1], etc.
 typedef uint8_t slot_set_t;
@@ -29,13 +30,17 @@ typedef struct {
 typedef enum {
     SLOT_OK,
     SLOT_REFUSED_FULL,    // Il y a déjà SLOT_MAX plages.
+    SLOT_REFUSED_FEW,     // Il ne reste que SLOT_COUNT_MIN plages : on ne peut pas en retirer.
     SLOT_REFUSED_NAME,    // Nom vide ou trop long.
     SLOT_REFUSED_SPAN,    // Heures contraires à PLG-01 ou à SAI-08.
     SLOT_REFUSED_UNKNOWN, // Cette plage ou ce jour n'existe pas.
     SLOT_REFUSED_BUSY,    // Pas de mode technique, ou un échange en cours. Rendu par la fonction de transition.
 } slot_result_t;
 
-// Changements (PLG-04, PLG-06). En cas de refus, rien ne change.
+// Le programme d'un contrôleur neuf : trois plages d'exemple, dont une active chaque jour (PLG-07). Sa date est inconnue.
+program_t program_new(void);
+
+// Changements (PLG-04, PLG-06, PLG-07). En cas de refus, rien ne change.
 slot_result_t slot_add(program_t *program, const char *name, span_t span);
 slot_result_t slot_rename(program_t *program, int slot, const char *name);
 slot_result_t slot_set_span(program_t *program, int slot, span_t span);
@@ -56,7 +61,7 @@ void slot_order(const program_t *program, int order[SLOT_MAX]);
 // définies, mais aucune n'est activée pour les jours ajoutés à la fin.
 // Si l'horloge est corrigée en arrière autour de minuit, rien ne change : on attend qu'elle rattrape
 // la date. Si elle recule de plus d'un jour, la date était fausse : les choix restent, à partir du
-// nouvel aujourd'hui.
+// nouvel aujourd'hui. Ils restent aussi si la date était encore inconnue, c'est-à-dire 0.
 void program_set_today(program_t *program, int32_t today);
 
 // L'union des plages actives d'un jour (PLG-02) : quand la prise doit être allumée. Elle est calculée à la

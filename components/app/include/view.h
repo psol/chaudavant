@@ -86,3 +86,9 @@ typedef struct {
 } view_t;
 
 view_t app_view(const app_state_t *state);
+
+// Vrai si les deux vues donnent la même image, sauf peut-être l'heure. Champ par champ : comparer la mémoire brute lirait
+// aussi les octets de remplissage.
+bool view_equal_except_minute(const view_t *a, const view_t *b);
+// Vrai si les deux vues donnent la même image. L'heure ne compte que si elle s'affiche.
+bool view_equal(const view_t *a, const view_t *b);

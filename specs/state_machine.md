@@ -124,7 +124,8 @@ des extraits de recherche.
 Contrôleur éteint, la mémoire est perdue. L'état se reconstruit donc à chaque réveil :
 
 - **Relus en flash :**
-  - le programme, et celui que le dernier échange a pris en compte ;
+  - le programme, et celui que le dernier échange a pris en compte. Si rien n'est encore enregistré, le contrôleur crée les plages
+    d'exemple de `PLG-07`. Elles restent actives quand il apprend la date ;
   - la prise : mise en service ou non, dernier contact, résultat du dernier essai, causes trouvées, dernier envoi, envoi commencé,
     extinction à la main ;
   - la batterie : faible ou non, sinon l'alerte clignoterait entre les deux seuils (`NRJ-02`) ;

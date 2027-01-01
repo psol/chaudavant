@@ -50,7 +50,10 @@ typedef enum {
     ACTION_MODE_STARTED, // `mode`. Répétée dans le même mode, elle dit que la console sert encore.
     ACTION_MODE_ENDED,
     ACTION_PLUG_PROVISIONED,
-    ACTION_TYPE_COUNT,
+    ACTION_TYPE_COUNT, // Nombre de types que reçoit la fonction de transition.
+    // Un point touché, tel que le donne le pilote : `x`, `y`. La boucle principale le remplace par l'une des actions du
+    // toucher, d'après l'écran que l'utilisateur voyait.
+    ACTION_TOUCH,
 } action_type_t;
 
 typedef enum {
@@ -79,6 +82,9 @@ typedef struct {
     // Les données de l'action, selon son type. La file ne les lit pas.
     union {
         int32_t value; // Pour un essai de la file seule.
+        struct {
+            int16_t x, y; // En pixels, dans le sens de l'écran.
+        };
         struct {
             int8_t slot;
             bool end; // L'heure de fin, sinon celle de début.

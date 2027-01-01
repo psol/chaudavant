@@ -96,13 +96,15 @@ gris. Le mode 6 est aussi le plus rapide. C'est ce qu'on attend de A2 et de DU4,
   acceptable un glissé sur la largeur de l'écran. Il décroche dans les gestes amples et rapides.
 - **Traces :** le glissé laisse des traces. Redessiner en GC16 la seule zone parcourue, 300 ms
   après le lâcher, les efface sans faire clignoter le reste. En GL16, il en reste.
+- **Un appui à la fois :** ne redessiner en GC16 que les zones changées ne laisse pas de trace visible, même après une dizaine
+  d'appuis ou le passage de l'heure au logo. De l'appel au dernier pixel, il faut 530 à 710 ms, dont 80 à 260 de transfert.
 - **Toucher :** le contrôleur tactile GT911 donne une position toutes les 21 ms environ pendant un
   glissé, bien plus vite que l'écran.
 - **Calibration :** sans elle, le toucher s'écarte de quelques pixels de la croix visée, et jusqu'à
   17 pixels, soit environ 2 mm. Cet écart comprend l'imprécision du doigt.
 
 **Essai :** 2026-12-29, même firmware, au doigt, écran en paysage, après une calibration du
-toucher.
+toucher. Pour « un appui à la fois » : 2027-01-01, firmware `trials/day_screen`, en portrait.
 
 **Certitude :** observé une fois pour le suivi, les traces et la calibration, mesuré pour la cadence
 du toucher.
