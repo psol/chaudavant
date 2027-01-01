@@ -1,0 +1,22 @@
+# Metro ESP32-S3 et M5Paper v1.1.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+
+# Le M5Paper s'arrête au BLE 4.2 : le Metro ne doit rien utiliser de plus.
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
+
+# Le contrôleur n'est que client, mais la prise lui envoie une demande de MTU dès la connexion. Sans serveur GATT, NimBLE
+# l'ignore au lieu de répondre. Ce serveur dépend du rôle de périphérique.
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+
+# Sans cela, la première demande au serveur de temps attend jusqu'à 5 secondes, WiFi allumé.
+CONFIG_LWIP_SNTP_STARTUP_DELAY=n
+
+# Les messages de plug_link, à activer avec la commande « trace ».
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

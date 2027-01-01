@@ -39,7 +39,8 @@ exchange_report_t fake_plug_answer(fake_plug_t *plug, const exchange_request_t *
     }
     wanted_t wanted = find_wanted(request, utc);
     report.sent = !schedule_equal(&wanted.schedule, &plug->schedule);
-    report.sent_day = wanted.day + wanted.program.today - request->program.today;
+    report.sent_day = wanted.day;
+    report.sent_today = wanted.program.today;
     report.switched = wanted.on != plug->on;
     report.output = request->order ? OUTPUT_MANUAL : report.switched ? OUTPUT_PLANNED : OUTPUT_UNTOUCHED;
     plug->schedule = wanted.schedule;

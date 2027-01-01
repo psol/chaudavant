@@ -66,11 +66,10 @@ unsigned plug_check(const program_t *program, const plug_record_t *record, int64
         return causes;
     }
     // La sortie contredit le programme.
-    bool restarted = report->source == PLUG_SOURCE_INIT;
-    if (plug_is_by_hand(record, report->source) || (restarted && !report->on && utc < record->off_until)) {
+    if (plug_is_explained_by_hand(record, utc, report)) {
         return causes | PLUG_GESTURE;
     }
-    if (restarted) {
+    if (report->source == PLUG_SOURCE_INIT) {
         // L'heure a pu être remise avant que la liaison coupe.
         return causes | PLUG_POWER_CUT;
     }

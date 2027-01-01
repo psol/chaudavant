@@ -17,6 +17,7 @@ typedef enum {
     PLUG_SOURCE_TASK,
     PLUG_SOURCE_BUTTON,
     PLUG_SOURCE_TIMER,     // La fin d'une durée.
+    PLUG_SOURCE_OTHER,     // Ni l'un ni l'autre : par exemple un ordre reçu par le WiFi.
 } plug_source_t;
 
 // Ce que la prise annonce. Une tâche que le contrôleur n'a pas pu écrire, par exemple désactivée ou
@@ -44,10 +45,15 @@ typedef struct {
     // Les gestes de l'utilisateur (AFF-15).
     bool manual_order;    // Le dernier ordre du contrôleur à la sortie était une commande manuelle.
     int64_t off_until;    // Éteinte à la main : fin de l'allumage prévu à ce moment-là, sinon 0.
+    int64_t time_set_at;  // Dernier réglage de l'heure de la prise, 0 si jamais (HOR-02).
 } plug_record_t;
 
 // Vrai si la sortie est dans cet état à cause d'un geste, au bouton ou sur le contrôleur.
 bool plug_is_by_hand(const plug_record_t *record, plug_source_t source);
+
+// La même chose, même si une coupure de courant a effacé dans la prise la trace d'une extinction à la main. À ne demander
+// que si la sortie contredit le programme.
+bool plug_is_explained_by_hand(const plug_record_t *record, int64_t utc, const plug_report_t *report);
 
 // À appeler quand la relecture confirme l'envoi de la journée `day` du programme.
 void plug_record_sent(plug_record_t *record, const program_t *program, int day, int32_t revision);

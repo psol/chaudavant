@@ -126,6 +126,74 @@ lampe, signal reçu à -63 dBm. La lampe est vue allumée une fois, puis l'essai
 
 **Certitude :** mesuré. La portée, le fonctionnement sur batterie et la consommation ne sont pas essayés.
 
+### Bluetooth, WiFi et écran ensemble : juste assez de mémoire interne
+
+L'ESP32 a une mémoire interne rapide, mais petite. Le M5Paper y ajoute une mémoire externe de 8 Mo, plus lente. Le Bluetooth, le WiFi et l'écran
+marchent ensemble si l'on choisit ce qui va dans chacune.
+
+**Les données fixes n'ont droit qu'à une partie de la mémoire interne.** Le reste ne se réserve qu'une fois le firmware démarré. Une image de
+l'écran (63 Ko) ne tient plus dans les données fixes, à côté du Bluetooth et du WiFi : l'édition de liens échoue.
+
+**Il n'y a la place que pour une image en mémoire interne.** Une fois la première réservée, le plus grand bloc libre fait 47 Ko, avant même de
+démarrer le Bluetooth.
+
+**La mémoire externe est lente quand on lit une image en colonnes.** L'écran est monté en paysage : pour lui envoyer une page en portrait, le
+firmware la lit ainsi, point par point.
+
+| Sur une image entière | En mémoire interne | En mémoire externe |
+|---|---|---|
+| La lire en colonnes | 121 ms | 985 ms |
+| La dessiner | 64 ms | 80 ms |
+| La comparer, ligne par ligne, à une copie en mémoire externe | 11 ms | 16 ms |
+
+**Le WiFi ne démarre pas avec ses réglages d'origine.** Ils réservent de quoi recevoir un gros débit, alors qu'il ne sert qu'à lire l'heure. Les
+réglages qui marchent sont dans `trials/plug_exchange/sdkconfig.defaults.esp32`. Ils réduisent ces réserves, et placent d'abord en mémoire externe
+celles du WiFi et une partie de celles du Bluetooth.
+
+| Moment | Mémoire interne libre |
+|---|---|
+| Écran en marche | 98 Ko |
+| Puis le Bluetooth | 79 Ko |
+| Au pire, pendant un échange avec le WiFi | 34 Ko |
+| Au pire, si les réserves réduites du WiFi et du Bluetooth restent en mémoire interne | 2 Ko |
+
+Le choix qui en découle est dans [la conception](design.md#les-deux-images-de-lécran).
+
+**Essai :** 2027-01-01, `trials/plug_exchange` sur le M5Paper avec la vraie prise. 10 redémarrages sur 10 sont suivis d'une synchronisation,
+en 3,3 à 3,7 secondes, et 5 lectures de l'heure sur 5 réussissent, avec un signal WiFi faible (-87 dBm).
+
+**Certitude :** mesuré en 9 minutes. Une cinquantaine d'octets semblent perdus à chaque lecture de l'heure, ce qui reste à vérifier.
+
+### Serveur web dans le M5Paper
+
+Le contrôleur peut ouvrir son propre réseau WiFi et servir des pages à un téléphone pendant qu'il parle à la prise en Bluetooth, sans arrêter le
+programme normal. La marge de mémoire est étroite. Un mode à part, où il redémarre sans l'écran ni la boucle principale, en libère beaucoup, mais ne
+rend pas les pages plus rapides.
+
+| | À côté du programme normal | Mode à part |
+|---|---|---|
+| Mémoire interne libre, au pire | 18 Ko | 113 Ko |
+| Pages servies | 100 sur 100 | 98 sur 100 |
+| Lire 12 Ko, puis en enregistrer 1 | 0,3 s | 0,3 s |
+| Le plus long | 11 s | 11 s |
+| Connexions à la prise pendant ce temps | 41 sur 41 | 18 sur 18 |
+
+- **Une page attend parfois jusqu'à 11 secondes.** Le manque de mémoire n'est pas en cause, puisque les deux modes font de même. C'est sans doute le
+  partage de l'antenne avec le Bluetooth : l'essai cherchait la prise presque sans arrêt.
+- **Un téléphone quitte ce réseau de lui-même,** pour revenir à celui de la maison, car il n'y trouve pas internet.
+
+**Essai :** 2027-01-01, `trials/plug_exchange`, commandes `web` et `web alone`, avec un téléphone et la vraie prise. HTTP sans chiffrement, 4
+connexions au plus.
+
+**Certitude :** mesuré une fois dans chaque mode. Une prise en 2.x, qui rejoindrait aussi ce réseau, n'est pas essayée.
+
+### Application de 1,5 Mo sur le M5Paper
+
+Avec l'écran, le cadran, le Bluetooth et le WiFi, l'application fait 1,4 Mo. Avec un petit serveur web, elle dépasse la partition de 1500 Ko des
+autres firmwares d'essai. Le firmware principal demande donc une partition plus grande : la flash du M5Paper fait 16 Mo.
+
+**Certitude :** mesuré à la compilation, avec ESP-IDF 6.1.1.
+
 ### Dérive de l'horloge pendant la veille profonde
 
 L'horloge interne de l'ESP32 n'est pas assez juste pour tenir l'heure pendant la veille. Après 30 minutes, elle
@@ -326,7 +394,8 @@ durée,** quelle que soit son origine :
 | Extinction par le Bluetooth ou au bouton | La prise reste éteinte à la fin de la durée |
 | Allumage sans durée par le Bluetooth | La prise reste allumée sans limite |
 
-`Switch.GetStatus` donne la durée en cours (`timer_duration`), et ne la donne plus une fois qu'elle est annulée.
+`Switch.GetStatus` donne la durée en cours (`timer_duration`), et ne la donne plus une fois qu'elle est annulée. Il la donne aussi quand
+c'est une tâche qui a allumé la prise.
 
 **Essai :** 2026-12-31, durées de 60 à 180 secondes, firmware `trials/plug_schedule`. Une durée d'une heure n'est pas essayée.
 
@@ -563,6 +632,20 @@ Un essai long doit donc garder ses relevés en flash et reprendre seul.
 **Essai :** 2026-12-29, script pyserial, port refermé puis rouvert.
 
 **Certitude :** observé deux fois.
+
+### La liaison USB du Metro peut se bloquer
+
+Après un redémarrage demandé au firmware, il arrive que le Metro n'envoie plus rien au Mac. La console, `esptool` et OpenOCD ne peuvent plus
+le joindre, alors que le port reste visible. Le firmware, lui, tourne : la première fois, il a continué à synchroniser la prise pendant une
+heure. Un silence ne prouve donc pas un plantage.
+
+**Remède :** appuyer sur RESET. Pour flasher sans relancer l'ancien firmware, maintenir BOOT pendant cet appui, puis ajouter
+`--after watchdog_reset` à la commande d'`esptool`.
+
+**Essai :** 2027-01-01, `trials/plug_exchange`, 2 blocages sur 47 redémarrages. La date du dernier contact avec la prise, gardée en flash,
+montre que le firmware tournait. Le second a eu lieu alors que le Mac ne pouvait pas se mettre en veille.
+
+**Certitude :** observé deux fois. La cause n'est pas connue.
 
 ### Journal sur la carte microSD et en flash
 

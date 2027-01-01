@@ -35,6 +35,7 @@ static void run_effects(loop_t *loop, const effects_t *effects)
         exchange_request_t request = app_exchange_request(&loop->state);
         functions->start_exchange(&request);
     }
+    inbox_set_console_ready(effects->console_ready);
     // Il attend la fin du dessin.
     loop->sleep = effects->sleep;
     loop->sleep_seconds = effects->sleep_seconds;

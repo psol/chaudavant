@@ -52,6 +52,7 @@ static const char *const SOURCES[] = {
     [PLUG_SOURCE_TASK] = "tâche",
     [PLUG_SOURCE_BUTTON] = "bouton",
     [PLUG_SOURCE_TIMER] = "fin d'une durée",
+    [PLUG_SOURCE_OTHER] = "autre",
 };
 
 static const struct {

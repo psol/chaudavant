@@ -159,6 +159,18 @@ add_host_test(test_main_loop
         ${paint_sources} ${app_sources}
     INCLUDES ${main_loop} ${main_loop}/include ${day_screen} ${journal}/include ${screen_includes})
 
+# Les échanges avec la prise simulée, avec la vraie logique du contrôleur.
+set(plug ${root}/components/plug)
+set(plug_entry ${root}/components/plug_entry)
+foreach(name test_plug_exchange test_provisioning)
+    add_host_test(${name}
+        SOURCES ${name}.c plug_scene.c ${plug}/plug_commands.c ${plug}/plug_exchange.c ${plug}/provisioning.c
+            ${plug_entry}/plug_dialog.c ${network_entry}/line_input.c ${journal}/journal_event.c ${app_sources}
+        INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${plug}/include ${plug_entry}/include ${network_entry}/include
+            ${root}/components/network/include ${journal}/include ${app}/include ${actions}/include ${clock}/include
+            ${slots}/include ${local_time}/include)
+endforeach()
+
 # Exemples et tests des outils --------------------------------------------------------------------
 
 add_host_test(test_tools SOURCES examples/test_tools.c)

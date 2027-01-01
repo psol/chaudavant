@@ -36,5 +36,7 @@ schedule_t schedule_for_day(const program_t *program, int day);
 // prise doit être éteinte.
 int minutes_left_on(const program_t *program, int minute);
 
+bool schedule_task_equal(schedule_task_t a, schedule_task_t b);
+
 // Vrai pour les mêmes tâches, dans n'importe quel ordre : la prise ne promet pas celui de l'envoi.
 bool schedule_equal(const schedule_t *a, const schedule_t *b);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #include <string.h>
 
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -19,11 +20,10 @@ static const paper_events_t *events;
 static TaskHandle_t watcher;
 // Protège l'écran et ce qui suit : deux tâches s'en servent.
 static SemaphoreHandle_t lock;
-static uint8_t shown_bits[PAGE_BYTES(PAPER_WIDTH, PAPER_HEIGHT)];
-static page_t shown = {PAPER_WIDTH, PAPER_HEIGHT, shown_bits}; // Ce que montre l'écran.
-static bool is_ready;                                          // Faux après une panne : il faut le rallumer.
-static bool is_shown;                                          // Faux au départ et après une panne.
-static rect_t stained;                                         // Ce que les modes rapides ont sali. Vide si w est nul.
+static page_t shown = {.width = PAPER_WIDTH, .height = PAPER_HEIGHT}; // Ce que montre l'écran.
+static bool is_ready; // Faux après une panne : il faut le rallumer.
+static bool is_shown; // Faux au départ et après une panne.
+static rect_t stained; // Ce que les modes rapides ont sali. Vide si w est nul.
 
 // Le panneau est en paysage : la page y est tournée d'un quart de tour.
 static bool panel_is_black(int x, int y, const void *context)
@@ -66,7 +66,7 @@ void paper_show(const page_t *page, paper_mode_t mode)
         stained = (rect_t){0};
     }
     is_ready = is_shown = is_ready && draw(page, zones, count, fast ? PANEL_A2 : PANEL_GC16);
-    memcpy(shown_bits, page->bits, sizeof(shown_bits));
+    memcpy(shown.bits, page->bits, PAGE_BYTES(PAPER_WIDTH, PAPER_HEIGHT));
     if (!is_shown) {
         ESP_LOGE(TAG, "No answer from the screen");
     }
@@ -104,6 +104,10 @@ bool paper_screen_start(const paper_events_t *paper_events)
 {
     events = paper_events;
     lock = xSemaphoreCreateMutex();
-    is_ready = lock && it8951_init();
+    // En mémoire externe s'il y en a une : la mémoire interne n'a la place que pour la page qu'on dessine. Cette copie ne sert qu'à
+    // trouver ce qui a changé, elle n'est jamais envoyée à l'écran. Voir specs/design.md, « Les deux images de l'écran ».
+    shown.bits = heap_caps_malloc_prefer(PAGE_BYTES(PAPER_WIDTH, PAPER_HEIGHT), 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,
+                                         MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    is_ready = lock && shown.bits && it8951_init();
     return is_ready && xTaskCreate(watch, "screen", 4096, NULL, 6, &watcher) == pdPASS;
 }

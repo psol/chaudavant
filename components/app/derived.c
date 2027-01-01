@@ -120,8 +120,7 @@ bool app_plug_is_by_hand(const app_state_t *state)
         return false;
     }
     // Une coupure de courant efface la trace d'une extinction à la main dans la prise, pas dans le contrôleur.
-    return plug_is_by_hand(&plug->record, plug->report.source) ||
-           (plug->report.source == PLUG_SOURCE_INIT && !on && state->now.utc < plug->record.off_until);
+    return plug_is_explained_by_hand(&plug->record, state->now.utc, &plug->report);
 }
 
 plug_effect_t app_immediate_effect(const app_state_t *state)

@@ -3,7 +3,10 @@
 #include "main_loop.h"
 
 #include "action_queue.h"
+#include "durations.h"
+#include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -12,6 +15,12 @@
 
 #define NOTE_COUNT 6 // Un échange note moins d'événements.
 #define RETRY_MS 10 // Entre deux essais, si la file d'actions est pleine.
+// Le plus long échange, puis le temps que la boucle le voie.
+#define CONSOLE_WAIT_MS (EXCHANGE_MAX_MS + 10 * SECOND_MS)
+
+// On ne sait attendre qu'un bit levé : il en faut un pour chaque réponse.
+#define CONSOLE_READY (1 << 0)
+#define CONSOLE_NOT_READY (1 << 1)
 
 static struct {
     SemaphoreHandle_t lock;
@@ -23,11 +32,12 @@ static struct {
     QueueHandle_t notes;  // Les événements à noter au journal.
     StaticQueue_t notes_memory;
     uint8_t notes_storage[NOTE_COUNT * sizeof(journal_note_t)];
+    EventGroupHandle_t console;
+    StaticEventGroup_t console_memory;
     TaskHandle_t volatile task;
 } inbox;
 
 static loop_t loop; // Trop grande pour la pile.
-static uint8_t page_bits[PAGE_BYTES(SCREEN_WIDTH, SCREEN_HEIGHT)];
 
 static void lock(void)
 {
@@ -84,6 +94,27 @@ void post_journal_event(const journal_event_t *event)
     wake_loop();
 }
 
+bool start_technical_mode(technical_mode_t mode)
+{
+    post_action((action_t){.type = ACTION_MODE_STARTED, .mode = mode});
+    EventBits_t bits =
+        xEventGroupWaitBits(inbox.console, CONSOLE_READY, pdFALSE, pdFALSE, pdMS_TO_TICKS(CONSOLE_WAIT_MS));
+    return bits & CONSOLE_READY;
+}
+
+void end_technical_mode(void)
+{
+    post_action((action_t){.type = ACTION_MODE_ENDED});
+    // Sinon, un nouveau mode demandé aussitôt croirait la boucle déjà prête.
+    xEventGroupWaitBits(inbox.console, CONSOLE_NOT_READY, pdFALSE, pdFALSE, pdMS_TO_TICKS(CONSOLE_WAIT_MS));
+}
+
+void inbox_set_console_ready(bool ready)
+{
+    xEventGroupClearBits(inbox.console, ready ? CONSOLE_NOT_READY : CONSOLE_READY);
+    xEventGroupSetBits(inbox.console, ready ? CONSOLE_READY : CONSOLE_NOT_READY);
+}
+
 size_t inbox_take(action_t *actions, size_t max)
 {
     lock();
@@ -116,7 +147,13 @@ void main_loop_init(const main_loop_functions_t *functions)
     inbox.report = xQueueCreateStatic(1, sizeof(exchange_report_t), inbox.report_storage, &inbox.report_memory);
     inbox.notes =
         xQueueCreateStatic(NOTE_COUNT, sizeof(journal_note_t), inbox.notes_storage, &inbox.notes_memory);
+    inbox.console = xEventGroupCreateStatic(&inbox.console_memory);
     action_queue_init(&inbox.queue);
+    // En mémoire interne : l'envoi à l'écran serait huit fois plus lent depuis la mémoire externe. Réservée au démarrage, car les
+    // données fixes de l'ESP32 n'ont pas la place. Voir specs/design.md, « Les deux images de l'écran ».
+    uint8_t *page_bits =
+        heap_caps_malloc(PAGE_BYTES(SCREEN_WIDTH, SCREEN_HEIGHT), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    configASSERT(page_bits);
     loop_init(&loop, functions, page_bits);
 }
 

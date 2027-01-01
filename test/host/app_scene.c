@@ -160,7 +160,8 @@ void scene_answer(void)
             }
             scene.plug.revision += 4;
             report->sent = true;
-            report->sent_day = day + program.today - request->program.today;
+            report->sent_day = day;
+            report->sent_today = program.today;
         }
         int left = minutes_left_on(&program, second / 60);
         int64_t off_at = scene.now.utc - second % 60 + (left ? left * 60 : second % 60 + MANUAL_ON_MINUTES * 60);

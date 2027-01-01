@@ -81,6 +81,11 @@ bool inbox_take_note(journal_note_t *note)
     return true;
 }
 
+void inbox_set_console_ready(bool ready)
+{
+    (void)ready;
+}
+
 static void write_journal(const journal_event_t *event)
 {
     TEST_ASSERT_EQUAL_INT64_MESSAGE(NEVER, board.drawn_at, "Écrit pendant un dessin");

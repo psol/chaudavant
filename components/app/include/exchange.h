@@ -57,7 +57,9 @@ typedef struct {
     int64_t utc;        // Heure du contrôleur au moment de la dernière lecture.
     plug_report_t plug; // La dernière lecture.
     bool sent;          // Une programmation a été envoyée,
-    int sent_day;       // celle de ce jour du programme reçu : 0 pour aujourd'hui, 1 pour demain.
+    int sent_day;       // celle de ce jour : 0 pour aujourd'hui, 1 pour demain,
+    int32_t sent_today; // quand « aujourd'hui » était cette date. Elle a pu changer pendant l'échange.
+    bool time_set;      // L'heure de la prise a été réglée.
     bool switched;      // L'échange a allumé ou éteint la sortie.
     output_order_t output;
 } exchange_report_t;

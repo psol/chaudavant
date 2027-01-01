@@ -63,6 +63,13 @@ void post_finger_move(int x, int y, uint32_t ms);
 // L'échange est fini : copie le rapport dans sa boîte aux lettres, puis dépose ACTION_EXCHANGE_DONE.
 void post_exchange_report(const exchange_report_t *report);
 
+// Pour la console : commence un mode technique et attend qu'aucun échange ne soit en cours. Aucun autre ne commence ensuite,
+// jusqu'à end_technical_mode(). Faux si le mode est refusé, par exemple sans prise pour activer son WiFi. Un mode finit seul
+// après MODE_DELAY_MS. L'appeler de nouveau dans le même mode repousse cette fin, sauf pour MODE_PLUG_WIFI.
+bool start_technical_mode(technical_mode_t mode);
+// La fin du mode lance un échange.
+void end_technical_mode(void);
+
 // Un événement à noter au journal, copié avec ce qu'il désigne. Il n'y a ni température ni charge à donner. Pour un échange,
 // à appeler avant post_exchange_report() : sinon, la boucle pourrait s'endormir sans l'écrire. Si la file est pleine, attend.
 void post_journal_event(const journal_event_t *event);

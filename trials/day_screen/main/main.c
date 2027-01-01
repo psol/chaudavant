@@ -104,10 +104,12 @@ static void note_sync(const exchange_request_t *request)
 static void note_correction(const exchange_request_t *request, const exchange_report_t *report)
 {
     if (report->sent) {
+        program_t program = request->program;
+        program_set_today(&program, report->sent_today);
         post_journal_event(&(journal_event_t){
             .kind = JOURNAL_SENDING,
             .utc = report->utc,
-            .sending = {&request->program, report->sent_day, report->plug.revision, true},
+            .sending = {&program, report->sent_day, report->plug.revision, true},
         });
     }
     if (report->switched) {

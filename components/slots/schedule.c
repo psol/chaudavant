@@ -64,13 +64,16 @@ schedule_t schedule_for_day(const program_t *program, int day)
     return schedule;
 }
 
+bool schedule_task_equal(schedule_task_t a, schedule_task_t b)
+{
+    return a.minute == b.minute && a.on == b.on && a.duration == b.duration && a.days == b.days;
+}
+
 static int count_of(const schedule_t *schedule, schedule_task_t wanted)
 {
     int count = 0;
     for (int i = 0; i < schedule->count; i++) {
-        schedule_task_t task = schedule->tasks[i];
-        count += task.minute == wanted.minute && task.on == wanted.on &&
-                 task.duration == wanted.duration && task.days == wanted.days;
+        count += schedule_task_equal(schedule->tasks[i], wanted);
     }
     return count;
 }

@@ -107,7 +107,13 @@ static void exchange_done(step_t *step, const exchange_report_t *report)
         return; // L'échange n'a lu que le serveur de temps.
     }
     if (report->sent) {
-        plug_record_sent(&plug->record, &state->exchange.program, report->sent_day, report->plug.revision);
+        // Le même décalage que dans l'échange, qui a pu apprendre ou corriger la date après l'avoir reçu.
+        program_t sent = state->exchange.program;
+        program_set_today(&sent, report->sent_today);
+        plug_record_sent(&plug->record, &sent, report->sent_day, report->plug.revision);
+    }
+    if (report->time_set) {
+        plug->record.time_set_at = report->utc;
     }
     plug->record.sending = false;
     if (report->output != OUTPUT_UNTOUCHED) {

@@ -88,6 +88,7 @@ qu'elles s'échangent : tout se copie, avec les services de FreeRTOS. Aucune rè
 | La réponse à la console | Une boîte aux lettres, lue par la tâche de la console |
 | La demande d'échange vers le Bluetooth | Une boîte aux lettres, lue par une seule tâche permanente. Il n'y a donc jamais deux échanges à la fois |
 | L'accord pour corriger la prise, l'abandon | Une notification FreeRTOS. Elle dit lequel des deux elle porte, avec le numéro de l'échange. Un accord en retard ne sert donc pas à l'échange suivant. Un abandon libère la tâche qui attend cet accord, et remplace un accord pas encore lu |
+| La console peut agir, ou pas encore | Un groupe d'événements FreeRTOS. La console demande un [mode technique](state_machine.md), puis attend que la boucle y soit et qu'aucun échange ne soit en cours |
 | Un événement à noter au journal | Une file FreeRTOS. La boucle l'écrit entre deux dessins, car le journal n'accepte qu'une tâche et la carte partage le bus de l'écran |
 
 **La boucle ne dépose rien dans la file.** Elle seule la vide : si la file était pleine, elle s'attendrait elle-même. Pour l'heure ou un
@@ -274,8 +275,12 @@ Le mercredi est le 13, le jeudi le 14. Ces exemples servent de tests sur l'hôte
 Avant l'étape 1, l'écran indique que la synchronisation est en cours (`AFF-17`). Une tâche identique dans l'ancienne
 et la nouvelle programmation reste en place. Un changement pour un jour que la prise ne contient pas ne demande que l'étape 8 (`AFF-17`).
 
-**Si la liaison coupe,** tout reprend au début au réveil suivant. Entre-temps, une extinction ou une durée suit toujours un
-allumage. Avec cinq plages au plus, l'ancienne et la nouvelle programmation tiennent ensemble dans les 20 tâches.
+**Si la liaison coupe,** le contrôleur se reconnecte et reprend au début, avec trois connexions au plus par échange, puis au réveil suivant.
+Entre-temps, une extinction ou une durée suit toujours un allumage. Avec cinq plages au plus, l'ancienne et la nouvelle programmation tiennent
+ensemble dans les 20 tâches. Sinon, d'autres tâches remplissent la prise : le contrôleur efface alors les anciennes avant d'ajouter.
+
+**Si la prise a perdu l'heure ou son fuseau,** elle a peut-être été remise à zéro. À l'étape 2, le contrôleur règle aussi le fuseau et
+coupe le WiFi de la prise (`SEC-01`).
 
 **Si une coupure arrive entre les étapes 8 et 9,** l'écran indique encore une synchronisation en cours, jusqu'au réveil suivant.
 
@@ -291,6 +296,7 @@ qui convient s'applique :
 | Situation | Action |
 |---|---|
 | Le changement de l'utilisateur modifie l'état prévu (`SAI-11`) | Mettre dans le nouvel état |
+| Conflit d'heure, et le serveur ne répond pas | Rien : on ne sait pas quelle horloge se trompe |
 | Sortie conforme, éteinte | Rien |
 | Sortie conforme, allumée | Lire la durée en cours. Si elle ne mène pas à la fin de l'intervalle, la renvoyer |
 | Sortie contraire, après un geste (`AFF-15`) | Rien |
@@ -372,6 +378,9 @@ La prise qui passe seule à l'heure d'été manque ensuite ses tâches, extincti
 2. **Chaque allumage programmé porte la durée de sa plage** (`toggle_after`). Si le contrôleur est éteint cette nuit-là, une plage
    commencée avant 2:00 s'arrête quand même. La tâche d'extinction reste : elle sert si la plage est raccourcie.
 
+Le contrôleur garde en flash la date du dernier réglage de la prise. Si le passage à l'heure d'été a eu lieu depuis, il règle la prise à la
+prochaine synchronisation, même plusieurs jours après.
+
 **Limite :** contrôleur éteint cette nuit-là, la prise manque des plages, probablement toutes celles de la journée.
 
 ### Le cadran, un contrôle modal
@@ -445,6 +454,9 @@ cas de panne. Le risque est jugé faible, car un voisin devrait être à portée
 actif en permanence : le premier expose une prise rarement mise à jour, le second porte jusque
 chez les voisins. Un WiFi activé quelques minutes, pour une opération précise, reste permis.
 
+**Une seule tâche** parle à la prise, pour les échanges comme pour la console : deux connexions ne se croisent jamais. Elle coupe la liaison
+avant de lire le serveur de temps, car le WiFi et le Bluetooth partagent l'antenne.
+
 ### Étapes de la mise en service
 
 La mise en service (`SRV-01`, `SRV-02`, `SRV-04`) suit trois étapes, annoncées à l'utilisateur :
@@ -456,6 +468,11 @@ La mise en service (`SRV-01`, `SRV-02`, `SRV-04`) suit trois étapes, annoncées
 La troisième étape est nécessaire à chaque mise en service : une prise neuve ou remise à zéro ouvre
 un point d'accès sans mot de passe. Les trois étapes sont essayées
 ([constats](hardware.md#shelly-plug-m-gen3)).
+
+- **Avant la deuxième étape,** le contrôleur lit l'heure sur le serveur s'il ne la connaît pas, et refuse une prise d'un autre modèle ou en
+  firmware 2.x.
+- **La prise n'est retenue qu'à la fin.** Si une étape échoue, l'ancienne prise reste en service, et on recommence tout.
+- **Son adresse Bluetooth** est gardée en flash par la tâche qui lui parle. L'état sait seulement qu'une prise est en service.
 
 La première connexion au réseau WiFi de la maison se règle au même endroit, voir
 [ci-dessous](#saisie-des-textes-et-mise-en-service).
@@ -485,6 +502,24 @@ qu'il a sali se redessine en GC16.
 
 **Écarté pour l'écran du jour :** ne redessiner que les zones changées, en mode rapide, puis les nettoyer une fois le doigt levé, comme le firmware
 d'essai `screen_layouts`. L'image précédente laisse beaucoup de traces.
+
+### Les deux images de l'écran
+
+Le contrôleur garde deux images de tout l'écran, de 63 Ko chacune. La mémoire interne n'a de place que pour une seule
+([mesures](hardware.md#bluetooth-wifi-et-écran-ensemble--juste-assez-de-mémoire-interne)). Elle va à celle dont dépend la réactivité.
+
+| Image | À quoi elle sert | Où elle est | Pourquoi |
+|---|---|---|---|
+| **La page** | La boucle principale y dessine, puis elle part à l'écran | Mémoire interne | L'envoi la lit en colonnes, huit fois plus lentement en mémoire externe. Envoyer tout l'écran prendrait près d'une seconde de plus |
+| **La copie** de ce que l'écran montre déjà | La comparer à la page, pour n'envoyer que les zones changées | Mémoire externe | Elle n'est jamais envoyée. Elle se lit ligne par ligne : la comparaison prend 11 ms par dessin |
+
+- **La page se réserve au démarrage,** et non dans les données fixes, où elle ne tient pas à côté du Bluetooth et du WiFi.
+
+**Écarté :**
+
+- **Les deux en mémoire interne :** il n'y a pas la place.
+- **Les deux en mémoire externe :** l'écran réagirait trop lentement.
+- **Se passer de la copie :** il faudrait redessiner tout l'écran à chaque changement, avec un clignotement.
 
 ### Calcul des textes en courbe
 

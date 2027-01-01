@@ -8,6 +8,12 @@ bool plug_is_by_hand(const plug_record_t *record, plug_source_t source)
     return source == PLUG_SOURCE_BUTTON || (source == PLUG_SOURCE_BLUETOOTH && record->manual_order);
 }
 
+bool plug_is_explained_by_hand(const plug_record_t *record, int64_t utc, const plug_report_t *report)
+{
+    return plug_is_by_hand(record, report->source) ||
+           (report->source == PLUG_SOURCE_INIT && !report->on && utc < record->off_until);
+}
+
 void plug_record_sent(plug_record_t *record, const program_t *program, int day, int32_t revision)
 {
     day_union_t union_of_day = day_union(program, day);
