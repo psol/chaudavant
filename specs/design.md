@@ -373,7 +373,8 @@ déclenchent aussi une lecture. Le WiFi n'est allumé que pendant la lecture, et
 
 **Entre deux lectures,** l'horloge RTC du M5Paper garde l'heure, en temps universel. À chaque réveil, le contrôleur y reprend son heure, car
 l'horloge de l'ESP32 [dérive trop](hardware.md#dérive-de-lhorloge-pendant-la-veille-profonde). Il refuse une heure que l'horloge RTC
-signale comme douteuse, ou antérieure à 2026.
+signale comme douteuse, ou antérieure à 2026. Sa [dérive](hardware.md#dérive-de-lhorloge-rtc-contrôleur-éteint) laisse une dizaine de jours
+sans serveur avant un conflit d'heure avec la prise.
 
 **En flash,** il garde la date de la dernière lecture réussie et celle du dernier essai. Elles suffisent pour espacer les essais et pour dire
 depuis quand l'heure n'est pas vérifiée (`AFF-04`), même après une extinction. Il n'y a pas de compteur d'essais. Si ces dates se

@@ -1,0 +1,4 @@
+# M5Paper v1.1. Un tick de 1 ms, pour lire l'horloge RTC souvent sans bloquer le processeur.
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

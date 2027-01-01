@@ -129,7 +129,7 @@ lampe, signal reçu à -63 dBm. La lampe est vue allumée une fois, puis l'essai
 L'horloge interne de l'ESP32 n'est pas assez juste pour tenir l'heure pendant la veille. Après 30 minutes, elle
 avance de 16 secondes, soit environ 0,9 %, et le M5Paper se réveille trop tôt d'autant. À ce rythme,
 l'erreur atteindrait 4 minutes en 8 heures. Au réveil, il faut reprendre l'heure ailleurs, par exemple dans
-l'horloge RTC du M5Paper, dont la dérive n'est pas mesurée.
+l'horloge RTC du M5Paper, [bien plus juste](#dérive-de-lhorloge-rtc-contrôleur-éteint).
 
 **Essai :** même essai, avec l'horloge interne par défaut (`CONFIG_RTC_CLK_SRC_INT_RC`). Écart mesuré avec
 l'heure de la prise, confirmé par celle du Mac. Température non relevée.
@@ -149,7 +149,28 @@ Le M5Paper rejoint le WiFi, lit l'heure et coupe le WiFi en 1,7 à 2,8 secondes.
 **Essai :** 2026-12-31, firmware `trials/controller_clock`, alimenté en USB, heure comparée à celle du Mac, elle-même à moins de
 0,1 seconde d'un serveur de temps.
 
-**Certitude :** mesuré sur quatre lectures. Contrôleur éteint, sur batterie ou réseau hors de portée : pas essayé.
+**Certitude :** mesuré sur quatre lectures. Sur batterie ou réseau hors de portée : pas essayé.
+
+### Dérive de l'horloge RTC, contrôleur éteint
+
+L'horloge RTC externe (BM8563) retarde d'environ 3,1 secondes par jour, soit 36 millionièmes. Elle garde l'heure contrôleur éteint,
+débranché, et ne la signale jamais comme douteuse.
+
+- **Sans serveur de temps :** la prise [avance de 2,8 secondes par jour](#dérive-de-lhorloge-de-la-prise). L'écart entre les deux grandit
+  donc de 6 secondes par jour environ, et atteint 60 secondes en une dizaine de jours. L'horloge RTC seule s'écarte de 60 secondes de
+  l'heure exacte en 19 jours.
+- **Réveil :** son minuteur rallume le contrôleur éteint. Réglé sur 30 minutes, il sonne la première fois après 28 à 29 minutes, puis
+  toutes les 30 minutes, à la seconde près. Aucun des 35 réveils de l'essai ne manque.
+- **Alimentation :** d'après le [schéma](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/schematic/Core/m5paper/M5_PAPER_SCH.pdf),
+  elle est branchée directement sur la batterie, sans pile à elle. Batterie vide, l'heure serait donc perdue.
+
+**Essai :** 2026-12-31 et 2027-01-01, firmware `trials/rtc_drift`, débranché pendant 17,6 heures, entre 21 et 25 °C. L'heure est réglée une fois,
+puis comparée au début et à la fin à celle du Mac, elle-même à moins de 0,02 seconde d'un serveur de temps. Un premier essai
+de 41 minutes donne la même dérive.
+
+**Certitude :** mesuré sur un M5Paper, à température ambiante. La veille profonde n'est pas essayée : l'alimentation de l'horloge y est la
+même, la dérive devrait l'être aussi. L'indicateur d'heure douteuse après une batterie vide n'est pas vérifié : pour couper l'horloge à coup
+sûr, il faudrait ouvrir le boîtier.
 
 ## Shelly Plug M Gen3
 
