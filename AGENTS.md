@@ -36,6 +36,8 @@ Each fact is written in one place only. Other files link to it.
   "composant", "élément matériel" or "module".
 - A requirement identifier looks like `PLG-01`. Never renumber or reuse one.
 - An analysis or planning session changes documentation, not code.
+- A plan also says what the user sees for each failure, and checks that what the issue takes
+  as settled still fits. List what the documents do not say, as questions.
 - Settle a doubt the cheapest way. If a test takes a few minutes and cannot damage the
   hardware, run it instead of debating. If it is long or risky, rely on documentation and
   record the assumption. If the maintainer can decide, ask.
