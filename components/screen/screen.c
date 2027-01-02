@@ -9,12 +9,15 @@ int weekday(const view_t *view, int day)
     return (view->program.today + day + 3) % 7; // Le 1er janvier 1970 était un jeudi.
 }
 
-static void draw_title(const view_t *view, page_t *page)
+const char *day_name(const view_t *view, int day)
 {
     static const char *const NAMES[] = {"Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"};
-    int day = view->shown_day;
-    const char *name = day == 0 ? "Aujourd’hui" : day == 1 ? "Demain" : NAMES[weekday(view, day)];
-    paint_text(page, &font_title, name, MARGIN, TITLE_Y, ALIGN_LEFT, PAINT_BLACK);
+    return day == 0 ? "Aujourd’hui" : day == 1 ? "Demain" : NAMES[weekday(view, day)];
+}
+
+static void draw_title(const view_t *view, page_t *page)
+{
+    paint_text(page, &font_title, day_name(view, view->shown_day), MARGIN, TITLE_Y, ALIGN_LEFT, PAINT_BLACK);
 }
 
 static void draw_battery(const view_t *view, page_t *page)
@@ -33,9 +36,17 @@ void screen_draw(const view_t *view, page_t *page, targets_t *targets)
     targets->count = 0;
     draw_title(view, page);
     draw_battery(view, page);
-    draw_ring(view, page);
-    draw_center(view, page);
+    if (view->control == CONTROL_SHEET) {
+        // La feuille pousse l'écran vers le haut. Elle prend la place des noms et du bandeau.
+        draw_ring(view, page, RING_Y_SHEET);
+        draw_center(view, page, RING_Y_SHEET);
+        draw_week(view, page, targets, WEEK_Y_SHEET, SHEET_ROW_Y - SHEET_ROW_STEP / 2);
+        draw_sheet(view, page, targets);
+        return;
+    }
+    draw_ring(view, page, RING_Y);
+    draw_center(view, page, RING_Y);
     draw_slots_around(view, page, targets);
-    draw_week(view, page, targets);
+    draw_week(view, page, targets, WEEK_Y, SCREEN_HEIGHT);
     draw_band(view, page, targets);
 }

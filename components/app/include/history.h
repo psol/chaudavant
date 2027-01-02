@@ -8,7 +8,7 @@
 
 #include "program.h"
 
-#define HISTORY_SIZE 20 // Nombre à confirmer dans #37.
+#define HISTORY_SIZE 20
 
 typedef enum {
     CHANGE_NONE,
@@ -23,12 +23,14 @@ typedef struct {
     int8_t day;    // Pour CHANGE_ACTIVE.
     bool active;   // Pour CHANGE_ACTIVE : la plage est devenue active.
     span_t before, after; // Pour CHANGE_SPAN.
+    uint32_t number; // Donné par history_add(). Il dit quelle action l'écran nommait au moment d'un appui.
 } change_t;
 
 typedef struct {
     change_t changes[HISTORY_SIZE]; // De la plus ancienne à la plus récente.
     int count;
     int done; // Les `done` premières sont faites, les suivantes sont annulées.
+    uint32_t last_number; // Jamais remis à zéro, même quand la liste se vide : un numéro ne sert qu'une fois.
 } history_t;
 
 void history_clear(history_t *history);
@@ -39,6 +41,7 @@ void history_add(history_t *history, change_t change);
 change_t history_to_undo(const history_t *history);
 change_t history_to_redo(const history_t *history);
 
+// Font l'action de ce numéro, si c'est bien la suivante : l'écran nommait peut-être une autre action au moment de l'appui.
 // Changent le programme et rendent l'action concernée. CHANGE_NONE si rien ne change.
-change_t history_undo(history_t *history, program_t *program);
-change_t history_redo(history_t *history, program_t *program);
+change_t history_undo(history_t *history, uint32_t number, program_t *program);
+change_t history_redo(history_t *history, uint32_t number, program_t *program);

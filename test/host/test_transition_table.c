@@ -322,6 +322,11 @@ static void test_every_action_in_every_situation(void)
                 action.type == ACTION_EXCHANGE_FAILED) {
                 action.exchange.number = number;
             }
+            if (action.type == ACTION_BUTTON && action.button == BUTTON_UNDO) {
+                action.change = history_to_undo(&scene.state.history).number;
+            } else if (action.type == ACTION_BUTTON && action.button == BUTTON_REDO) {
+                action.change = history_to_redo(&scene.state.history).number;
+            }
             app_state_t before = scene.state;
             effects_t effects;
             transition_input_t input = {.now = scene.now, .report = &done, .request = &REQUEST,

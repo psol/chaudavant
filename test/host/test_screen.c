@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "local_time.h"
 #include "reference.h"
 #include "screen.h"
 #include "unity.h"
@@ -182,6 +183,51 @@ static void test_reference_immediate_effect(void)
     check_center("band_turns_on", CENTER_PLUG_WAITING, CENTER_TEXT_MODIFIED);
     view.band = BAND_TURNS_OFF;
     check("band_turns_off", REFERENCE_PLAIN);
+}
+
+static void check_sheet(const char *name, plug_line_t line, button_t button)
+{
+    view.plug_line = line;
+    view.plug_button = button;
+    check(name, REFERENCE_PLAIN);
+}
+
+static change_t chosen(int slot, int day, bool active)
+{
+    return (change_t){.kind = CHANGE_ACTIVE, .slot = slot, .day = day, .active = active};
+}
+
+// Une image par texte de la ligne de la prise. Les autres lignes changent en chemin.
+static void test_AFF_16_references(void)
+{
+    local_time_set_zone(TIMEZONE_PARIS);
+    fill_week();
+    view.control = CONTROL_SHEET;
+    check_sheet("sheet_empty", PLUG_LINE_OFF, BUTTON_TURN_ON);
+    view.undo = chosen(2, 2, true);
+    view.can_undo = true;
+    view.shown_day = 2;
+    check_sheet("sheet_changes", PLUG_LINE_ON, BUTTON_TURN_OFF);
+    view.redo = (change_t){.kind = CHANGE_SPAN, .slot = 0, .after = {AT(7, 0), AT(7, 45)}};
+    view.can_redo = true;
+    check_sheet("sheet_undone", PLUG_LINE_TURNS_ON, BUTTON_NONE);
+    check_sheet("sheet_off_by_hand", PLUG_LINE_OFF_BY_HAND, BUTTON_TURN_BACK_ON);
+    slot_set_active(&view.program, 0, 0, false);
+    view.undo = chosen(0, 0, false);
+    view.shown_day = 0;
+    check_sheet("sheet_turns_off", PLUG_LINE_TURNS_OFF, BUTTON_NONE);
+    check_sheet("sheet_on_by_hand", PLUG_LINE_ON_BY_HAND, BUTTON_TURN_OFF);
+    view.center = CENTER_PLUG_SYNCING;
+    view.center_text = CENTER_TEXT_SYNCING;
+    check_sheet("sheet_syncing", PLUG_LINE_SYNCING, BUTTON_NONE);
+    view.center = CENTER_PROBLEM;
+    view.center_text = CENTER_TEXT_NONE;
+    view.can_undo = view.can_redo = false;
+    view.since = utc_from_local(WEDNESDAY - 1, AT(20, 30) * 60);
+    check_sheet("sheet_unreachable_yesterday", PLUG_LINE_UNREACHABLE, BUTTON_RETRY);
+    view.minute = AT(21, 15);
+    view.since = utc_from_local(WEDNESDAY, AT(20, 30) * 60);
+    check_sheet("sheet_unreachable", PLUG_LINE_UNREACHABLE, BUTTON_RETRY);
 }
 
 // Comme la boucle principale : l'écran du jour, puis le cadran par-dessus. Le doigt a touché cette heure en x, y.
@@ -494,6 +540,7 @@ int main(void)
     RUN_TEST(test_reference_midnight_beside_noon);
     RUN_TEST(test_reference_confirmation);
     RUN_TEST(test_reference_immediate_effect);
+    RUN_TEST(test_AFF_16_references);
     RUN_TEST(test_reference_dial);
     RUN_TEST(test_reference_dial_with_a_long_name);
     RUN_TEST(test_AFF_02_each_piece_of_information_shows);

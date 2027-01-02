@@ -273,6 +273,23 @@ static void test_changes_are_empty_or_small(void)
     TEST_ASSERT_EQUAL_INT(PAGE_TILE, zones[0].w);
 }
 
+// Un pixel sur deux reste, quelle que soit la place du rectangle. Le reste de la page ne change pas.
+static void test_fade_keeps_one_pixel_out_of_two(void)
+{
+    for (int shift = 0; shift < 2; shift++) {
+        rect_t area = {10 + shift, 20, 31, 15};
+        paint_clear(&page);
+        paint_rect(&page, (rect_t){0, 0, 60, 50}, PAINT_BLACK);
+        paint_fade(&page, area);
+        for (int y = 0; y < 50; y++) {
+            for (int x = 0; x < 60; x++) {
+                bool inside = x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h;
+                TEST_ASSERT_EQUAL(!inside || (x + y) % 2 == 0, paint_is_black(&page, x, y));
+            }
+        }
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -292,5 +309,6 @@ int main(void)
     RUN_TEST(test_curved_text_stays_in_its_sector);
     RUN_TEST(test_changes_cover_every_difference_once);
     RUN_TEST(test_changes_are_empty_or_small);
+    RUN_TEST(test_fade_keeps_one_pixel_out_of_two);
     return UNITY_END();
 }

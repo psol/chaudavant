@@ -405,8 +405,9 @@ static void show_change(app_state_t *state, change_t change)
 static void undo_or_redo(step_t *step, bool undo)
 {
     app_state_t *state = step->state;
-    change_t change = undo ? history_undo(&state->history, &state->program)
-                           : history_redo(&state->history, &state->program);
+    uint32_t number = step->action->change;
+    change_t change = undo ? history_undo(&state->history, number, &state->program)
+                           : history_redo(&state->history, number, &state->program);
     if (change.kind) {
         show_change(state, change);
         program_changed(step);
@@ -522,7 +523,10 @@ static void update_exchange(step_t *step)
     exchange_state_t *exchange = &state->exchange;
     bool dial = state->control.kind == CONTROL_DIAL, unlocked = state->screen.unlocked;
     if (is_order(step) && state->control.kind == CONTROL_SHEET && !app_blocked(state)) {
-        state->plug.order = is_button(step, BUTTON_TURN_OFF) ? ORDER_OFF : ORDER_ON;
+        order_t order = is_button(step, BUTTON_TURN_OFF) ? ORDER_OFF : ORDER_ON;
+        // Un second appui, avant que l'écran ait retiré le bouton, ne demande rien de plus que l'échange en cours.
+        bool running = exchange->phase == EXCHANGE_RUNNING && exchange->order == order;
+        state->plug.order = running ? ORDER_NONE : order;
     }
     if (step->done || step->failed) {
         finish_exchange(step);

@@ -26,6 +26,6 @@ dependencies:
 direct_dependencies:
 - espressif/cjson
 - joltwallet/littlefs
-manifest_hash: 8c47e0d583db3b4e84eef2aaadcaa20d728281e65a2c3e0c16b04fa1b8e0973e
+manifest_hash: 3c4157f9a9d37dacef709bb1b7c3e3003d0b0ba317560c65fc3aadcd7ba1cd1b
 target: esp32
 version: 3.0.0

@@ -71,7 +71,9 @@ void scene_touch_day(int day)
 
 void scene_touch_button(button_t button)
 {
-    scene_do((action_t){.type = ACTION_BUTTON, .button = button});
+    view_t view = scene_view();
+    uint32_t change = button == BUTTON_UNDO ? view.undo.number : button == BUTTON_REDO ? view.redo.number : 0;
+    scene_do((action_t){.type = ACTION_BUTTON, .button = button, .change = change});
 }
 
 slot_result_t scene_request(action_type_t type, slot_request_t request)

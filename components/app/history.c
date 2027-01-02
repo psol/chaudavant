@@ -5,7 +5,7 @@
 
 void history_clear(history_t *history)
 {
-    *history = (history_t){0};
+    *history = (history_t){.last_number = history->last_number};
 }
 
 void history_add(history_t *history, change_t change)
@@ -15,6 +15,7 @@ void history_add(history_t *history, change_t change)
         history->count--;
         memmove(&history->changes[0], &history->changes[1], history->count * sizeof(change_t));
     }
+    change.number = ++history->last_number;
     history->changes[history->count++] = change;
     history->done = history->count;
 }
@@ -38,22 +39,24 @@ static void apply(program_t *program, change_t change, bool forward)
     }
 }
 
-change_t history_undo(history_t *history, program_t *program)
+change_t history_undo(history_t *history, uint32_t number, program_t *program)
 {
     change_t change = history_to_undo(history);
-    if (change.kind) {
-        history->done--;
-        apply(program, change, false);
+    if (!change.kind || change.number != number) {
+        return (change_t){0};
     }
+    history->done--;
+    apply(program, change, false);
     return change;
 }
 
-change_t history_redo(history_t *history, program_t *program)
+change_t history_redo(history_t *history, uint32_t number, program_t *program)
 {
     change_t change = history_to_redo(history);
-    if (change.kind) {
-        history->done++;
-        apply(program, change, true);
+    if (!change.kind || change.number != number) {
+        return (change_t){0};
     }
+    history->done++;
+    apply(program, change, true);
     return change;
 }

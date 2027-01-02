@@ -429,7 +429,7 @@ affichés. L'utilisateur relâche sur 10:00 et obtient 11:00.
    cours au relâchement, c'est la valeur de ce dessin.
 2. Un appui simple, au doigt ou à la molette, a un seul effet, visible à l'écran.
 3. Des appuis simples successifs sont tous pris en compte, même pendant que l'écran se
-   redessine.
+   redessine. Seule exception : annuler et rétablir, où un appui ne vaut que pour l'action affichée (`SAI-04`, `SAI-12`).
 
 **Vérification :** hôte pour la logique, avec un écran simulé plus lent que les gestes. Humain, une fois, pour le ressenti.
 
@@ -464,16 +464,20 @@ chaque fois.
 3. L'écran nomme l'action, et le jour si elle ne porte que sur un jour : « Jeudi : Tigre retiré ».
 4. Après l'appui, l'écran affiche le jour concerné. Pour une heure, qui change tous les jours, il garde le jour affiché si la
    plage y est choisie. Sinon, il passe à un jour où elle l'est.
-5. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir. Avant elle, changer ce que montre l'écran ne l'efface pas.
+5. La veille profonde et le passage à minuit effacent tout ce qu'on pouvait annuler ou rétablir. Sans eux, changer ce que montre
+   l'écran ne l'efface pas.
 6. Quand il n'y a rien à annuler ou à rétablir, l'écran le montre, et l'appui n'a pas d'effet.
+7. Chaque appui n'agit que sur l'action que l'écran nomme à ce moment-là. Un appui fait avant que l'écran nomme
+   la suivante est ignoré. Si l'écran se redessine pour autre chose, aucun appui n'est perdu.
+8. Les 20 dernières actions peuvent s'annuler.
 
 **Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 **Notes :**
 
-- Les critères 3 à 6 sont les mêmes dans `SAI-12`.
+- Les critères 3 à 7 sont les mêmes dans `SAI-12`.
+- À minuit, les jours changent de place : « Demain » devient « Aujourd'hui ».
 - L'effacement en veille profonde est le plus simple. À revoir si l'usage montre qu'il gêne.
-- Le nombre d'actions se règle dans [#37](https://github.com/psol/chaudavant/issues/37).
 
 ### SAI-05 Pas de mode
 
@@ -621,17 +625,19 @@ saurait pas ce qui va changer.
 3. L'écran nomme l'action, et le jour si elle ne porte que sur un jour : « Jeudi : Tigre retiré ».
 4. Après l'appui, l'écran affiche le jour concerné. Pour une heure, qui change tous les jours, il garde le jour affiché si la
    plage y est choisie. Sinon, il passe à un jour où elle l'est.
-5. La veille profonde efface tout ce qu'on pouvait annuler ou rétablir. Avant elle, changer ce que montre l'écran ne l'efface pas.
+5. La veille profonde et le passage à minuit effacent tout ce qu'on pouvait annuler ou rétablir. Sans eux, changer ce que montre
+   l'écran ne l'efface pas.
 6. Quand il n'y a rien à annuler ou à rétablir, l'écran le montre, et l'appui n'a pas d'effet.
-7. Un nouveau changement efface ce qu'on pouvait rétablir.
+7. Chaque appui n'agit que sur l'action que l'écran nomme à ce moment-là. Un appui fait avant que l'écran nomme
+   la suivante est ignoré. Si l'écran se redessine pour autre chose, aucun appui n'est perdu.
+8. Un nouveau changement efface ce qu'on pouvait rétablir.
 
 **Vérification :** hôte, avec la [prise simulée](testing.md#la-prise-simulée), banc pour la vraie prise.
 
 **Notes :**
 
-- Les critères 3 à 6 sont les mêmes dans `SAI-04`.
+- Les critères 3 à 7 sont les mêmes dans `SAI-04`.
 - Allumer ou éteindre la prise à la main (`EXE-05`) ne s'annule pas ici : le bouton contraire suffit.
-- Le nombre d'actions se règle dans [#37](https://github.com/psol/chaudavant/issues/37).
 
 ## Repères de conception
 

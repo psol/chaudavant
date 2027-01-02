@@ -4,7 +4,7 @@ Le langage visuel du contrôleur et le comportement exact de l'affichage. Ce fic
 l'écran remplit les besoins de [ux.md](ux.md). Les mesures sont en pixels, pour le M5Paper en portrait,
 540 × 960.
 
-Le composant [`screen`](../components/screen/) le dessine, sauf les parties des tickets [#37](https://github.com/psol/chaudavant/issues/37) et
+Le composant [`screen`](../components/screen/) le dessine, sauf les problèmes, du ticket
 [#38](https://github.com/psol/chaudavant/issues/38), que montre le firmware temporaire [`trials/screen_layouts`](../trials/screen_layouts/). Chaque
 règle vient d'un essai ou d'une discussion : on peut la changer, avec une meilleure raison.
 
@@ -377,7 +377,7 @@ revient est dans `AFF-04` et `AFF-14`.
 
 Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.com/956ff055a/p/62f39e-bottom-sheets) de MMD.
 
-![Après trois changements ; après deux annulations ; prise allumée à la main ; prise inaccessible](images/sheet.png)
+![Après un changement ; après une annulation ; prise allumée à la main ; pendant un échange](images/sheet.png)
 
 - La molette vers le haut l'ouvre, vers le bas la ferme. Répéter le même geste ne fait rien de plus. Ouvrir la feuille ferme un
   bandeau qu'on peut ignorer.
@@ -392,6 +392,9 @@ Elle remplit `AFF-16`, sur le modèle de la [bottom sheet](https://zeroheight.co
 - **Le semainier passe en haut de la feuille.** Une feuille ordinaire l'aurait caché, alors qu'il montre les autres jours. Toucher
   un jour l'affiche, comme d'habitude.
 - Dessous, chaque ligne a un texte à gauche et un bouton à droite. Les lignes ne changent jamais de place.
+- **Deux tailles de boutons seulement.** « Annuler » et « Rétablir » sont plus étroits, car leurs textes peuvent être longs. Tous les autres
+  ont la même largeur. Avec plus de blanc autour de « Allumer 1 h », « Réessayer » toucherait « Prise inaccessible depuis 20:30 ».
+- L'anneau ne remonte pas plus haut : « Aujourd'hui » toucherait une plage qui finit à minuit.
 - **En veille profonde, la feuille se ferme.** Les noms et les heures des plages reviennent, et l'écran ne dit plus rien d'une
   prise commandée à la main (`AFF-15`).
 
@@ -407,10 +410,13 @@ Après la v1, « Saisie sur téléphone » et son bouton « QR code » demandent
 
 ### Annuler et rétablir
 
-- Le texte décrit l'action telle qu'elle a été faite : « Vendredi : Objectif choisi », « Jeudi : Tigre retiré » ou
-  « Tigre : 6:00 à 7:45 ». Une heure ne cite pas de jour : elle change tous les jours.
+- Le texte décrit l'action telle qu'elle a été faite : « Vendredi : Objectif choisi », « Aujourd'hui : Tigre retiré » ou
+  « Tigre : 6:00 à 7:45 ». Le jour s'écrit comme en haut de l'écran. Une heure ne cite pas de jour : elle change tous les jours.
+- **Ce qui est affiché à côté du bouton est ce qui sera annulé ou rétabli.** Un second appui, avant que le nouveau texte soit affiché, est
+  ignoré (`SAI-04`) : on ne saurait pas ce qu'il annule. Un dessin qui ne change pas ce texte ne fait perdre aucun appui.
 - Après l'appui, l'écran passe au jour concerné (`SAI-12`) : on voit le résultat avant d'annuler l'action précédente.
-- Sans rien à annuler ou à rétablir, le texte est vide et le bouton grisé. Le gris est un damier de pixels noirs et blancs : il
+- Sans rien à annuler ou à rétablir, le texte est vide et le bouton grisé. Prise inaccessible, le bouton est grisé aussi, mais le
+  texte reste : rien n'est oublié. Le gris est un damier de pixels noirs et blancs : il
   s'affiche aussi en mode rapide.
 
 ### La ligne de la prise
@@ -419,8 +425,8 @@ Après la v1, « Saisie sur téléphone » et son bouton « QR code » demandent
 |---|---|---|
 | Un échange avec la prise est en cours (`AFF-17`) | « Synchronisation… » | Aucun |
 | Heure inconnue (`AFF-04`) | « Heure inconnue » | « Réessayer » |
-| Aucune prise mise en service (`AFF-04`) | Le même texte que le bandeau, [à écrire](#à-régler) | Aucun |
-| Prise inaccessible (`AFF-04`) | « Prise inaccessible » | « Réessayer » |
+| Aucune prise mise en service, ou réglages perdus (`AFF-04`) | « Aucune prise en service » | Aucun |
+| Prise inaccessible (`AFF-04`) | « Prise inaccessible depuis 20:30 », « Prise inaccessible depuis hier » ou « Inaccessible depuis 3 jours » | « Réessayer » |
 | Un changement va agir tout de suite (`SAI-11`) | « La prise va s'allumer » ou « La prise va s'éteindre » | Aucun |
 | Allumée, comme prévu | « Prise allumée » | « Éteindre » |
 | Allumée, contre la programmation (`AFF-15`) | « Prise allumée manuellement » | « Éteindre » |
@@ -429,6 +435,8 @@ Après la v1, « Saisie sur téléphone » et son bouton « QR code » demandent
 
 - État contraire à la programmation, sans cause connue (`EXE-06`) : « Prise allumée » ou « Prise éteinte », avec le bouton habituel. Le
   problème est dit ailleurs.
+- « Inaccessible depuis 3 jours » perd le mot « Prise » : avec lui, le texte toucherait le bouton.
+- Un second appui sur le même bouton, avant que l'écran l'ait retiré, ne demande rien de plus.
 - « Manuellement » couvre le bouton de la prise et le contrôleur. Les distinguer multiplierait les cas.
 - « Rallumer » plutôt que « Rétablir » : ce mot sert déjà à l'annulation, deux lignes plus haut.
 
@@ -439,10 +447,10 @@ s'affiche pas d'emblée, voir [design.md](design.md#saisie-des-textes-et-mise-en
 
 | Mesure | Valeur |
 |---|---|
-| Centre de l'anneau | y = 286 |
-| Trait du haut de la feuille | y = 532, 6 d'épaisseur |
-| Centre des petits anneaux | y = 580 |
-| Milieu de la première ligne | y = 690, puis une ligne tous les 74 |
+| Centre de l'anneau | y = 298 |
+| Trait du haut de la feuille | y = 544, 6 d'épaisseur |
+| Centre des petits anneaux | y = 592 |
+| Milieu de la première ligne | y = 702, puis une ligne tous les 70 |
 
 ## Le cadran de réglage
 
@@ -527,7 +535,7 @@ mainteneur a comparé quatre dessins sur le M5Paper. Le fond de points l'emporte
 | Heure de début, heure de fin | La moitié de cette largeur chacune, 48 de haut |
 | Jour de la semaine | 72 de large, de y = 834 au bas de l'écran |
 | Bouton du bandeau | Toute la hauteur du bandeau, du bord droit de l'écran à 8 à gauche du cadre |
-| Bouton de la feuille | Toute la hauteur de la ligne, soit 74, sur la même largeur |
+| Bouton de la feuille | Toute la hauteur de la ligne, soit 70, sur la même largeur |
 
 ## Une plage en cours
 
@@ -561,10 +569,10 @@ La police est Inter, avec des chiffres de largeur fixe, pour qu'une heure ne bou
 
 | Élément | Mesure |
 |---|---|
-| Marges | 24, mais 20 dans le bandeau : avec 24, « Prise inaccessible depuis 20:30 » finirait à 5 du bouton |
+| Marges | 24, mais 20 dans le bandeau et la feuille : avec 24, « Prise inaccessible depuis 20:30 » finirait à 5 du bouton |
 | Icône du bandeau | disque de rayon 20, à 14 du texte |
 | Haut des majuscules | jour 24 |
-| Cadre d'un bouton | trait de 4, coins arrondis de 10, 54 de haut, 14 de chaque côté du mot |
+| Cadre d'un bouton | trait de 4, coins arrondis de 10, 54 de haut. 122 de large pour « Annuler » et « Rétablir », 148 pour les autres |
 | Batterie | 30 × 16, plus 3 pour la borne, en haut à y = 24 |
 | Souligné de points | carrés de 3 tous les 7, à 17 du milieu de l'heure |
 | Trait sous le jour affiché | 5 d'épaisseur, de la largeur du texte, 10 sous les lettres |
@@ -640,8 +648,8 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
   [#27](https://github.com/psol/chaudavant/issues/27).
 - **« Synchronisation nécessaire ».** Ce texte n'a pas encore été essayé sur l'écran.
 - **Réglages perdus.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie aussi à la console.
-- **Aucune prise mise en service.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie à la console.
-- **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
-  bouton n'a rien fait.
+- **Aucune prise mise en service.** Le texte du bandeau reste à écrire. En v1, il renvoie à la console. La feuille dit « Aucune prise en service ».
+- **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Dans la feuille, « Synchronisation… » et le bouton qui
+  disparaît suffisent à montrer que l'appui a compté. À vérifier aussi pour le bandeau.
 - **La place des noms :** vérifier avec d'autres personnes que personne n'y cherche une heure, puisque les noms
   entourent une horloge.

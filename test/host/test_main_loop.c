@@ -227,7 +227,7 @@ static void deliver(const scenario_event_t *event, void *context)
         down = false;
         post((action_t){.type = ACTION_LIFT});
     } else if (event->kind == SCENARIO_WHEEL) {
-        post((action_t){.type = ACTION_WHEEL_DOWN});
+        post((action_t){.type = event->wheel == SCENARIO_WHEEL_UP ? ACTION_WHEEL_UP : ACTION_WHEEL_DOWN});
     }
 }
 
@@ -978,6 +978,207 @@ static void test_a_touch_closes_the_band(void)
     }
 }
 
+// La feuille, au doigt ------------------------------------------------------------------------------------
+
+enum { ROW_UNDO, ROW_REDO, ROW_PLUG, ROW_LOCK };
+
+static void press_row(int row)
+{
+    scenario_tap(&scenario, 459, 702 + 70 * row);
+}
+
+static void turn_wheel(scenario_wheel_t wheel)
+{
+    scenario_wheel(&scenario, wheel);
+}
+
+static bool sheet_shows(void)
+{
+    return paint_is_black(&shown, 20, 546) && paint_is_black(&shown, 530, 546);
+}
+
+static void open_sheet(void)
+{
+    turn_wheel(SCENARIO_WHEEL_UP);
+    play();
+    wait(1000);
+    TEST_ASSERT_TRUE(sheet_shows());
+}
+
+// Trois plages choisies, et la prise a répondu. La boucle est au repos.
+static void choose_three(void)
+{
+    wait(20000);
+    for (int i = 0; i < 4; i++) {
+        if (i != 2) {
+            tap_slot(i, 4);
+        }
+    }
+    play();
+    wait(20000);
+}
+
+// Un appui pendant le dessin ne vaut pas pour l'action que personne n'a encore vue.
+static void check_fast_presses(int row)
+{
+    choose_three();
+    open_sheet();
+    for (int i = 0; row == ROW_REDO && i < 3; i++) {
+        press_row(ROW_UNDO);
+        scenario_wait(&scenario, 1000);
+    }
+    play();
+    int count = loop.state.history.done, step = row == ROW_UNDO ? -1 : 1;
+    press_row(row);
+    scenario_wait(&scenario, 100);
+    press_row(row);
+    play();
+    TEST_ASSERT_NOT_EQUAL_INT64(NEVER, board.drawn_at); // Le dessin dure encore.
+    TEST_ASSERT_EQUAL_INT(count + step, loop.state.history.done);
+    wait(1000);
+    press_row(row);
+    play();
+    TEST_ASSERT_EQUAL_INT(count + 2 * step, loop.state.history.done);
+}
+
+static void test_SAI_04_7_a_press_during_a_drawing_is_ignored(void)
+{
+    check_fast_presses(ROW_UNDO);
+}
+
+static void test_SAI_12_7_a_press_during_a_drawing_is_ignored(void)
+{
+    check_fast_presses(ROW_REDO);
+}
+
+// La minute se redessine, le texte de l'annulation ne change pas : l'appui compte.
+static void test_SAI_04_7_a_drawing_of_something_else_loses_no_press(void)
+{
+    choose_three();
+    open_sheet();
+    int count = loop.state.history.done;
+    int day = loop.drawn.shown_day;
+    scenario_tap(&scenario, 54 + 72 * (day ? 0 : 3), 592);
+    scenario_wait(&scenario, 100);
+    press_row(ROW_UNDO);
+    play();
+    TEST_ASSERT_NOT_EQUAL_INT64(NEVER, board.drawn_at);
+    TEST_ASSERT_EQUAL_INT(count - 1, loop.state.history.done);
+}
+
+static void test_SAI_04_1_undo_reaches_the_plug(void)
+{
+    schedule_t before = board.plug.schedule;
+    choose_three();
+    TEST_ASSERT_FALSE(schedule_equal(&before, &board.plug.schedule));
+    open_sheet();
+    for (int i = 0; i < 3; i++) {
+        press_row(ROW_UNDO);
+        scenario_wait(&scenario, 1000);
+    }
+    play();
+    wait(20000);
+    TEST_ASSERT_TRUE(schedule_equal(&before, &board.plug.schedule));
+}
+
+static void test_EXE_05_a_double_press_gives_one_exchange(void)
+{
+    wait(20000);
+    open_sheet();
+    int exchanges = board.exchanges;
+    press_row(ROW_PLUG);
+    press_row(ROW_PLUG);
+    play();
+    wait(20000);
+    TEST_ASSERT_TRUE(board.plug.on);
+    TEST_ASSERT_EQUAL_INT(exchanges + 1, board.exchanges);
+    press_row(ROW_PLUG);
+    play();
+    wait(20000);
+    TEST_ASSERT_FALSE(board.plug.on);
+}
+
+static void test_AFF_15_7_the_hour_ends_with_the_sheet_open(void)
+{
+    wait(20000);
+    open_sheet();
+    press_row(ROW_PLUG);
+    play();
+    wait(20000);
+    TEST_ASSERT_TRUE(board.plug.on);
+    for (int minute = 0; minute < 61; minute++) { // Un appui par minute garde l'écran déverrouillé.
+        scenario_tap(&scenario, 54, 592);
+        play();
+        wait(MINUTE_MS);
+    }
+    fake_plug_advance(&board.plug, now().utc);
+    TEST_ASSERT_FALSE(board.plug.on);
+    TEST_ASSERT_TRUE(sheet_shows());
+    TEST_ASSERT_EQUAL_INT(PLUG_LINE_OFF, loop.drawn.plug_line);
+    TEST_ASSERT_EQUAL_INT(BUTTON_TURN_ON, loop.drawn.plug_button);
+}
+
+// La prise a été allumée à son bouton, et répond pendant que le doigt règle une heure.
+static void test_AFF_15_6_the_sheet_opens_under_the_finger(void)
+{
+    fake_plug_press(&board.plug);
+    wait(700); // Le premier dessin.
+    place_t start = hour_of_slot(2, false); // Objectif.
+    tap_at(start);
+    scenario_wait(&scenario, 700);
+    place_t hour = dial_hour(dial_center(start), 17);
+    static sim_stroke_t stroke;
+    sim_stroke_begin(&stroke, hour.x, hour.y);
+    sim_stroke_hold(&stroke, 4000);
+    sim_stroke_line(&stroke, 459, 842, 500); // La réponse est arrivée. Le doigt glisse sur un bouton de la feuille.
+    scenario_stroke(&scenario, &stroke);
+    int exchanges = board.exchanges;
+    play();
+    wait(2000);
+    TEST_ASSERT_TRUE(sheet_shows());
+    TEST_ASSERT_EQUAL_INT(17 * 60, span_of(2).start);
+    TEST_ASSERT_TRUE(board.plug.on);
+    TEST_ASSERT_LESS_OR_EQUAL_INT(exchanges + 1, board.exchanges);
+    TEST_ASSERT_TRUE(loop.state.screen.unlocked);
+}
+
+// Le doigt touche ce qu'il voit : l'écran d'avant la molette, tant que l'autre n'est pas dessiné.
+static void test_SAI_02_a_touch_just_before_the_sheet_moves(void)
+{
+    wait(20000);
+    program_t before = loop.state.program;
+    turn_wheel(SCENARIO_WHEEL_UP);
+    scenario_wait(&scenario, 100);
+    tap_slot(3, 4); // Ce nom est encore affiché, là où viendra un bouton.
+    play();
+    wait(1000);
+    TEST_ASSERT_TRUE(sheet_shows());
+    TEST_ASSERT_TRUE(program_equal(&before, &loop.state.program));
+    TEST_ASSERT_TRUE(loop.state.screen.unlocked);
+    int exchanges = board.exchanges;
+    turn_wheel(SCENARIO_WHEEL_DOWN);
+    scenario_wait(&scenario, 100);
+    press_row(ROW_PLUG);
+    play();
+    wait(20000);
+    TEST_ASSERT_FALSE(sheet_shows());
+    TEST_ASSERT_TRUE(program_equal(&before, &loop.state.program));
+    TEST_ASSERT_EQUAL_INT(exchanges, board.exchanges);
+    TEST_ASSERT_FALSE(board.plug.on);
+}
+
+static void test_AFF_16_lock_by_finger(void)
+{
+    wait(20000);
+    open_sheet();
+    press_row(ROW_LOCK);
+    play();
+    wait(1000);
+    TEST_ASSERT_FALSE(loop.state.screen.unlocked);
+    TEST_ASSERT_FALSE(sheet_shows());
+    TEST_ASSERT_GREATER_THAN_INT(0, board.sleeps);
+}
+
 // Les plages saisies ailleurs qu'à l'écran ------------------------------------------------------------
 
 static slot_result_t request_change(action_type_t type, slot_request_t request)
@@ -1134,6 +1335,15 @@ int main(void)
     RUN_TEST(test_SAI_11_5_the_band_waits_for_the_end_of_the_dial);
     RUN_TEST(test_SAI_11_5_undo_by_finger);
     RUN_TEST(test_a_touch_closes_the_band);
+    RUN_TEST(test_SAI_04_7_a_press_during_a_drawing_is_ignored);
+    RUN_TEST(test_SAI_12_7_a_press_during_a_drawing_is_ignored);
+    RUN_TEST(test_SAI_04_7_a_drawing_of_something_else_loses_no_press);
+    RUN_TEST(test_SAI_04_1_undo_reaches_the_plug);
+    RUN_TEST(test_EXE_05_a_double_press_gives_one_exchange);
+    RUN_TEST(test_AFF_15_7_the_hour_ends_with_the_sheet_open);
+    RUN_TEST(test_AFF_15_6_the_sheet_opens_under_the_finger);
+    RUN_TEST(test_SAI_02_a_touch_just_before_the_sheet_moves);
+    RUN_TEST(test_AFF_16_lock_by_finger);
     RUN_TEST(test_JRN_01_an_event_is_written_once_the_screen_is_drawn);
     RUN_TEST(test_JRN_01_1_a_periodic_wake_up_is_noted);
     RUN_TEST(test_JRN_01_2_a_failed_save_is_noted);

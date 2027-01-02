@@ -9,7 +9,7 @@
 
 // Dans le style du nom du logo : chaque caractère est plus gras que le précédent. Le zéro devant, comme dans 07:30,
 // garde les cinq graisses.
-static void draw_hour(page_t *page, int minute)
+static void draw_hour(page_t *page, int center_y, int minute)
 {
     char time[16];
     snprintf(time, sizeof(time), "%02d:%02d", minute / 60, minute % 60);
@@ -20,7 +20,7 @@ static void draw_hour(page_t *page, int minute)
     for (int i = 0, x = RING_X - width / 2; i < CLOCK_FONTS; i++) {
         const font_t *font = &font_clock[i];
         char text[] = {time[i], 0};
-        paint_text(page, font, text, x, RING_Y - font->cap_height / 2, ALIGN_LEFT, PAINT_BLACK);
+        paint_text(page, font, text, x, center_y - font->cap_height / 2, ALIGN_LEFT, PAINT_BLACK);
         x += paint_text_width(font, text);
     }
 }
@@ -62,18 +62,19 @@ static void draw_arrows(page_t *page, int x, int y)
     }
 }
 
-static void draw_plug(page_t *page, center_t sign, center_text_t text)
+static void draw_plug(page_t *page, int center_y, center_t sign, center_text_t text)
 {
     static const char *const TEXTS[] = {
         [CENTER_TEXT_MODIFIED] = "Modifié",      [CENTER_TEXT_SYNCING] = "Synchronisation",
         [CENTER_TEXT_SAVED] = "Enregistré",      [CENTER_TEXT_ANSWERS] = "La prise répond",
         [CENTER_TEXT_PLUG_ON] = "Prise allumée", [CENTER_TEXT_PLUG_OFF] = "Prise éteinte",
     };
-    const int face_x = RING_X - PLUG_FACE_X, sign_x = RING_X + SIGN_X, sign_y = PLUG_Y + SIGN_Y;
-    paint_box(page, (rect_t){RING_X - PLUG_LEFT, PLUG_Y - PLUG_TOP, PLUG_SIZE, PLUG_SIZE}, PLUG_CORNER, PLUG_STROKE);
-    paint_ring(page, (point_t){face_x, PLUG_Y}, PLUG_FACE_RADIUS, PLUG_STROKE);
-    draw_disc(page, face_x - PLUG_HOLE_X, PLUG_Y + PLUG_HOLE_Y, PLUG_HOLE_RADIUS, PAINT_BLACK);
-    draw_disc(page, face_x + PLUG_HOLE_X, PLUG_Y + PLUG_HOLE_Y, PLUG_HOLE_RADIUS, PAINT_BLACK);
+    const int plug_y = center_y - PLUG_RISE;
+    const int face_x = RING_X - PLUG_FACE_X, sign_x = RING_X + SIGN_X, sign_y = plug_y + SIGN_Y;
+    paint_box(page, (rect_t){RING_X - PLUG_LEFT, plug_y - PLUG_TOP, PLUG_SIZE, PLUG_SIZE}, PLUG_CORNER, PLUG_STROKE);
+    paint_ring(page, (point_t){face_x, plug_y}, PLUG_FACE_RADIUS, PLUG_STROKE);
+    draw_disc(page, face_x - PLUG_HOLE_X, plug_y + PLUG_HOLE_Y, PLUG_HOLE_RADIUS, PAINT_BLACK);
+    draw_disc(page, face_x + PLUG_HOLE_X, plug_y + PLUG_HOLE_Y, PLUG_HOLE_RADIUS, PAINT_BLACK);
     draw_disc(page, sign_x, sign_y, SIGN_RADIUS + SIGN_GAP, PAINT_WHITE);
     draw_disc(page, sign_x, sign_y, SIGN_RADIUS, PAINT_BLACK);
     if (sign == CENTER_PLUG_CHECKED) {
@@ -83,27 +84,27 @@ static void draw_plug(page_t *page, center_t sign, center_text_t text)
     } else {
         draw_dots(page, sign_x, sign_y);
     }
-    paint_text(page, &font_medium, TEXTS[text], RING_X, RING_Y + CENTER_TEXT_GAP, ALIGN_CENTER, PAINT_BLACK);
+    paint_text(page, &font_medium, TEXTS[text], RING_X, center_y + CENTER_TEXT_GAP, ALIGN_CENTER, PAINT_BLACK);
 }
 
-void draw_center(const view_t *view, page_t *page)
+void draw_center(const view_t *view, page_t *page, int center_y)
 {
     switch (view->center) {
     case CENTER_LOGO:
-        paint_image(page, logo_bits, LOGO_WIDTH, LOGO_HEIGHT, RING_X - LOGO_MIDDLE_X, RING_Y - LOGO_MIDDLE_Y);
+        paint_image(page, logo_bits, LOGO_WIDTH, LOGO_HEIGHT, RING_X - LOGO_MIDDLE_X, center_y - LOGO_MIDDLE_Y);
         break;
     case CENTER_NOTHING:
         break;
     case CENTER_PLUG_WAITING:
     case CENTER_PLUG_SYNCING:
     case CENTER_PLUG_CHECKED:
-        draw_plug(page, view->center, view->center_text);
+        draw_plug(page, center_y, view->center, view->center_text);
         break;
     // Pas encore dessinés : le chat « Problème » et « non vérifiée », dans le ticket #38.
     case CENTER_PROBLEM:
     case CENTER_HOUR_UNVERIFIED:
     case CENTER_HOUR:
-        draw_hour(page, view->minute);
+        draw_hour(page, center_y, view->minute);
         break;
     }
 }

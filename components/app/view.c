@@ -146,7 +146,7 @@ view_t app_view(const app_state_t *state)
     view.can_undo = view.undo.kind && !blocked;
     view.can_redo = view.redo.kind && !blocked;
     view.band_button = band_button(state, view.band, view.can_undo);
-    if (view.band == BAND_UNREACHABLE) {
+    if (blocked == BLOCKED_UNREACHABLE) {
         view.since = state->plug.contact_utc;
     } else if (view.band == BAND_UNVERIFIED || view.center_text == CENTER_TEXT_UNVERIFIED) {
         view.since = state->clock.verified_at;
@@ -162,7 +162,7 @@ static bool change_equal(const change_t *a, const change_t *b)
 {
     return a->kind == b->kind && a->slot == b->slot && a->day == b->day && a->active == b->active &&
            a->before.start == b->before.start && a->before.end == b->before.end && a->after.start == b->after.start &&
-           a->after.end == b->after.end;
+           a->after.end == b->after.end && a->number == b->number;
 }
 
 bool view_equal_except_minute(const view_t *a, const view_t *b)

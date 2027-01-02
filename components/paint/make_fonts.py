@@ -20,7 +20,7 @@ DIGITS = "0123456789:"
 # L'ASCII, les lettres et signes de Latin-1, puis ce qui manque au français.
 TEXT = "".join(map(chr, [*range(0x20, 0x7f), *range(0xa0, 0x100)])) + "ŒœŸ–—‘’“”…€"
 INTER = [("small", "SemiBold", 22, TEXT), ("medium", "SemiBold", 28, TEXT), ("title", "Bold", 40, TEXT),
-         ("button", "Bold", 22, TEXT),
+         ("button", "Bold", 22, TEXT), ("notice", "Medium", 22, TEXT),
          ("arc_name", "Medium", 78, TEXT), ("arc_chosen", "Bold", 78, TEXT),
          ("arc_time", "SemiBold", 66, DIGITS)]
 # L'heure, dans le style du nom du logo : une graisse par caractère, voir specs/screen_design.md.

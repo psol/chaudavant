@@ -9,8 +9,6 @@
 
 #define RADIANS_PER_MINUTE (2 * (float)M_PI / HALF_DAY)
 
-static const point_t CENTER = {RING_X, RING_Y};
-
 typedef struct {
     int low, high; // Rayons entre lesquels se dessinent les plages.
 } depth_t;
@@ -59,9 +57,9 @@ static void leave_midnight_gap(piece_t *piece, const part_t *parts, int count, i
     }
 }
 
-static void paint_piece(page_t *page, piece_t piece, ink_t ink)
+static void paint_piece(page_t *page, point_t center, piece_t piece, ink_t ink)
 {
-    paint_sector(page, CENTER, (sector_t){piece.inner, piece.outer, piece.from * RADIANS_PER_MINUTE,
+    paint_sector(page, center, (sector_t){piece.inner, piece.outer, piece.from * RADIANS_PER_MINUTE,
                                           piece.to * RADIANS_PER_MINUTE}, ink);
 }
 
@@ -90,7 +88,7 @@ typedef struct {
     part_t parts[2][SLOT_MAX];
 } halves_t;
 
-static void draw_slot(page_t *page, const halves_t *halves, int slot, bool active)
+static void draw_slot(page_t *page, point_t center, const halves_t *halves, int slot, bool active)
 {
     const part_t *morning = find_part(halves->parts[0], halves->count[0], slot);
     const part_t *afternoon = find_part(halves->parts[1], halves->count[1], slot);
@@ -112,10 +110,10 @@ static void draw_slot(page_t *page, const halves_t *halves, int slot, bool activ
     }
     // Tout le contour en noir, puis tout l'intérieur en blanc.
     for (int i = 0; i < count; i++) {
-        paint_piece(page, pieces[i], PAINT_BLACK);
+        paint_piece(page, center, pieces[i], PAINT_BLACK);
     }
     for (int i = 0; i < count && !active; i++) {
-        paint_piece(page, inside(pieces[i]), PAINT_WHITE);
+        paint_piece(page, center, inside(pieces[i]), PAINT_WHITE);
     }
 }
 
@@ -136,7 +134,7 @@ static int covered_depth(const part_t *parts, int count, bool afternoon, int hou
     return depth;
 }
 
-static void draw_hours(page_t *page, const part_t *parts, int count, bool afternoon)
+static void draw_hours(page_t *page, int center_y, const part_t *parts, int count, bool afternoon)
 {
     int side = afternoon ? 1 : -1;
     for (int hour = 0; hour < 12; hour++) {
@@ -149,28 +147,29 @@ static void draw_hours(page_t *page, const part_t *parts, int count, bool aftern
             int radius = RING_RADIUS + side * (depth + NUMBER_GAP);
             snprintf(text, sizeof(text), "%d", afternoon ? hour + 12 : hour);
             paint_text(page, &font_small, text, lroundf(RING_X + dx * radius),
-                       lroundf(RING_Y + dy * radius) - font_small.cap_height / 2, ALIGN_CENTER, PAINT_BLACK);
+                       lroundf(center_y + dy * radius) - font_small.cap_height / 2, ALIGN_CENTER, PAINT_BLACK);
         } else if (hour % 3 && !depth) {
             for (int i = 0; i < TICK_LENGTH; i++) {
                 int radius = RING_RADIUS + side * i;
                 paint_rect(page, (rect_t){lroundf(RING_X + dx * radius) - TICK_WIDTH / 2,
-                                          lroundf(RING_Y + dy * radius) - TICK_WIDTH / 2, TICK_WIDTH, TICK_WIDTH},
+                                          lroundf(center_y + dy * radius) - TICK_WIDTH / 2, TICK_WIDTH, TICK_WIDTH},
                            PAINT_BLACK);
             }
         }
     }
 }
 
-void draw_ring(const view_t *view, page_t *page)
+void draw_ring(const view_t *view, page_t *page, int center_y)
 {
+    const point_t center = {RING_X, center_y};
     halves_t halves;
-    paint_ring(page, CENTER, RING_RADIUS + RING_THICKNESS / 2, RING_THICKNESS);
+    paint_ring(page, center, RING_RADIUS + RING_THICKNESS / 2, RING_THICKNESS);
     for (int half = 0; half < 2; half++) {
         halves.count[half] = find_parts(&view->program, view->order, half, halves.parts[half]);
-        draw_hours(page, halves.parts[half], halves.count[half], half);
+        draw_hours(page, center_y, halves.parts[half], halves.count[half], half);
     }
     for (int i = 0; i < view->program.count; i++) {
         int slot = view->order[i];
-        draw_slot(page, &halves, slot, slot_is_active(&view->program, slot, view->shown_day));
+        draw_slot(page, center, &halves, slot, slot_is_active(&view->program, slot, view->shown_day));
     }
 }

@@ -10,6 +10,7 @@
 // L'anneau.
 #define RING_X 270
 #define RING_Y 440
+#define RING_Y_SHEET 298    // Feuille ouverte, il remonte.
 #define RING_RADIUS 198     // Milieu du trait.
 #define RING_THICKNESS 5
 #define RING_GAP 6          // Du milieu du trait aux plages.
@@ -37,8 +38,8 @@
 #define DOTS_STEP 7
 #define DOT_SIZE 3
 
-// La prise au centre de l'anneau. Tout part de PLUG_Y, sauf le texte. Dessin de référence : specs/images/plug-ok.svg.
-#define PLUG_Y (RING_Y - 32)
+// La prise au centre de l'anneau. Tout part du milieu de la prise, sauf le texte. Dessin de référence : specs/images/plug-ok.svg.
+#define PLUG_RISE 32        // Du centre de l'anneau, vers le haut, au milieu de la prise.
 #define PLUG_LEFT 61        // Du centre de l'anneau au bord gauche : la prise et son signe sont centrés ensemble.
 #define PLUG_TOP 53
 #define PLUG_SIZE 107
@@ -66,8 +67,11 @@
 #define BAND_MARGIN 20      // Plus petite que MARGIN : « Prise inaccessible depuis 20:30 » touche presque son bouton.
 #define BAND_ICON_RADIUS 20
 #define BAND_ICON_GAP 14    // De l'icône au texte.
+
+// Un bouton du bandeau ou de la feuille.
 #define BUTTON_HEIGHT 54
-#define BUTTON_PADDING 14   // De chaque côté du mot, à l'intérieur du trait.
+#define BUTTON_NARROW 122   // « Annuler » et « Rétablir », trait compris : leurs textes sont les plus longs.
+#define BUTTON_WIDE 148     // Les autres. Plus large, « Réessayer » toucherait « Prise inaccessible depuis 20:30 ».
 #define BUTTON_STROKE 4
 #define BUTTON_CORNER 10
 #define BUTTON_TOUCH 8      // La zone à toucher commence avant le cadre, et va jusqu'au bord de l'écran.
@@ -75,7 +79,13 @@
 // Le semainier.
 #define WEEK_X 54           // Centre du premier petit anneau.
 #define WEEK_Y 864
+#define WEEK_Y_SHEET 592    // Feuille ouverte.
 #define WEEK_STEP 72
 #define WEEK_RADIUS 20      // Bord extérieur du trait.
 #define WEEK_NAME_GAP 42    // Du centre au haut du nom du jour.
 #define WEEK_TOP 30         // De la zone à toucher au centre.
+
+// La feuille.
+#define SHEET_Y 544         // Haut du trait, de l'épaisseur de celui du bandeau.
+#define SHEET_ROW_Y 702     // Milieu de la première ligne.
+#define SHEET_ROW_STEP 70

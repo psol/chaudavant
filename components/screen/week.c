@@ -18,11 +18,11 @@ static void draw_part(page_t *page, point_t center, const float radii[2], int st
     paint_sector(page, center, (sector_t){radii[0], radii[1], start * radians, end * radians}, PAINT_BLACK);
 }
 
-void draw_week(const view_t *view, page_t *page, targets_t *targets)
+void draw_week(const view_t *view, page_t *page, targets_t *targets, int center_y, int bottom)
 {
     static const char *const NAMES[] = {"lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."};
     for (int day = 0; day < DAY_COUNT; day++) {
-        point_t center = {WEEK_X + day * WEEK_STEP, WEEK_Y};
+        point_t center = {WEEK_X + day * WEEK_STEP, center_y};
         day_union_t on = day_union(&view->program, day);
         for (int i = 0; i < on.count; i++) {
             span_t span = on.spans[i];
@@ -31,14 +31,14 @@ void draw_week(const view_t *view, page_t *page, targets_t *targets)
         }
         paint_ring(page, center, WEEK_RADIUS, WEEK_THICKNESS);
         const char *name = NAMES[weekday(view, day)];
-        int name_y = WEEK_Y + WEEK_NAME_GAP, width = paint_text_width(&font_small, name);
+        int name_y = center_y + WEEK_NAME_GAP, width = paint_text_width(&font_small, name);
         paint_text(page, &font_small, name, center.x, name_y, ALIGN_CENTER, PAINT_BLACK);
         if (day == view->shown_day) {
             paint_rounded(page, (rect_t){center.x - width / 2, name_y + font_small.cap_height + UNDERLINE_GAP, width,
                                          UNDERLINE}, UNDERLINE / 2, PAINT_BLACK);
         }
-        targets_add_rect(targets, (rect_t){center.x - WEEK_STEP / 2, WEEK_Y - WEEK_TOP, WEEK_STEP,
-                                           SCREEN_HEIGHT - WEEK_Y + WEEK_TOP},
+        targets_add_rect(targets, (rect_t){center.x - WEEK_STEP / 2, center_y - WEEK_TOP, WEEK_STEP,
+                                           bottom - center_y + WEEK_TOP},
                          (action_t){.type = ACTION_DAY, .day = day});
     }
 }

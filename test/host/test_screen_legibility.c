@@ -5,12 +5,14 @@
 #include <string.h>
 
 #include "dial.h"
+#include "local_time.h"
 #include "random_runs.h"
 #include "screen.h"
 #include "unity.h"
 
 #define GAP 3  // Pixels blancs au moins autour d'un texte.
 #define EDGE 2 // Et au moins jusqu'au bord de l'écran.
+#define AT_WIDEST (20 * 60 + 40) // « 20:40 »
 #define SIZE (SCREEN_WIDTH * SCREEN_HEIGHT)
 
 static uint8_t bits[PAGE_BYTES(SCREEN_WIDTH, SCREEN_HEIGHT)], new_bits[sizeof(bits)];
@@ -23,6 +25,7 @@ static char problem[160];
 
 void setUp(void)
 {
+    local_time_set_zone(TIMEZONE_PARIS);
 }
 
 void tearDown(void)
@@ -237,11 +240,35 @@ static view_t random_view(random_t *random, int count, const char *const *names,
     return view;
 }
 
+// Ce que peut dire la feuille, quelle que soit l'action : un nom parmi les plus larges, et chaque ligne de la prise.
+static void open_sheet(random_t *random, view_t *view)
+{
+    view->control = CONTROL_SHEET;
+    change_t *changes[] = {&view->undo, &view->redo};
+    for (int i = 0; i < 2; i++) {
+        *changes[i] = (change_t){.kind = random_between(random, CHANGE_NONE, CHANGE_SPAN),
+                                 .slot = random_between(random, 0, view->program.count - 1),
+                                 .day = random_between(random, 0, DAY_COUNT - 1),
+                                 .active = random_chance(random, 50),
+                                 .after = {AT_WIDEST, AT_WIDEST}};
+    }
+    view->can_undo = random_chance(random, 50);
+    view->can_redo = random_chance(random, 50);
+    view->plug_line = random_between(random, PLUG_LINE_SYNCING, PLUG_LINE_OFF);
+    bool unreachable = view->plug_line == PLUG_LINE_UNREACHABLE;
+    view->plug_button = unreachable ? BUTTON_RETRY : view->plug_line >= PLUG_LINE_ON ? BUTTON_TURN_BACK_ON : BUTTON_NONE;
+    view->since = utc_from_local(view->program.today - random_between(random, 0, 1) * random_between(random, 0, 400),
+                                 random_between(random, 0, DAY_END - 1) * 60);
+}
+
 static void check_random_screen(random_t *random)
 {
     static const char *const NAMES[] = {"Tigre", "Glacier", "Objectif", "Long", "Musique", "Balai", "Été", "Matin tôt",
                                         "Après-midi", "Télétravail", "Maman dort"};
     view_t view = random_view(random, random_between(random, 2, SLOT_MAX), NAMES, 11);
+    if (view.unlocked && random_chance(random, 30)) {
+        open_sheet(random, &view);
+    }
     draw(&view);
     char message[400];
     int length = snprintf(message, sizeof(message), "%s :", problem);
@@ -256,6 +283,39 @@ static void check_random_screen(random_t *random)
 static void test_AFF_10_no_text_touches_anything(void)
 {
     random_runs(300, check_random_screen);
+}
+
+// La place la plus serrée : le jour le plus long au-dessus d'une plage qui finit à minuit, feuille ouverte.
+static void test_AFF_16_3_the_title_is_clear_of_the_ring(void)
+{
+    for (int end = 20 * 60; end <= DAY_END; end += SLOT_STEP) {
+        for (int active = 0; active < 2; active++) {
+            view_t view = {.unlocked = true, .center = CENTER_HOUR, .control = CONTROL_SHEET};
+            slot_add(&view.program, "Tigre", (span_t){19 * 60, end});
+            slot_set_active(&view.program, 0, 0, active);
+            draw(&view);
+            TEST_ASSERT_TRUE_MESSAGE(!problem[0], problem);
+        }
+    }
+}
+
+// Le plus large de chaque ligne, avec les noms les plus larges que l'on accepte.
+static void test_AFF_16_the_rows_are_clear_of_their_buttons(void)
+{
+    static const char *const NAMES[] = {"Réveil tardif", "Moustache", "Après-midi", "&&&&&&&&&", "Télétravail", "Maman dort"};
+    for (int i = 0; i < 6; i++) {
+        TEST_ASSERT_TRUE(screen_name_fits(NAMES[i]));
+        for (int kind = CHANGE_ACTIVE; kind <= CHANGE_SPAN; kind++) {
+            view_t view = {.unlocked = true, .center = CENTER_HOUR, .control = CONTROL_SHEET, .can_undo = true, .can_redo = true,
+                           .plug_line = PLUG_LINE_UNREACHABLE, .plug_button = BUTTON_RETRY};
+            view.program.today = 20831;
+            view.since = utc_from_local(view.program.today - (kind == CHANGE_SPAN ? 388 : 0), AT_WIDEST * 60);
+            slot_add(&view.program, NAMES[i], (span_t){19 * 60, 20 * 60});
+            view.undo = view.redo = (change_t){.kind = kind, .active = true, .after = {AT_WIDEST, AT_WIDEST}};
+            draw(&view);
+            TEST_ASSERT_TRUE_MESSAGE(!problem[0], problem);
+        }
+    }
 }
 
 // Le cadran, avec les noms les plus larges que l'on accepte : chaque heure avec 5 minutes de plus que la précédente.
@@ -325,6 +385,8 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_AFF_10_no_text_touches_anything);
+    RUN_TEST(test_AFF_16_3_the_title_is_clear_of_the_ring);
+    RUN_TEST(test_AFF_16_the_rows_are_clear_of_their_buttons);
     RUN_TEST(test_SAI_10_the_dial_is_legible);
     RUN_TEST(test_AFF_17_the_center_is_clear_of_the_morning);
     RUN_TEST(test_a_name_too_long_is_seen);

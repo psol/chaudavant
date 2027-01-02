@@ -209,7 +209,7 @@ est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
 | Nom d'une plage touché | Prise accessible, aucun contrôle ouvert | Choisit ou enlève la plage | Le jour affiché |
 | Cadran ouvert | | | Le jour affiché |
 | Cadran fermé | Heure différente | Change la plage | |
-| « Annuler », « Rétablir » | Prise accessible | Revient ou avance d'une action | Le jour de cette action (`SAI-12`) |
+| « Annuler », « Rétablir » | Prise accessible, et l'action nommée à l'écran est bien la suivante | Revient ou avance d'une action | Le jour de cette action (`SAI-12`) |
 | Jour touché | Cadran fermé, prise accessible | | Ce jour |
 | La date change | | La semaine se décale. Plus rien à annuler | Il garde sa date : demain devient aujourd'hui. Aujourd'hui et automatique ne changent pas |
 | Plage ajoutée, renommée ou retirée | | Change les plages. Plus rien à annuler | |
@@ -217,6 +217,9 @@ est de fermer la feuille ([#30](https://github.com/psol/chaudavant/issues/30)).
 
 Annuler l'heure d'une plage qui n'est pas choisie le jour affiché montre le premier jour où elle l'est. S'il n'y en a pas, le jour
 affiché ne change pas.
+
+Chaque action a un numéro, qui ne sert qu'une fois. L'écran le donne avec l'appui sur « Annuler » ou « Rétablir ». Un appui fait avant
+que l'écran nomme l'action suivante porte encore l'ancien numéro : il est ignoré (`SAI-04`, `SAI-12`).
 
 Le jour choisi ne redevient automatique qu'au verrouillage. Tout changement du programme demande un enregistrement en flash.
 
@@ -234,7 +237,7 @@ jamais deux à la fois.
 | En attente | Programme changé, mais encore différent de celui du dernier échange réussi | | En attente, 10 secondes de plus |
 | En attente | Programme revenu à celui du dernier échange réussi | | Aucun |
 | En attente | Fin de l'attente, ou écran verrouillé | Cadran fermé | En cours |
-| En cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | Prise accessible | En cours. La commande est notée |
+| En cours | « Allumer 1 h », « Éteindre » ou « Rallumer » | Prise accessible | En cours. La commande est notée, sauf si cet échange fait déjà la même |
 | En cours | Écran déverrouillé | | En cours : il compte comme celui du réveil |
 | En cours | Fini | Commande notée | En cours : un nouvel échange, avec la commande et les changements |
 | En cours | Fini | Programme changé entre-temps | En attente |
@@ -248,6 +251,7 @@ jamais deux à la fois.
 - **Un changement annulé pendant l'attente,** par « Annuler » ou par un deuxième appui, ne laisse rien à envoyer. L'attente s'arrête sans
   échange. Sinon, l'écran montrerait « Synchronisation », puis « La prise répond », sans raison visible. Si un seul changement sur deux
   est annulé, l'autre part normalement.
+- **Un double appui sur « Allumer 1 h »** ne lance pas deux échanges : le second vient avant que l'écran ait retiré le bouton.
 - **Avant la première commande à la prise,** « correction commencée » demande de noter en flash qu'un envoi commence. L'échange attend que
   ce soit fait. Sinon, une coupure ressemblerait à une prise modifiée par quelqu'un d'autre. L'accord porte le numéro de l'échange, comme
   l'abandon.

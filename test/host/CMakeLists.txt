@@ -134,19 +134,22 @@ add_host_test(test_panel_rows
 
 set(screen ${root}/components/screen)
 set(screen_sources ${screen}/screen.c ${screen}/targets.c ${screen}/ring.c ${screen}/lanes.c ${screen}/slots_around.c
-    ${screen}/week.c ${screen}/center.c ${screen}/band.c ${screen}/logo.c ${screen}/dial.c ${screen}/dial_image.c)
+    ${screen}/week.c ${screen}/center.c ${screen}/band.c ${screen}/button.c ${screen}/sheet.c ${screen}/logo.c ${screen}/dial.c ${screen}/dial_image.c)
 set(screen_includes ${screen}/include ${paint}/include ${app}/include ${actions}/include ${clock}/include
     ${slots}/include ${local_time}/include)
 add_host_test(test_screen
     SOURCES test_screen.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
+        ${local_time}/local_time.c
     INCLUDES ${screen_includes})
 add_host_test(test_dial
     SOURCES test_dial.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
+        ${local_time}/local_time.c
     INCLUDES ${screen_includes})
 target_compile_definitions(test_dial PRIVATE STROKE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/strokes")
 # Chaque dessin passe d'abord par le test, qui mesure la distance entre les textes et le reste.
 add_host_test(test_screen_legibility
     SOURCES test_screen_legibility.c ${screen_sources} ${paint_sources} ${slots}/slots.c ${slots}/program.c
+        ${local_time}/local_time.c
     INCLUDES ${screen_includes})
 foreach(function paint_clear paint_rect paint_rounded paint_box paint_sector paint_ring paint_image paint_text
         paint_text_arc)
@@ -163,6 +166,12 @@ add_host_test(test_main_loop
         ${paint_sources} ${app_sources}
     INCLUDES ${main_loop} ${main_loop}/include ${day_screen} ${journal}/include ${root}/components/network/include
         ${screen_includes})
+
+# La feuille, de la logique au dessin. Chaque texte dessiné passe d'abord par le test.
+add_host_test(test_sheet
+    SOURCES test_sheet.c app_scene.c ${screen_sources} ${paint_sources} ${app_sources}
+    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${screen_includes})
+target_link_options(test_sheet PRIVATE "-Wl,--wrap=paint_text")
 
 # Les échanges avec la prise simulée, avec la vraie logique du contrôleur.
 set(plug ${root}/components/plug)

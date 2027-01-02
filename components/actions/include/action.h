@@ -14,7 +14,7 @@ typedef enum {
     ACTION_HOUR,      // Heure d'une plage : `slot`, `end`.
     ACTION_DIAL,      // Cadran. L'heure visée n'est pas encore affichée : voir ACTION_DIAL_SHOWN.
     ACTION_DAY,       // Jour du semainier : `day`.
-    ACTION_BUTTON,    // `button`.
+    ACTION_BUTTON,    // `button`, `change`.
     ACTION_ELSEWHERE, // Rien de tout cela.
     ACTION_LIFT,      // Doigt levé.
     // Molette.
@@ -91,7 +91,10 @@ typedef struct {
         int16_t minute;
         int8_t day;     // 0 pour aujourd'hui.
         int8_t charge;  // En pour cent.
-        button_t button;
+        struct {
+            button_t button;
+            uint32_t change; // Pour « Annuler » et « Rétablir » : le numéro de l'action que l'écran nommait.
+        };
         technical_mode_t mode;
         plug_address_t plug;
         struct {

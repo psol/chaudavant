@@ -103,6 +103,17 @@ void paint_ring(page_t *page, point_t center, float radius, float thickness)
     paint_sector(page, center, (sector_t){radius - thickness, radius, 0, TURN}, PAINT_BLACK);
 }
 
+void paint_fade(page_t *page, rect_t rect)
+{
+    for (int y = larger(rect.y, 0); y < smaller(rect.y + rect.h, page->height); y++) {
+        for (int x = larger(rect.x, 0); x < smaller(rect.x + rect.w, page->width); x++) {
+            if ((x + y) % 2) {
+                set_pixel(page, x, y, PAINT_WHITE);
+            }
+        }
+    }
+}
+
 void paint_image(page_t *page, const uint8_t *bits, int width, int height, int x, int y)
 {
     for (int dy = 0; dy < height; dy++) {

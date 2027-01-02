@@ -127,6 +127,7 @@ static void random_action(random_t *random)
         break;
     case ACTION_BUTTON:
         action.button = random_between(random, 0, BUTTON_COUNT - 1);
+        action.change = scene.state.history.last_number - random_between(random, 0, 2); // Parfois un ancien écran.
         break;
     case ACTION_BATTERY:
         action.charge = random_between(random, 5, 40);
@@ -164,7 +165,7 @@ static void touch_shown_button(random_t *random)
     if (view.control == CONTROL_SHEET) {
         button = random_chance(random, 50) ? view.plug_button : random_chance(random, 50) ? BUTTON_UNDO : BUTTON_REDO;
     }
-    scene_do((action_t){.type = ACTION_BUTTON, .button = button});
+    scene_touch_button(button);
 }
 
 // Un réglage au cadran, avec le doigt qui reste parfois posé.

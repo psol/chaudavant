@@ -357,10 +357,10 @@ static void test_a_new_change_forgets_what_could_be_redone(void)
     }
     TEST_ASSERT_EQUAL_INT(HISTORY_SIZE, history.count);
     for (int i = HISTORY_SIZE + 2; i >= 3; i--) {
-        TEST_ASSERT_EQUAL_INT(i % DAY_COUNT, history_undo(&history, &program).day);
+        TEST_ASSERT_EQUAL_INT(i % DAY_COUNT, history_undo(&history, history_to_undo(&history).number, &program).day);
     }
-    TEST_ASSERT_EQUAL_INT(CHANGE_NONE, history_undo(&history, &program).kind);
-    history_redo(&history, &program);
+    TEST_ASSERT_EQUAL_INT(CHANGE_NONE, history_undo(&history, history_to_undo(&history).number, &program).kind);
+    history_redo(&history, history_to_redo(&history).number, &program);
     history_add(&history, (change_t){.kind = CHANGE_ACTIVE, .slot = TIGRE});
     TEST_ASSERT_EQUAL_INT(CHANGE_NONE, history_to_redo(&history).kind);
     TEST_ASSERT_EQUAL_INT(2, history.count);

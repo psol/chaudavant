@@ -63,6 +63,9 @@ void paint_sector(page_t *page, point_t center, sector_t sector, ink_t ink);
 // Cercle complet. `radius` va jusqu'au bord extérieur du trait.
 void paint_ring(page_t *page, point_t center, float radius, float thickness);
 
+// Grise ce qui est déjà dessiné : un pixel sur deux devient blanc, en damier.
+void paint_fade(page_t *page, rect_t rect);
+
 // Une image d'un bit par pixel, chaque ligne complétée à l'octet. Seuls ses points noirs se dessinent.
 void paint_image(page_t *page, const uint8_t *bits, int width, int height, int x, int y);
 

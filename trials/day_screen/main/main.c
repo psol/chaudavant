@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Firmware temporaire des tickets #34 à #36. Il assemble les composants du produit. L'horloge et la prise sont simulées, et les
+// Firmware temporaire des tickets #34 à #37. Il assemble les composants du produit. L'horloge et la prise sont simulées, et les
 // choix ne sont pas gardés en flash. Seul le journal est vrai. Le déroulé est dans README.md.
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "esp_attr.h"
+#include "esp_console.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "fake_plug.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "journal.h"
 #include "local_time.h"
@@ -24,7 +28,7 @@
 #define CHARGE 80
 #define MAGIC 0x64617935
 
-// Les plages d'essai. La molette vers le haut passe aux suivantes.
+// Les plages d'essai. La commande `example` les choisit.
 typedef struct {
     int count;
     struct {
@@ -71,6 +75,8 @@ static instant_t now(void)
 static QueueHandle_t requests; // Boîte aux lettres.
 static TaskHandle_t plug_task;
 static fake_plug_t plug;
+static SemaphoreHandle_t plug_lock;   // La console appuie aussi sur son bouton.
+static volatile bool is_unplugged;    // La commande `plug` : elle ne répond plus.
 
 static void start_exchange(const exchange_request_t *request)
 {
@@ -85,7 +91,34 @@ static void correct(uint32_t number)
 
 static void abandon_exchange(uint32_t number)
 {
-    printf("ABANDONED %" PRIu32 "\n", number); // N'arrive pas : cette prise répond toujours.
+    printf("ABANDONED %" PRIu32 "\n", number); // N'arrive pas : débranchée, elle échoue aussitôt.
+}
+
+// Débranchée, ses tâches ne se font pas, et elle est éteinte en revenant.
+static void set_plug(bool unplugged)
+{
+    xSemaphoreTake(plug_lock, portMAX_DELAY);
+    fake_plug_advance(&plug, now().utc);
+    if (unplugged) {
+        plug.on = false;
+        plug.off_at = 0;
+    }
+    is_unplugged = unplugged;
+    xSemaphoreGive(plug_lock);
+}
+
+static bool needs_correction(const exchange_request_t *request)
+{
+    xSemaphoreTake(plug_lock, portMAX_DELAY);
+    bool needs = fake_plug_needs_correction(&plug, request, now().utc);
+    xSemaphoreGive(plug_lock);
+    return needs;
+}
+
+static void fail(const exchange_request_t *request)
+{
+    printf("FAILED %" PRIu32 ", plug unplugged\n", request->number);
+    post_action((action_t){.type = ACTION_EXCHANGE_FAILED, .exchange.number = request->number});
 }
 
 // Comme le fera l'échange avec la vraie prise.
@@ -95,7 +128,7 @@ static void note_sync(const exchange_request_t *request)
     program_t program = request->program;
     program_set_today(&program, local_from_utc(utc).date);
     plug_report_t report = {.schedule = plug.schedule, .revision = plug.revision, .on = plug.on,
-                            .source = PLUG_SOURCE_BLUETOOTH, .has_time = true, .time = utc};
+                            .source = plug.source, .has_time = true, .time = utc};
     unsigned causes = plug_check(&program, &request->record, utc, &report);
     post_journal_event(&(journal_event_t){
         .kind = JOURNAL_SYNC, .utc = utc, .sync = {&program, &request->record, &report, causes}});
@@ -128,8 +161,13 @@ static void run_plug(void *context)
     while (true) {
         xQueueReceive(requests, &request, portMAX_DELAY);
         vTaskDelay(pdMS_TO_TICKS(ANSWER_MS));
+        if (is_unplugged) {
+            fail(&request);
+            continue;
+        }
+        bool needs = needs_correction(&request);
         note_sync(&request);
-        if (fake_plug_needs_correction(&plug, &request, now().utc)) {
+        if (needs) {
             post_action((action_t){.type = ACTION_CORRECTION_STARTED, .exchange.number = request.number});
             uint32_t allowed = 0;
             while (allowed != request.number) {
@@ -138,7 +176,9 @@ static void run_plug(void *context)
             vTaskDelay(pdMS_TO_TICKS(ANSWER_MS));
         }
         static exchange_report_t report;
+        xSemaphoreTake(plug_lock, portMAX_DELAY);
         report = fake_plug_answer(&plug, &request, now().utc);
+        xSemaphoreGive(plug_lock);
         printf("ANSWER %" PRIu32 ", plug %s\n", request.number, plug.on ? "on" : "off");
         note_correction(&request, &report);
         post_exchange_report(&report);
@@ -171,11 +211,8 @@ static void lifted(void)
 
 static void wheel(wheel_t direction)
 {
-    if (direction == WHEEL_UP) {
-        kept.example = (kept.example + 1) % EXAMPLE_COUNT;
-        esp_restart();
-    } else if (direction == WHEEL_DOWN) {
-        post_action((action_t){.type = ACTION_WHEEL_DOWN}); // Déverrouille l'écran.
+    if (direction == WHEEL_UP || direction == WHEEL_DOWN) {
+        post_action((action_t){.type = direction == WHEEL_UP ? ACTION_WHEEL_UP : ACTION_WHEEL_DOWN});
     }
 }
 
@@ -219,6 +256,61 @@ static void sleep_now(int seconds)
     printf("SLEEP %d s, not done in this trial\n", seconds);
 }
 
+// La console, par le port série -------------------------------------------------------------------------
+
+static int cmd_example(int argc, char **argv)
+{
+    int example = argc == 2 ? atoi(argv[1]) : 0;
+    if (example < 1 || example > (int)EXAMPLE_COUNT) {
+        printf("example 1 to %d\n", (int)EXAMPLE_COUNT);
+        return 1;
+    }
+    kept.example = example - 1;
+    esp_restart();
+}
+
+static int cmd_button(int argc, char **argv)
+{
+    if (is_unplugged) {
+        printf("The plug is unplugged\n");
+        return 1;
+    }
+    xSemaphoreTake(plug_lock, portMAX_DELAY);
+    fake_plug_advance(&plug, now().utc);
+    fake_plug_press(&plug);
+    printf("Plug %s by its button\n", plug.on ? "on" : "off");
+    xSemaphoreGive(plug_lock);
+    return 0;
+}
+
+static int cmd_plug(int argc, char **argv)
+{
+    if (argc != 2 || (strcmp(argv[1], "in") && strcmp(argv[1], "out"))) {
+        printf("plug in|out\n");
+        return 1;
+    }
+    set_plug(!strcmp(argv[1], "out"));
+    return 0;
+}
+
+static void start_console(void)
+{
+    static const esp_console_cmd_t COMMANDS[] = {
+        {.command = "example", .help = "example 1|2|3|4: restarts with 4, 5, 3 or 2 slots", .func = cmd_example},
+        {.command = "button", .help = "Presses the button of the plug", .func = cmd_button},
+        {.command = "plug", .help = "plug out|in: the plug stops answering, or answers again", .func = cmd_plug},
+    };
+    esp_console_repl_t *repl;
+    esp_console_repl_config_t config = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
+    esp_console_dev_uart_config_t device = ESP_CONSOLE_DEV_UART_CONFIG_DEFAULT();
+    config.prompt = ">";
+    ESP_ERROR_CHECK(esp_console_new_repl_uart(&device, &config, &repl));
+    for (size_t i = 0; i < sizeof(COMMANDS) / sizeof(COMMANDS[0]); i++) {
+        ESP_ERROR_CHECK(esp_console_cmd_register(&COMMANDS[i]));
+    }
+    ESP_ERROR_CHECK(esp_console_start_repl(repl));
+}
+
 static main_loop_start_t make_start(void)
 {
     main_loop_start_t start = {.clock_known = true, .charge = CHARGE, .cause = ACTION_WOKEN_BY_WHEEL};
@@ -237,7 +329,12 @@ static main_loop_start_t make_start(void)
     saved->contact_utc = saved->verified_at = saved->tried_at = start_utc;
     plug.schedule = schedule_for_day(&saved->program, 0);
     day_union_t today = day_union(&saved->program, 0);
-    plug.on = union_is_on(&today, START_MINUTE * 60); // Conforme au départ.
+    // Conforme au départ.
+    plug.on = union_is_on(&today, START_MINUTE * 60);
+    plug.source = PLUG_SOURCE_TASK;
+    plug.utc = start_utc;
+    int left = minutes_left_on(&saved->program, START_MINUTE);
+    plug.off_at = left ? start_utc + left * 60 : 0;
     plug_record_sent(&saved->record, &saved->program, 0, plug.revision);
     return start;
 }
@@ -262,7 +359,8 @@ void app_main(void)
     }
     main_loop_init(&FUNCTIONS);
     requests = xQueueCreate(1, sizeof(exchange_request_t));
-    if (!requests || xTaskCreate(run_plug, "plug", 4096, NULL, 4, &plug_task) != pdPASS) {
+    plug_lock = xSemaphoreCreateMutex();
+    if (!requests || !plug_lock || xTaskCreate(run_plug, "plug", 4096, NULL, 4, &plug_task) != pdPASS) {
         printf("FAILED: no memory\n");
         return;
     }
@@ -275,5 +373,6 @@ void app_main(void)
     if (journal_restarted_after_error(&restart)) {
         post_journal_event(&(journal_event_t){.kind = JOURNAL_RESTART, .utc = now().utc, .restart = restart});
     }
+    start_console();
     main_loop_run(&start);
 }
