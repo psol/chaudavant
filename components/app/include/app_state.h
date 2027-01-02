@@ -30,7 +30,8 @@ typedef struct {
 } screen_state_t;
 
 typedef struct {
-    bool provisioned;    // Une prise est mise en service.
+    bool provisioned;    // Une prise est mise en service,
+    plug_address_t address; // et voici son adresse.
     bool reached;        // Résultat du dernier essai.
     int64_t contact_utc; // Dernier contact, 0 si jamais.
     int64_t tried_ms;    // Début du dernier essai.
@@ -127,6 +128,7 @@ typedef struct {
     control_state_t control;
     alert_state_t alerts;
     mode_state_t mode;
+    bool settings_lost; // La flash était illisible. Jusqu'à la mise en service d'une prise : rien ne part avant (AFF-04).
     bool save_failed;  // Un enregistrement en flash est à recommencer,
     bool save_retried; // et l'a déjà été.
 } app_state_t;
@@ -137,6 +139,8 @@ typedef struct {
     plug_record_t record;
     unsigned causes;
     bool provisioned;
+    plug_address_t address;
+    bool settings_lost;
     bool reached;
     int64_t contact_utc;
     int64_t wifi_until;

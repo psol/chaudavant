@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Firmware temporaire du ticket #18. Il assemble les composants du produit, avec la vraie prise et le vrai serveur de temps. Le
+// Firmware temporaire des tickets #18 et #19. Il assemble les composants du produit, avec la vraie prise et le vrai serveur de temps. Le
 // M5Paper a son écran, le Metro n'en a pas : la console remplace alors le toucher et la molette. Le déroulé est dans README.md.
 #include <inttypes.h>
 #include <stdio.h>
@@ -25,10 +25,10 @@
 #include "nvs_flash.h"
 #include "plug_command.h"
 #include "plug_task.h"
+#include "saved_state_store.h"
+#include "slot_command.h"
 #include "web.h"
 
-#define NAMESPACE "trial"
-#define KEY "saved"
 #define CHARGE 80
 #define NAMES {"Tigre", "Glacier", "Musique", "Objectif", "Long"}
 
@@ -40,31 +40,6 @@ static RTC_NOINIT_ATTR uint32_t next_mode; // WEB_ALONE : ce démarrage ne sert 
 static instant_t now(void)
 {
     return (instant_t){.utc = controller_clock_now(), .ms = esp_timer_get_time() / 1000};
-}
-
-// Assez pour l'essai. Le produit aura un format qui supporte une mise à jour (ticket #19).
-static bool save(const app_saved_t *saved)
-{
-    nvs_handle_t nvs;
-    if (nvs_open(NAMESPACE, NVS_READWRITE, &nvs) != ESP_OK) {
-        return false;
-    }
-    bool saved_well = nvs_set_blob(nvs, KEY, saved, sizeof(*saved)) == ESP_OK && nvs_commit(nvs) == ESP_OK;
-    nvs_close(nvs);
-    return saved_well;
-}
-
-static void load(app_saved_t *saved)
-{
-    nvs_handle_t nvs;
-    size_t size = sizeof(*saved);
-    if (nvs_open(NAMESPACE, NVS_READONLY, &nvs) != ESP_OK) {
-        return;
-    }
-    if (nvs_get_blob(nvs, KEY, saved, &size) != ESP_OK || size != sizeof(*saved)) {
-        memset(saved, 0, sizeof(*saved));
-    }
-    nvs_close(nvs);
 }
 
 // La mémoire interne : tout ce que le Bluetooth et le WiFi utilisent. `lowest` est le pire moment depuis le démarrage.
@@ -79,6 +54,17 @@ static void print_memory(const char *when)
 static void note_refusal(size_t size, uint32_t caps, const char *function)
 {
     esp_rom_printf("MEMORY REFUSED %u bytes, caps %x, %s\n", (unsigned)size, (unsigned)caps, function);
+}
+
+// Le JSON prend de la mémoire interne pendant un instant : `lowest` le montre s'il fait un nouveau minimum.
+static bool save_state(const app_saved_t *saved)
+{
+    int64_t start_us = esp_timer_get_time();
+    bool done = saved_state_save(saved);
+    printf("SAVED %s in %d ms, %d slots\n", done ? "well" : "BADLY", (int)((esp_timer_get_time() - start_us) / 1000),
+           saved->program.count);
+    print_memory("after saving");
+    return done;
 }
 
 static void write_journal(const journal_event_t *event)
@@ -155,25 +141,25 @@ static int cmd_slot(int argc, char **argv)
 
 // Remplace les plages. Redémarre comme un réveil : l'enregistrement de la
 // boucle principale n'est pas protégé contre une autre tâche.
-static int cmd_slots(int argc, char **argv)
+static int cmd_plan(int argc, char **argv)
 {
     static const char *const SLOT_NAMES[] = NAMES;
     static app_saved_t saved;
-    load(&saved);
+    saved_state_load(&saved);
     saved.program = (program_t){.today = local_from_utc(controller_clock_now()).date};
     for (int i = 1; i < argc && i <= SLOT_MAX; i++) {
         int from_hour, from_minute, to_hour, to_minute;
         if (sscanf(argv[i], "%d:%d-%d:%d", &from_hour, &from_minute, &to_hour, &to_minute) != 4 ||
             slot_add(&saved.program, SLOT_NAMES[i - 1],
                      (span_t){from_hour * 60 + from_minute, to_hour * 60 + to_minute}) != SLOT_OK) {
-            printf("slots 9:00-10:15 11:00-12:00.   multiples of 5 minutes, 15 at least. A final dot: no day.\n");
+            printf("plan 9:00-10:15 11:00-12:00.   multiples of 5 minutes, 15 at least. A final dot: no day.\n");
             return 1;
         }
         for (int day = 0; argv[i][strlen(argv[i]) - 1] != '.' && day < DAY_COUNT; day++) {
             slot_set_active(&saved.program, i - 1, day, true);
         }
     }
-    save(&saved);
+    saved_state_save(&saved);
     esp_restart();
 }
 
@@ -213,9 +199,25 @@ static int cmd_web(int argc, char **argv)
     return 0;
 }
 
+// Un enregistrement abîmé, pour voir ce qu'en fait le démarrage. Ne touche à rien d'autre en flash.
+static int cmd_spoil(int argc, char **argv)
+{
+    nvs_handle_t nvs;
+    ESP_ERROR_CHECK(nvs_open("state", NVS_READWRITE, &nvs));
+    ESP_ERROR_CHECK(nvs_set_blob(nvs, "json", "{\"program\"", 10));
+    ESP_ERROR_CHECK(nvs_commit(nvs));
+    nvs_close(nvs);
+    esp_restart();
+}
+
 static int cmd_restart(int argc, char **argv)
 {
     esp_restart();
+}
+
+static bool start_entry(void)
+{
+    return start_technical_mode(MODE_ENTRY);
 }
 
 static void start_console(void)
@@ -224,11 +226,12 @@ static void start_console(void)
         {.command = "wheel", .help = "wheel up|down", .func = cmd_wheel},
         {.command = "press", .help = "press on|off|back|retry|lock, in the sheet", .func = cmd_press},
         {.command = "slot", .help = "slot <n>: taps the name of a slot, from 0", .func = cmd_slot},
-        {.command = "slots", .help = "slots 9:00-10:15 11:00-12:00. : replaces the slots, restarts", .func = cmd_slots},
+        {.command = "plan", .help = "plan 9:00-10:15 11:00-12:00. : replaces the slots, restarts", .func = cmd_plan},
         {.command = "shift", .help = "shift <seconds>: moves the controller clock", .func = cmd_shift},
         {.command = "clock", .help = "Time and free memory", .func = cmd_clock},
         {.command = "trace", .help = "trace on|off: messages exchanged with the plug", .func = cmd_trace},
         {.command = "web", .help = "web: serves a page beside the normal program. web alone: restarts to do only that", .func = cmd_web},
+        {.command = "spoil", .help = "Damages the saved state, then restarts", .func = cmd_spoil},
         {.command = "restart", .help = "Restarts the board", .func = cmd_restart},
     };
     esp_console_repl_t *repl;
@@ -246,7 +249,8 @@ static void start_console(void)
         ESP_ERROR_CHECK(esp_console_cmd_register(&COMMANDS[i]));
     }
     ESP_ERROR_CHECK(plug_command_register());
-    ESP_ERROR_CHECK(network_command_register(controller_clock_read_server));
+    ESP_ERROR_CHECK(slot_command_register());
+    ESP_ERROR_CHECK(network_command_register(&(network_command_functions_t){start_entry, end_technical_mode, read_time_server}));
     ESP_ERROR_CHECK(esp_console_start_repl(repl));
 }
 
@@ -261,7 +265,7 @@ static __attribute__((noinline)) void measure(void)
 
 void app_main(void)
 {
-    static const main_loop_functions_t FUNCTIONS = {now, save, display_show, start_exchange, correct, abandon, write_journal,
+    static const main_loop_functions_t FUNCTIONS = {now, save_state, display_show, start_exchange, correct, abandon, write_journal,
                                                     sleep_now};
     heap_caps_register_failed_alloc_callback(note_refusal);
     print_memory("at start");
@@ -271,6 +275,7 @@ void app_main(void)
     if (next_mode == WEB_ALONE) { // Sans la boucle principale, ni l'écran : il garde son image.
         next_mode = 0;
         printf("plug_exchange, web server alone\n");
+        main_loop_init(&FUNCTIONS); // Ses boîtes aux lettres, vides : aucune prise n'est connue.
         if (plug_task_start()) {
             web_run(print_memory);
         }
@@ -279,7 +284,10 @@ void app_main(void)
     start.clock_known = controller_clock_start(NULL);
     start.charge = CHARGE;
     start.cause = ACTION_WOKEN_BY_WHEEL;
-    load(&start.saved);
+    static const char *const RESULTS[] = {"read", "none, new controller", "UNREADABLE"};
+    saved_state_result_t result = saved_state_load(&start.saved);
+    start.saved_is_unreadable = result == SAVED_STATE_UNREADABLE;
+    printf("STATE %s\n", RESULTS[result]);
     measure(); // Avant la boucle, qui réserve la même place.
     main_loop_init(&FUNCTIONS);
     if (!display_start()) {
@@ -294,7 +302,7 @@ void app_main(void)
     print_memory("with Bluetooth");
     start_console();
     // Le dernier contact dit si le firmware vivait encore quand la console s'est tue.
-    printf("plug_exchange, plug %s, clock %s, last contact %" PRId64 "\n", plug_is_known() ? "known" : "unknown",
+    printf("plug_exchange, plug %s, clock %s, last contact %" PRId64 "\n", start.saved.provisioned ? "known" : "unknown",
            start.clock_known ? "known" : "unknown", start.saved.contact_utc);
     main_loop_run(&start);
 }

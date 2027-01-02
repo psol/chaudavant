@@ -160,7 +160,9 @@ affiché jusqu'à sa résolution. Un problème non bloquant est affiché au rév
 11. Si la prise répond, mais que son état est inexpliqué (`EXE-06`), l'écran dit qu'elle ne suit pas la programmation et propose de
     réessayer. L'utilisateur peut ignorer le message et programmer la prise. Le message revient à chaque réveil par
     l'utilisateur, et reste affiché en veille.
-12. Au réveil par l'utilisateur, tout problème passe avant une prise commandée à la main : son message s'affiche, et
+12. Si les réglages enregistrés sont illisibles, l'écran dit qu'ils sont perdus. Ce problème est bloquant, et dure jusqu'à ce qu'une prise
+    soit remise en service (`SRV-01`). D'ici là, rien n'est envoyé à la prise, qui garde ses tâches.
+13. Au réveil par l'utilisateur, tout problème passe avant une prise commandée à la main : son message s'affiche, et
     l'écran ne propose pas de lui-même de l'éteindre ou de la rallumer (`AFF-15`).
 
 **Vérification :** hôte pour l'état affiché et la [lisibilité mesurée](testing.md#la-lisibilité-mesurée). Humain, une fois,
@@ -168,10 +170,12 @@ pour la compréhension des messages.
 
 **Notes :**
 
-- **Bloquant :** rien ne peut être programmé. Il y a trois cas : l'heure est inconnue, la prise est
-  inaccessible, ou aucune prise n'est mise en service. Sans l'heure, on ne sait pas quel jour est demain. Les actions qui peuvent résoudre le problème
+- **Bloquant :** rien ne peut être programmé. Il y a quatre cas : l'heure est inconnue, les réglages sont perdus, aucune prise
+  n'est mise en service, ou la prise est inaccessible. Sans l'heure, on ne sait pas quel jour est demain. Les actions qui peuvent résoudre le problème
   restent accessibles, comme réessayer ou mettre en service une autre prise. En cas de doute sur l'utilité d'une action pour
   débloquer, il vaut mieux la rendre accessible.
+- **Réglages perdus :** le contrôleur montre de nouveau les plages d'exemple (`PLG-07`). Envoyées aussitôt, elles allumeraient la prise à une heure que
+  l'utilisateur n'a pas choisie. Il ressaisit d'abord ses plages, puis remet la prise en service.
 - **Non bloquant :** l'heure n'est pas vérifiée, la batterie est faible, ou l'état de la prise est inexpliqué. On peut encore programmer la prise, et cela reste la
   priorité.
 - La batterie faible n'a pas de bouton : la seule réponse est de brancher le contrôleur.

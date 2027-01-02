@@ -131,6 +131,8 @@ static void test_band(void)
     TEST_ASSERT_FALSE(scene_view().slots_react);
     state->plug.provisioned = false;
     assert_band(BAND_NO_PLUG, BUTTON_NONE);
+    state->settings_lost = true;
+    assert_band(BAND_LOST, BUTTON_NONE);
     state->clock.known = false;
     assert_band(BAND_NO_TIME, BUTTON_RETRY);
     // La feuille et le cadran le cachent.
@@ -166,6 +168,9 @@ static void test_plug_line(void)
     assert_line(PLUG_LINE_UNREACHABLE, BUTTON_RETRY);
     state->plug.provisioned = false;
     assert_line(PLUG_LINE_NO_PLUG, BUTTON_NONE);
+    state->settings_lost = true;
+    assert_line(PLUG_LINE_NO_PLUG, BUTTON_NONE);
+    state->settings_lost = false;
     state->clock.known = false;
     assert_line(PLUG_LINE_NO_TIME, BUTTON_RETRY);
     state->exchange.phase = EXCHANGE_RUNNING;

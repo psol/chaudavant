@@ -132,7 +132,7 @@ static void random_action(random_t *random)
         action.charge = random_between(random, 5, 40);
         break;
     case ACTION_MODE_STARTED:
-        action.mode = random_between(random, MODE_SLOTS, MODE_PLUG_WIFI);
+        action.mode = random_between(random, MODE_ENTRY, MODE_PLUG_WIFI);
         break;
     case ACTION_CORRECTION_STARTED: // Une réponse d'un ancien échange.
     case ACTION_EXCHANGE_FAILED:

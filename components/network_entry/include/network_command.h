@@ -6,5 +6,12 @@
 #include "esp_err.h"
 #include "network.h"
 
-// Le firmware fournit read_server : il note lui-même le résultat dans son état.
-esp_err_t network_command_register(server_reading_t (*read_server)(void));
+// Fournis par le firmware. Le produit ouvre MODE_ENTRY avec start_technical_mode() et donne read_time_server(), qui note le
+// résultat dans l'état.
+typedef struct {
+    bool (*start_mode)(void);
+    void (*end_mode)(void);
+    server_reading_t (*read_server)(void);
+} network_command_functions_t;
+
+esp_err_t network_command_register(const network_command_functions_t *functions);

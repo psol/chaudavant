@@ -187,6 +187,23 @@ connexions au plus.
 
 **Certitude :** mesuré une fois dans chaque mode. Une prise en 2.x, qui rejoindrait aussi ce réseau, n'est pas essayée.
 
+### État enregistré en flash malgré des arrêts brusques
+
+L'état du contrôleur, [une entrée de NVS en JSON](design.md#conservation-de-létat), se relit après un arrêt brusque juste après un changement. On
+retrouve l'ancien état ou le nouveau, jamais autre chose.
+
+- **Arrêts :** 40 sur 40 suivis d'une relecture réussie. Dans 12 cas, l'ancien nom de la plage est resté. Dans les 28 autres, c'est le nouveau.
+- **État illisible :** abîmé exprès, il est refusé et noté au journal. Les plages d'exemple reviennent, et aucune prise n'est en service. Après
+  un autre redémarrage, c'est toujours le cas. La prise remise en service, elle est retrouvée au démarrage suivant.
+- **Durée d'un enregistrement :** de 8 à 91 ms, 21 ms en médiane au second essai.
+- **Mémoire interne libre, au pire :** 32 Ko, pendant un essai avec l'écran, le Bluetooth et le WiFi.
+
+**Essai :** 2027-01-02, `trials/plug_exchange` sur le M5Paper avec la vraie prise, commandes `trial.py state`, deux fois, et `trial.py lost`.
+Chaque arrêt tombe au hasard, moins d'une demi-seconde après la saisie d'un nom.
+
+**Certitude :** observé sur deux essais, le même jour, et une seule fois pour l'état illisible. Le processeur est arrêté par l'USB, mais la flash garde son alimentation : une batterie qui se vide n'est
+pas essayée. Rien ne montre qu'un arrêt est tombé pendant l'écriture elle-même.
+
 ### Application de 1,5 Mo sur le M5Paper
 
 Avec l'écran, le cadran, le Bluetooth et le WiFi, l'application fait 1,4 Mo. Avec un petit serveur web, elle dépasse la partition de 1500 Ko des

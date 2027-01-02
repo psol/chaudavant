@@ -5,6 +5,7 @@
 // et n'y reste connecté que le temps de la lecture.
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #define NETWORK_NAME_SIZE 33     // Avec le zéro final.
@@ -32,8 +33,12 @@ typedef struct {
 
 // Remplace le réseau enregistré en flash, sans chiffrement (SEC-03). Un mot de passe vide désigne un réseau
 // ouvert. NVS doit être initialisé.
+// Volontairement à part de l'état de l'application, qui circule entre les tâches : seul ce composant relit le mot de passe.
 bool network_save(const char *name, const char *password);
 
 // CONFIG_LWIP_SNTP_STARTUP_DELAY=n évite d'attendre jusqu'à 5 secondes, WiFi allumé.
 // Règle l'heure du système. `correction_ms` reçoit ce que le serveur lui a ajouté.
 network_result_t network_read_time(int64_t *correction_ms);
+
+// La cause à noter au journal (JRN-01), ou NULL après une lecture réussie. Jamais le nom du réseau. Fonction pure.
+const char *network_failure(network_result_t result);

@@ -155,7 +155,7 @@ static const action_t ACTIONS[] = {
     {.type = ACTION_SLOT_ADDED},
     {.type = ACTION_SLOT_RENAMED},
     {.type = ACTION_SLOT_REMOVED},
-    {.type = ACTION_MODE_STARTED, .mode = MODE_SLOTS},
+    {.type = ACTION_MODE_STARTED, .mode = MODE_ENTRY},
     {.type = ACTION_MODE_ENDED},
     {.type = ACTION_PLUG_PROVISIONED},
 };
@@ -324,7 +324,8 @@ static void test_every_action_in_every_situation(void)
             }
             app_state_t before = scene.state;
             effects_t effects;
-            transition_input_t input = {.now = scene.now, .report = &done, .request = &REQUEST};
+            transition_input_t input = {.now = scene.now, .report = &done, .request = &REQUEST,
+                                        .name_fits = true};
             transition(&scene.state, &action, &input, &effects);
             char actual[32];
             describe(&before, &scene.state, actual);

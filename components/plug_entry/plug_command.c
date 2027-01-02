@@ -29,9 +29,9 @@ static void write_text(const char *text)
     fflush(stdout);
 }
 
-static void provisioned(void)
+static void provisioned(const plug_address_t *address)
 {
-    post_action((action_t){.type = ACTION_PLUG_PROVISIONED});
+    post_action((action_t){.type = ACTION_PLUG_PROVISIONED, .plug = *address});
 }
 
 static const plug_dialog_port_t PORT = {read_character, write_text,  start_technical_mode, end_technical_mode,

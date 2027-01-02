@@ -16,7 +16,7 @@
 #include "exchange.h"
 #include "provisioning.h"
 
-// NVS doit être initialisé : la prise mise en service y est retenue. Faux si le Bluetooth ne démarre pas.
+// NVS doit être initialisé, pour le Bluetooth. Faux si le Bluetooth ne démarre pas.
 bool plug_task_start(void);
 
 // Pour la boucle principale. Aucune de ces fonctions n'attend.
@@ -26,7 +26,7 @@ void plug_abandon_exchange(uint32_t number);
 
 // Pour la console, pendant un mode technique : aucun échange n'est alors en cours. Elles attendent la fin de l'opération. Ne
 // pas les appeler de deux tâches à la fois.
-bool plug_is_known(void); // Une prise est déjà en service.
+bool plug_is_known(void); // Une prise est déjà en service, selon l'état.
 int plug_search(found_plug_t found[PLUG_FOUND_MAX]); // Nombre de prises à portée.
 // `on_step` est appelée dans la tâche de l'appelant.
 provisioning_result_t plug_provision(const plug_address_t *address, void (*on_step)(provisioning_step_t step));

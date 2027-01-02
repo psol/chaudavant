@@ -18,7 +18,8 @@ void scene_do(action_t action)
         scene.clock_lost = 0;
         scene_shift_clock(lost);
     }
-    transition_input_t input = {.now = scene.now, .report = &scene.report, .request = &scene.slot_request};
+    transition_input_t input = {.now = scene.now, .report = &scene.report, .request = &scene.slot_request,
+                                .name_fits = !scene.name_is_wide};
     transition(&scene.state, &action, &input, &scene.effects);
     if (scene.effects.save) {
         scene.flash = app_saved(&scene.state);

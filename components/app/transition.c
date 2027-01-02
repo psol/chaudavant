@@ -212,11 +212,13 @@ static void plug_provisioned(step_t *step)
     plug_state_t *plug = &step->state->plug;
     *plug = (plug_state_t){
         .provisioned = true,
+        .address = step->action->plug,
         .reached = true,
         .contact_utc = step->state->now.utc,
         .tried_ms = plug->tried_ms,
         .accepted = {.today = step->state->program.today},
     };
+    step->state->settings_lost = false;
     step->effects->save = true;
 }
 
@@ -418,6 +420,10 @@ static void apply_request(step_t *step)
     step->effects->reply = true;
     if (!console_is_ready(step->state)) {
         step->effects->result = SLOT_REFUSED_BUSY;
+        return;
+    }
+    if (step->action->type != ACTION_SLOT_REMOVED && !step->input->name_fits) {
+        step->effects->result = SLOT_REFUSED_WIDE;
         return;
     }
     slot_result_t result = step->action->type == ACTION_SLOT_ADDED ? slot_add(program, request->name, request->span)

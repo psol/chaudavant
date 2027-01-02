@@ -54,10 +54,12 @@ void tearDown(void)
 {
 }
 
+static const char *const NAMES[SLOT_MAX] = {"Tigre", "Glacier", "Lucarne", "Musique", "Balai"};
+
 // Ajoute une plage, active ce jour seulement.
 static void add(int day, span_t span)
 {
-    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_add(&program, "Tigre", span));
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_add(&program, NAMES[program.count], span));
     TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_set_active(&program, program.count - 1, day, true));
 }
 
@@ -251,7 +253,7 @@ static void follow_a_week(random_t *random)
 {
     setUp();
     for (int slot = 0; slot < SLOT_MAX; slot++) {
-        slot_add(&program, "Tigre", random_span(random));
+        slot_add(&program, NAMES[slot], random_span(random));
     }
     for (int day = 0; day < DAY_COUNT; day++) {
         program.active[day] = random_between(random, 0, 31) & random_between(random, 0, 31);

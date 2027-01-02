@@ -59,7 +59,10 @@ static band_t band(const app_state_t *state, blocked_t blocked)
         return BAND_NONE; // La feuille le remplace, et le cadran ne doit pas être interrompu.
     }
     if (blocked) {
-        return blocked == BLOCKED_NO_TIME ? BAND_NO_TIME : blocked == BLOCKED_NO_PLUG ? BAND_NO_PLUG : BAND_UNREACHABLE;
+        return blocked == BLOCKED_NO_TIME   ? BAND_NO_TIME
+               : blocked == BLOCKED_LOST    ? BAND_LOST
+               : blocked == BLOCKED_NO_PLUG ? BAND_NO_PLUG
+                                            : BAND_UNREACHABLE;
     }
     if (state->alerts.effect) {
         plug_effect_t effect = app_immediate_effect(state);
@@ -93,9 +96,9 @@ static plug_line_t plug_line(const app_state_t *state, blocked_t blocked)
         return PLUG_LINE_SYNCING;
     }
     if (blocked) {
-        return blocked == BLOCKED_NO_TIME   ? PLUG_LINE_NO_TIME
-               : blocked == BLOCKED_NO_PLUG ? PLUG_LINE_NO_PLUG
-                                            : PLUG_LINE_UNREACHABLE;
+        return blocked == BLOCKED_NO_TIME                              ? PLUG_LINE_NO_TIME
+               : blocked == BLOCKED_LOST || blocked == BLOCKED_NO_PLUG ? PLUG_LINE_NO_PLUG
+                                                                       : PLUG_LINE_UNREACHABLE;
     }
     plug_effect_t effect = app_immediate_effect(state);
     if (effect) {

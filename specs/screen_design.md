@@ -639,6 +639,7 @@ Dessinées ou essayées les 2026-12-29 et 2026-12-30.
 - **Le début d'un envoi.** « Synchronisation » l'annonce maintenant au centre. Voir ce qu'il reste à étudier dans
   [#27](https://github.com/psol/chaudavant/issues/27).
 - **« Synchronisation nécessaire ».** Ce texte n'a pas encore été essayé sur l'écran.
+- **Réglages perdus.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie aussi à la console.
 - **Aucune prise mise en service.** Le texte de ce problème bloquant reste à écrire. En v1, il renvoie à la console.
 - **Un essai qui échoue encore.** Le même message revient, sans rien de nouveau. Vérifier à l'essai qu'on ne croit pas que le
   bouton n'a rien fait.

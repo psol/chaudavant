@@ -42,7 +42,7 @@ typedef enum {
     ACTION_SLOT_REMOVED,
     ACTION_MODE_STARTED, // `mode`. Répétée dans le même mode, elle dit que la console sert encore.
     ACTION_MODE_ENDED,
-    ACTION_PLUG_PROVISIONED,
+    ACTION_PLUG_PROVISIONED, // `plug`.
     ACTION_TYPE_COUNT, // Nombre de types que reçoit la fonction de transition.
     // Ce que donne le pilote du toucher : `point`. La boucle principale garde ces deux types pour elle.
     ACTION_TOUCH, // Le doigt se pose. Elle le remplace par l'une des actions du toucher, d'après l'écran affiché.
@@ -64,10 +64,16 @@ typedef enum {
 // Les modes techniques. En v1, ils passent par la console.
 typedef enum {
     MODE_NONE,
-    MODE_SLOTS,        // Saisie des plages.
+    MODE_ENTRY,        // Saisie : les plages, ou le réseau WiFi du contrôleur.
     MODE_PROVISIONING, // Mise en service d'une prise.
     MODE_PLUG_WIFI,    // Le WiFi de la prise est actif.
 } technical_mode_t;
+
+// L'adresse Bluetooth d'une prise.
+typedef struct {
+    uint8_t type;     // Au sens de NimBLE : 0 publique, 1 aléatoire.
+    uint8_t value[6]; // Octet de poids faible en premier, comme NimBLE.
+} plug_address_t;
 
 typedef struct {
     action_type_t type;
@@ -87,6 +93,7 @@ typedef struct {
         int8_t charge;  // En pour cent.
         button_t button;
         technical_mode_t mode;
+        plug_address_t plug;
         struct {
             uint32_t number;
             bool server; // Échec du serveur de temps : la prise n'a pas été essayée.

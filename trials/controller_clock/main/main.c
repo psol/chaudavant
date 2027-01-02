@@ -55,6 +55,16 @@ static server_reading_t read_server(void)
     return reading;
 }
 
+// Sans boucle principale, rien n'est à retenir pendant la saisie.
+static bool start_mode(void)
+{
+    return true;
+}
+
+static void end_mode(void)
+{
+}
+
 static int cmd_read(int argc, char **argv)
 {
     read_server();
@@ -148,7 +158,7 @@ void app_main(void)
     for (size_t i = 0; i < sizeof(COMMANDS) / sizeof(COMMANDS[0]); i++) {
         ESP_ERROR_CHECK(esp_console_cmd_register(&COMMANDS[i]));
     }
-    ESP_ERROR_CHECK(network_command_register(read_server));
+    ESP_ERROR_CHECK(network_command_register(&(network_command_functions_t){start_mode, end_mode, read_server}));
     printf("Prêt : controller_clock, redémarrage %d\n", esp_reset_reason());
     print_clock();
     ESP_ERROR_CHECK(esp_console_start_repl(repl));

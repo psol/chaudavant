@@ -5,11 +5,14 @@
     trial.py setup <port> <fin du nom de la prise>   # Met cette prise en service.
     trial.py auto <port>       # La suite de l'essai, sans personne. Environ 35 minutes.
     trial.py paper <port>      # Mémoire et vitesse du M5Paper, sans personne. Environ 15 minutes.
+    trial.py state <port>      # L'état en flash et la commande slots, avec 20 arrêts brusques. Environ 10 minutes.
+    trial.py lost <port> <fin du nom de la prise>    # Abîme l'état en flash, puis remet la prise en service.
     trial.py listen <port> <secondes> [commande ...] # Envoie des commandes, puis écoute.
 
 Tout ce que la carte affiche est ajouté à journal.log, à côté de ce script.
 """
 import pathlib
+import random
 import re
 import sys
 import time
@@ -18,7 +21,7 @@ import serial
 
 LOG = pathlib.Path(__file__).resolve().parent / "journal.log"
 SHOWN = ("JOURNAL", "EXCHANGE", "CORRECT", "ABANDONED", "CLOCK", "MEMORY", "SPEED", "SHOW", "WEB", "FAILED", "Guru", "plug_exchange", "Étape", "Échec",
-         "Mise en service", "Prise", "Le WiFi", "1 :", "2 :", "3 :", "4 :")
+         "Mise en service", "Prise", "Le WiFi", "Le contrôleur", "STATE", "SAVED", "C'est fait", "Refusé", "Rien n'est", "1 :", "2 :", "3 :", "4 :", "5 :")
 
 
 class Board:
@@ -59,6 +62,9 @@ class Board:
                     found = text
             if found:
                 return found
+            rest = self.buffer.decode(errors="replace")
+            if until == "Nom : " and until in rest:  # Une question attend sa réponse sur la même ligne.
+                return rest
         return None
 
     def send(self, command, seconds=2, until=None):
@@ -66,6 +72,33 @@ class Board:
         print(f"{time.strftime('%H:%M:%S')} > {command}", flush=True)
         self.port.write(command.encode() + b"\n")
         return self.listen(seconds, until)
+
+    def reset(self):
+        """Arrête la carte net, à n'importe quel moment d'une écriture, puis la redémarre. Le M5Paper a une batterie : débrancher l'USB
+        ne l'arrête pas."""
+        self.port.rts = True
+        time.sleep(0.1)
+        self.port.rts = False
+
+    def started(self):
+        """Attend la fin du démarrage. Rend la ligne qui dit si l'état a été lu."""
+        state = self.listen(30, "STATE")
+        self.listen(30, "last contact")
+        return state
+
+    def slots(self, command="slots", name=None):
+        """Rend le texte affiché par la commande, liste comprise."""
+        mark = len(self.log_text())
+        self.send(command, 140, "Nom : " if name else "1 : ")  # Un échange peut être en cours.
+        if name:
+            self.send(name, 10, "1 : ")
+        self.listen(2)
+        return self.log_text()[mark:]
+
+    def slots_refused(self):
+        mark = len(self.log_text())
+        self.send("slots", 140, "Le contrôleur est occupé")
+        return self.log_text()[mark:]
 
     def press(self, button):
         """Réveille l'écran, ouvre la feuille, puis appuie. Chaque échange prend quelques secondes."""
@@ -102,7 +135,7 @@ def auto(board):
     start = (int(time.time()) // 300 + 2) * 300  # Dans 5 à 10 minutes.
     first = f"{clock_text(start)}-{clock_text(start + 900)}"
     second = f"{clock_text(start + 1200)}-{clock_text(start + 2100)}"
-    board.send(f"slots {first} {second}", 30)
+    board.send(f"plan {first} {second}", 30)
     board.send("trace on")
     board.press("on")
     board.press("off")
@@ -129,9 +162,74 @@ def auto(board):
     print("Fin")
 
 
+def state(board):
+    failures = []
+
+    def check(what, passed):
+        print("CHECK", "ok    " if passed else "FAILED", what, flush=True)
+        if not passed:
+            failures.append(what)
+
+    text = board.slots("slots add 14:00 15:30", "Été indien")
+    check("add, with accents", "C'est fait" in text and re.search(r"\d : Été indien, de 14:00 à 15:30", text))
+    if failures:  # La suite change cette plage.
+        return
+    number = re.findall(r"(\d) : Été indien", text)[-1]
+    check("same name refused", "porte déjà ce nom" in board.slots("slots add 16:00 17:00", "Été indien"))
+    check("wide name refused", "ne peut pas montrer" in board.slots("slots add 16:00 17:00", "Mmmmmmmmmmmmmmmmmmmm"))
+    check("bad hours refused", "Refusé : la plage va" in board.slots("slots add 16:00 16:05", "Musique"))
+
+    board.send("plug wifi on", 140, "Le WiFi")
+    check("other mode refused", "Le contrôleur est occupé" in board.slots_refused())
+    board.send("plug wifi off", 60, "Le WiFi")
+    board.listen(20)
+
+    old, before, after = "Été indien", 0, 0
+    for cut in range(20):
+        new = f"Essai {cut}"
+        board.send(f"slots rename {number}", 140, "Nom : ")
+        board.port.write(new.encode() + b"\n")
+        time.sleep(random.uniform(0, 0.4))  # Un enregistrement suit aussitôt le nom, d'autres suivent avec l'échange.
+        board.reset()
+        line = board.started() or "nothing"
+        found = re.findall(rf"^\W*{number} : (.+), de 14:00 à 15:30", board.slots(), re.M)
+        name = found[-1] if found else None
+        check(f"cut {cut}: {line}, {name}", line.endswith("STATE read") and name in (old, new))
+        before, after = before + (name == old), after + (name == new)
+        old = name or old
+    print(f"Arrêts : {before} avant l'enregistrement, {after} après")
+    check("removed", "C'est fait" in board.slots(f"slots remove {number}"))
+    board.send("clock")
+    print("Fin,", len(failures), "échec(s)", failures)
+
+
+def lost(board, name):
+    def check(what, passed):
+        print("CHECK", "ok    " if passed else "FAILED", what, flush=True)
+
+    def without_plug():
+        return board.send("plug wifi on", 10, "Aucune prise n'est en service") is not None
+
+    mark = len(board.log_text())
+    board.send("spoil", 1)
+    check("unreadable", (board.started() or "").endswith("STATE UNREADABLE"))
+    check("example slots", "1 : Félix, de 7:00 à 8:00" in board.slots())
+    check("noted in the journal", "état enregistré en flash illisible" in board.log_text()[mark:])
+    check("no plug", without_plug())
+    board.send("restart", 1)
+    check("read again", (board.started() or "").endswith("STATE read"))
+    check("still no plug", without_plug())
+    setup(board, name)
+    board.send("restart", 1)
+    board.started()
+    board.listen(10)
+    check("plug kept", not without_plug())
+    board.send("plug wifi off", 60, "Le WiFi")
+
+
 def paper(board):
     board.send("restart", 30)  # Les mesures se font au démarrage.
-    board.send("slots 9:00-10:00 11:00-12:00", 30)
+    board.send("plan 9:00-10:00 11:00-12:00", 30)
     board.press("on")
     board.press("off")
     for _ in range(5):         # Le WiFi s'allume pendant une connexion à la prise : le pire moment.
@@ -145,7 +243,7 @@ def paper(board):
 
 
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] not in ("setup", "auto", "paper", "listen") or (sys.argv[1] not in ("auto", "paper") and len(sys.argv) < 4):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("setup", "auto", "paper", "state", "lost", "listen") or (sys.argv[1] not in ("auto", "paper", "state") and len(sys.argv) < 4):
         sys.exit(__doc__)
     with LOG.open("ab", buffering=0) as log:
         board = Board(sys.argv[2], log)
@@ -156,6 +254,10 @@ def main():
             auto(board)
         elif sys.argv[1] == "paper":
             paper(board)
+        elif sys.argv[1] == "state":
+            state(board)
+        elif sys.argv[1] == "lost":
+            lost(board, sys.argv[3])
         else:
             for command in sys.argv[4:]:
                 board.send(command)

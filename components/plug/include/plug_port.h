@@ -8,10 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
-    uint8_t type;     // Type d'adresse au sens de NimBLE : 0 publique, 1 aléatoire.
-    uint8_t value[6]; // Octet de poids faible en premier, comme NimBLE.
-} plug_address_t;
+#include "action.h"
 
 typedef struct {
     bool (*connect)(const plug_address_t *address);

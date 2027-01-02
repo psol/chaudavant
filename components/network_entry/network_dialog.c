@@ -51,7 +51,7 @@ static void try_network(const network_dialog_port_t *port)
     port->write("\n");
 }
 
-void network_dialog_run(const network_dialog_port_t *port)
+static void enter_network(const network_dialog_port_t *port)
 {
     char name[NETWORK_NAME_SIZE], password[NETWORK_PASSWORD_SIZE] = "";
     if (!ask(port, "Nom du réseau : ", name, sizeof(name), false) || name[0] == '\0' ||
@@ -67,4 +67,14 @@ void network_dialog_run(const network_dialog_port_t *port)
         try_network(port);
     }
     memset(password, 0, sizeof(password));
+}
+
+void network_dialog_run(const network_dialog_port_t *port)
+{
+    if (!port->start_mode()) {
+        port->write("Le contrôleur est occupé, ou le WiFi de la prise est actif. Recommencer dans une minute.\n");
+        return;
+    }
+    enter_network(port);
+    port->end_mode();
 }

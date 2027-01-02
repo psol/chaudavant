@@ -84,6 +84,9 @@ static void read_server(exchange_t *exchange)
     bool answered = reading.result == NETWORK_OK;
     exchange->server = answered ? SERVER_ANSWERED : SERVER_SILENT;
     clock_record_reading(&exchange->clock, answered, reading.time);
+    if (!answered) {
+        note(exchange, (journal_event_t){.kind = JOURNAL_ERROR, .error = network_failure(reading.result)});
+    }
     if (answered && (!was_known || reading.correction)) {
         note(exchange, (journal_event_t){.kind = JOURNAL_CLOCK,
                                          .clock = {.from_server = true,
@@ -412,11 +415,11 @@ static outcome_t synchronize(exchange_t *exchange)
     }
 }
 
-static outcome_t run_session(exchange_t *exchange, const plug_address_t *address)
+static outcome_t run_session(exchange_t *exchange)
 {
     const plug_port_t *port = port_of(exchange);
     outcome_t outcome = EXCHANGE_CUT;
-    if (address && port->connect(address)) {
+    if (port->connect(&exchange->request->address)) {
         bool wifi_is_cut = !exchange->request->cut_wifi || plug_set_wifi(port, false) == PLUG_DONE;
         if (wifi_is_cut && read_plug(exchange)) {
             outcome = synchronize(exchange);
@@ -442,8 +445,7 @@ static void fail(const exchange_t *exchange, bool server)
                    .exchange = {.number = exchange->request->number, .server = server}});
 }
 
-void plug_exchange_run(const exchange_request_t *request, const plug_address_t *address,
-                       const plug_exchange_functions_t *functions)
+void plug_exchange_run(const exchange_request_t *request, const plug_exchange_functions_t *functions)
 {
     exchange_t exchange = {
         .request = request,
@@ -467,7 +469,7 @@ void plug_exchange_run(const exchange_request_t *request, const plug_address_t *
     }
     int64_t start = now_utc(&exchange);
     for (int attempt = 1; !functions->is_abandoned(request->number);) {
-        outcome_t outcome = run_session(&exchange, address);
+        outcome_t outcome = run_session(&exchange);
         if (outcome == EXCHANGE_OVER) {
             finish(&exchange);
             return;

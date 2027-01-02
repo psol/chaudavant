@@ -22,6 +22,4 @@ typedef struct {
     void (*note)(const journal_event_t *event);
 } plug_exchange_functions_t;
 
-// `address` n'est lue que si une prise est demandée. NULL si elle n'est pas connue : la prise est alors inaccessible.
-void plug_exchange_run(const exchange_request_t *request, const plug_address_t *address,
-                       const plug_exchange_functions_t *functions);
+void plug_exchange_run(const exchange_request_t *request, const plug_exchange_functions_t *functions);

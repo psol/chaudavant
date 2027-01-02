@@ -34,9 +34,14 @@ static int run(int argc, char **argv)
     return 0;
 }
 
-esp_err_t network_command_register(server_reading_t (*read_server)(void))
+esp_err_t network_command_register(const network_command_functions_t *functions)
 {
-    port = (network_dialog_port_t){read_character, write_text, network_save, read_server};
+    port = (network_dialog_port_t){.read_character = read_character,
+                                   .write = write_text,
+                                   .start_mode = functions->start_mode,
+                                   .end_mode = functions->end_mode,
+                                   .save = network_save,
+                                   .read_server = functions->read_server};
     const esp_console_cmd_t command = {
         .command = "wifi",
         .help = "Relie le contrôleur au WiFi de la maison, pour lire l'heure",

@@ -27,6 +27,9 @@ static void write_text(const char *text)
     strcat(shown, text);
 }
 
+static bool mode_works;
+static int mode_count; // Modes commencés et pas finis.
+
 static bool save(const char *name, const char *password)
 {
     save_count++;
@@ -37,18 +40,31 @@ static bool save(const char *name, const char *password)
 
 static server_reading_t read_server(void)
 {
+    TEST_ASSERT_EQUAL_INT(1, mode_count); // Le contrôleur n'utilise pas le WiFi en même temps.
     read_count++;
     return reading;
 }
 
-static const network_dialog_port_t PORT = {read_character, write_text, save, read_server};
+static bool start_mode(void)
+{
+    mode_count += mode_works;
+    return mode_works;
+}
+
+static void end_mode(void)
+{
+    mode_count--;
+}
+
+static const network_dialog_port_t PORT = {read_character, write_text, start_mode, end_mode, save, read_server};
 
 void setUp(void)
 {
     local_time_set_zone(TIMEZONE_PARIS);
     shown[0] = saved_name[0] = saved_password[0] = '\0';
     save_count = read_count = 0;
-    save_works = true;
+    save_works = mode_works = true;
+    mode_count = 0;
     reading = (server_reading_t){NETWORK_OK, sim_paris_ms(2027, 7, 14, 9, 5, 7) / 1000, 3};
 }
 
@@ -62,6 +78,7 @@ static void run(const char *keys)
     typed = keys;
     network_dialog_run(&PORT);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("", typed, "Le dialogue s'est arrêté trop tôt");
+    TEST_ASSERT_EQUAL_INT(0, mode_count);
 }
 
 static void test_SEC_03_password_is_never_shown(void)
@@ -151,6 +168,14 @@ static void test_editing_keys(void)
     TEST_ASSERT_EQUAL_STRING(PASSWORD, saved_password);
 }
 
+static void test_nothing_is_asked_while_the_controller_is_busy(void)
+{
+    mode_works = false;
+    run("");
+    TEST_ASSERT_NOT_NULL(strstr(shown, "occupé"));
+    TEST_ASSERT_EQUAL_INT(0, save_count + read_count);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -162,5 +187,6 @@ int main(void)
     RUN_TEST(test_refused_entries_change_nothing);
     RUN_TEST(test_longest_entries);
     RUN_TEST(test_editing_keys);
+    RUN_TEST(test_nothing_is_asked_while_the_controller_is_busy);
     return UNITY_END();
 }

@@ -36,6 +36,7 @@ typedef enum {
 typedef enum {
     BAND_NONE,
     BAND_NO_TIME,
+    BAND_LOST, // Réglages perdus.
     BAND_NO_PLUG,
     BAND_UNREACHABLE, // Avec `since`.
     BAND_TURNS_ON,

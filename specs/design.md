@@ -85,7 +85,7 @@ qu'elles s'échangent : tout se copie, avec les services de FreeRTOS. Aucune rè
 |---|---|
 | Une action d'une autre tâche vers l'état | La file d'actions. Une seule fonction prend le verrou, dépose l'action et réveille la boucle. Si la file est pleine, l'émetteur attend et recommence, sauf pour [un point du doigt](#le-cadran-un-contrôle-modal) |
 | Le rapport de la prise, une demande de la console | Une boîte aux lettres : une file FreeRTOS d'une seule place (`xQueueOverwrite`). L'émetteur y copie ses données, puis dépose l'action. La boucle en tire sa propre copie, et ignore celle qui n'a pas le numéro attendu |
-| La réponse à la console | Une boîte aux lettres, lue par la tâche de la console |
+| La réponse à la console, le mode en cours et le programme | Deux boîtes aux lettres, lues par la tâche de la console. Le programme y est toujours plus récent que la réponse |
 | La demande d'échange vers le Bluetooth | Une boîte aux lettres, lue par une seule tâche permanente. Il n'y a donc jamais deux échanges à la fois |
 | L'accord pour corriger la prise, l'abandon | Une notification FreeRTOS. Elle dit lequel des deux elle porte, avec le numéro de l'échange. Un accord en retard ne sert donc pas à l'échange suivant. Un abandon libère la tâche qui attend cet accord, et remplace un accord pas encore lu |
 | La console peut agir, ou pas encore | Un groupe d'événements FreeRTOS. La console demande un [mode technique](state_machine.md), puis attend que la boucle y soit et qu'aucun échange ne soit en cours |
@@ -262,7 +262,7 @@ Le mercredi est le 13, le jeudi le 14. Ces exemples servent de tests sur l'hôte
 
 ### Déroulement d'un envoi
 
-1. Noter en flash qu'un envoi commence, et pour quelle journée. Une coupure du contrôleur ou de la liaison se reconnaît ainsi.
+1. Noter en flash qu'un envoi commence. Une coupure du contrôleur ou de la liaison se reconnaît ainsi.
 2. Régler l'heure de la prise, selon [ces cas](#heure-fournie-par-un-serveur-de-temps).
 3. Ajouter les nouvelles extinctions.
 4. Effacer les anciens allumages.
@@ -355,6 +355,9 @@ touche pas à la prise.
 **Quand lire le serveur :** au premier réveil où la dernière lecture a plus de 20 heures, puis une fois par heure en cas d'échec. Il reste
 ainsi quatre heures d'essais avant l'alerte des 24 heures (`AFF-04`), sans ajouter de réveil. Un conflit d'heure et « Réessayer »
 déclenchent aussi une lecture. Le WiFi n'est allumé que pendant la lecture, et le contrôleur n'ouvre aucun port (`SEC-02`).
+
+**Si la lecture échoue,** le journal note la cause : réseau pas enregistré, introuvable, connexion refusée (sans doute un mot de passe changé),
+serveur muet. Pour la suite, toutes ces causes se valent : l'heure n'est pas vérifiée.
 
 **Entre deux lectures,** l'horloge RTC du M5Paper garde l'heure, en temps universel. À chaque réveil, le contrôleur y reprend son heure, car
 l'horloge de l'ESP32 [dérive trop](hardware.md#dérive-de-lhorloge-pendant-la-veille-profonde). Il refuse une heure que l'horloge RTC
@@ -472,7 +475,8 @@ un point d'accès sans mot de passe. Les trois étapes sont essayées
 - **Avant la deuxième étape,** le contrôleur lit l'heure sur le serveur s'il ne la connaît pas, et refuse une prise d'un autre modèle ou en
   firmware 2.x.
 - **La prise n'est retenue qu'à la fin.** Si une étape échoue, l'ancienne prise reste en service, et on recommence tout.
-- **Son adresse Bluetooth** est gardée en flash par la tâche qui lui parle. L'état sait seulement qu'une prise est en service.
+- **Son adresse Bluetooth** fait partie de l'état. Chaque échange en reçoit une copie, et ne se connecte qu'à cette adresse, même si plusieurs
+  prises sont à portée. Il n'y a qu'une prise à la fois : en mettre une autre en service remplace l'adresse.
 
 La première connexion au réseau WiFi de la maison se règle au même endroit, voir
 [ci-dessous](#saisie-des-textes-et-mise-en-service).
@@ -559,7 +563,16 @@ Le contrôleur n'a pas de clavier. Tout ce qui demande de la saisie ou qui sert 
 **Reste à l'écran :** choisir les plages d'un jour, régler leurs heures, annuler, commander la prise. C'est l'usage quotidien, qui ne
 demande ni téléphone ni ordinateur (`SRV-01`).
 
-La console et le navigateur appellent les mêmes fonctions. Passer de l'une à l'autre ne change donc que la présentation.
+La console et le navigateur appellent les mêmes fonctions. Passer de l'une à l'autre ne change donc que la présentation. Pour les plages :
+
+- **`slot_entry`** lit les heures saisies, demande le changement, et donne la phrase à montrer. Le navigateur s'en servira aussi.
+- **`slot_console`** n'est que la commande `slots`. Elle disparaîtra avec la console.
+- **Un changement se demande pendant un [mode technique](state_machine.md).** La console en ouvre un par commande. Le navigateur pourra en
+  garder un pour toute la saisie : la prise ne reçoit alors qu'un envoi, à la fin.
+- **L'état vérifie tout,** quel que soit le chemin. La boucle lui dit seulement si le nom tient à l'écran, car c'est le dessin qui le mesure.
+
+**Le nom d'une plage se tape à part,** comme le réseau WiFi, et non dans la commande : la ligne de commande d'ESP-IDF retire les lettres
+accentuées.
 
 Un QR code peut
 [décrire un réseau WiFi](https://github.com/zxing/zxing/wiki/Barcode-Contents#wi-fi-network-config-android-ios-11),
@@ -624,6 +637,27 @@ faudrait garder une copie modifiée de son composant FAT, pour éviter un format
 Contrôleur éteint, la mémoire de l'ESP32 est perdue, y compris sa mémoire RTC. Les plages et les
 choix sont donc enregistrés en flash à chaque changement, pas seulement avant l'extinction : la
 batterie peut se vider sans prévenir (`PLG-05`).
+
+**Décision :** tout l'état conservé tient dans une seule entrée de NVS, le rangement de réglages d'ESP-IDF, écrite en JSON.
+
+- **Une seule entrée,** parce qu'une coupure pendant une écriture ne fait perdre que l'entrée en cours d'écriture, d'après la
+  [documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_flash.html). On retrouve donc l'ancien
+  état ou le nouveau, jamais un mélange. L'adresse de la prise en fait partie : à part, une coupure pendant un remplacement laisserait la
+  nouvelle adresse avec l'historique de l'ancienne prise.
+- **En JSON,** parce qu'une mise à jour du firmware ajoute ou retire des champs. Un champ inconnu est ignoré, un champ absent vaut zéro. Un
+  nom déjà utilisé ne change jamais de sens.
+- **Illisible, rien n'en est repris.** Le contrôleur le note au journal, montre les plages d'exemple, et aucune prise n'est en service : il
+  n'envoie donc rien. La prise continue avec ses tâches. C'est le signe d'un problème sérieux, à montrer plutôt qu'à cacher : l'écran se
+  bloque et le dit (`AFF-04`).
+- **NVS n'est jamais effacée.** Elle contient aussi le réseau WiFi et la calibration du toucher.
+- **Le réseau WiFi reste à part,** son nom et son mot de passe. L'état est recopié entre les tâches et réécrit à chaque changement : le mot de
+  passe circulerait partout, et pourrait finir dans un journal (`SEC-03`). Seul le composant `network` le lit, au moment de se connecter.
+  L'état n'en a pas besoin pour décider, et le réseau survit à un état illisible.
+
+**Écarté :** enregistrer la structure du programme telle quelle, octet par octet. Le moindre changement de cette structure la rendrait
+illisible.
+
+**Écarté :** une seconde entrée de secours. Elle cacherait le problème sérieux qui a abîmé la première.
 
 **Écarté pour l'instant :** garder en veille profonde ce qu'on peut annuler ou rétablir (`SAI-04`). La mémoire vive y est perdue. Il
 faudrait passer par la mémoire RTC, qui est conservée

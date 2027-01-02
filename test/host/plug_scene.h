@@ -35,7 +35,6 @@ enum {
 typedef struct {
     sim_clock_t clock;
     sim_plug_t plugs[2];
-    plug_address_t address; // Celle que retient le contrôleur.
     app_state_t state;
     app_saved_t flash;
     effects_t effects;
@@ -44,6 +43,7 @@ typedef struct {
     int64_t shift_ms;       // Ce qu'elle a d'avance.
     bool clock_known;
     bool server_answers;
+    network_result_t server_failure; // Sinon, la cause.
     int server_count;
     // L'échange.
     bool pending;
@@ -55,6 +55,7 @@ typedef struct {
     bool check_safety;      // Vérifier après chaque message que la prise s'éteindra seule.
     // Le journal.
     int noted[JOURNAL_ERROR + 1];
+    char error[200];        // La dernière.
     unsigned causes;        // Toutes celles notées.
 } plug_scene_t;
 

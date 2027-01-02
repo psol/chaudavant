@@ -151,6 +151,7 @@ L'utilisateur peut ajouter une plage, la renommer ou la retirer.
 2. Une plage ajoutée n'est active aucun jour.
 3. Une plage retirée disparaît de tous les jours.
 4. Renommer une plage ne change ni ses heures, ni les jours où elle est active.
+5. Deux plages n'ont jamais le même nom. L'ajout ou le renommage est refusé, et rien ne change.
 
 **Vérification :** hôte.
 

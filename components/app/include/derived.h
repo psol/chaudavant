@@ -11,6 +11,7 @@
 typedef enum {
     BLOCKED_NOT,
     BLOCKED_NO_TIME,     // Heure inconnue.
+    BLOCKED_LOST,        // Réglages perdus, et aucune prise remise en service depuis.
     BLOCKED_NO_PLUG,     // Aucune prise mise en service.
     BLOCKED_UNREACHABLE, // Prise inaccessible.
 } blocked_t;

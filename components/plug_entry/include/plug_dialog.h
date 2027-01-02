@@ -16,9 +16,8 @@ typedef struct {
     void (*end_mode)(void);
     bool (*has_plug)(void); // Une prise est déjà en service.
     int (*search)(found_plug_t found[PLUG_FOUND_MAX]);
-    // Retient aussi l'adresse de la prise, si tout a réussi.
     provisioning_result_t (*provision)(const plug_address_t *address, void (*on_step)(provisioning_step_t step));
-    void (*provisioned)(void); // Le dit à l'état : ACTION_PLUG_PROVISIONED.
+    void (*provisioned)(const plug_address_t *address); // Le dit à l'état, qui retient la prise : ACTION_PLUG_PROVISIONED.
     bool (*switch_wifi)(bool enabled);
 } plug_dialog_port_t;
 

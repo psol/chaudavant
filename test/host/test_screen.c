@@ -29,6 +29,8 @@ void tearDown(void)
 {
 }
 
+static const char *const FIVE_NAMES[SLOT_MAX] = {"Objectif", "Glacier", "Musique", "Lucarne", "Annuel"};
+
 static void add(const char *name, int start, int end, bool active)
 {
     int slot = view.program.count;
@@ -372,7 +374,7 @@ static void test_every_slot_and_day_can_be_touched(void)
     for (int count = SLOT_COUNT_MIN; count <= SLOT_MAX; count++) {
         setUp();
         for (int i = 0; i < count; i++) {
-            add("Objectif", AT(8 + i, 0), AT(9 + i, 0), i % 2);
+            add(FIVE_NAMES[i], AT(8 + i, 0), AT(9 + i, 0), i % 2);
         }
         draw();
         int slots = 0, hours = 0, days = 0;
@@ -447,7 +449,7 @@ static void test_a_touch_just_beside_a_day_counts(void)
 static void test_the_band_hides_the_days(void)
 {
     for (int i = 0; i < SLOT_MAX; i++) {
-        add("Objectif", AT(8 + i, 0), AT(9 + i, 0), true);
+        add(FIVE_NAMES[i], AT(8 + i, 0), AT(9 + i, 0), true);
     }
     view.band = BAND_TURNS_ON;
     view.band_button = BUTTON_UNDO;

@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "action.h"
 #include "clock_check.h"
 #include "plug_record.h"
 #include "program.h"
@@ -31,6 +32,7 @@ typedef struct {
     uint32_t number; // À rendre dans chaque action.
     bool ask_server;
     bool plug;       // Faux si aucune prise n'est mise en service.
+    plug_address_t address; // Celle de cette prise.
     bool cut_wifi;
     // L'utilisateur a changé le programme, ou touché « Réessayer » pour un état inexpliqué : renvoyer la
     // programmation et mettre la sortie dans l'état prévu même sans cause connue (EXE-06). Un geste reste respecté.

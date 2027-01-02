@@ -62,21 +62,17 @@ static void note_step(provisioning_step_t step)
 static provisioning_result_t provision(const plug_address_t *address, void (*on_step)(provisioning_step_t))
 {
     step_shown = on_step;
-    provisioning_result_t result = provision_plug(&PLUG_SCENE_PORT, address, note_step);
-    if (result == PROVISIONING_DONE) {
-        plug_scene.address = *address;
-    }
-    return result;
+    return provision_plug(&PLUG_SCENE_PORT, address, note_step);
 }
 
-static void provisioned(void)
+static void provisioned(const plug_address_t *address)
 {
-    plug_scene_do_type(ACTION_PLUG_PROVISIONED);
+    plug_scene_do((action_t){.type = ACTION_PLUG_PROVISIONED, .plug = *address});
 }
 
 static bool switch_wifi(bool enabled)
 {
-    return switch_plug_wifi(&PLUG_SCENE_PORT, &plug_scene.address, enabled);
+    return switch_plug_wifi(&PLUG_SCENE_PORT, &plug_scene.state.plug.address, enabled);
 }
 
 static const plug_dialog_port_t PORT = {read_character, write_text, start_mode,  end_mode,   has_plug,

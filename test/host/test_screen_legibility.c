@@ -223,11 +223,13 @@ static view_t random_view(random_t *random, int count, const char *const *names,
         view.band_button = view.band ? BUTTON_UNDO : BUTTON_NONE;
     }
     view.program.today = 20831 + random_between(random, 0, 6);
+    // Le nombre de noms est premier : ce pas ne donne jamais deux fois le même.
+    int first = random_between(random, 0, name_count - 1), step = random_between(random, 1, name_count - 1);
     for (int i = 0; i < count; i++) {
         int start = random_between(random, 0, (DAY_END - SLOT_MIN) / SLOT_STEP) * SLOT_STEP;
         int length = random_between(random, SLOT_MIN / SLOT_STEP, random_chance(random, 50) ? 12 : 100) * SLOT_STEP;
         int end = start + length > DAY_END ? DAY_END : start + length;
-        slot_add(&view.program, names[random_between(random, 0, name_count - 1)], (span_t){start, end});
+        slot_add(&view.program, names[(first + i * step) % name_count], (span_t){start, end});
         for (int day = 0; day < DAY_COUNT; day++) {
             slot_set_active(&view.program, i, day, random_chance(random, 70));
         }
@@ -310,7 +312,9 @@ static void test_a_name_too_long_is_seen(void)
 {
     view_t view = {.center = CENTER_HOUR, .unlocked = true};
     for (int i = 0; i < SLOT_MAX; i++) {
-        slot_add(&view.program, "Petit déjeuner", (span_t){480 + i * 60, 540 + i * 60});
+        char name[SLOT_NAME_SIZE];
+        snprintf(name, sizeof(name), "Petit déjeuner %d", i + 1);
+        slot_add(&view.program, name, (span_t){480 + i * 60, 540 + i * 60});
         slot_set_active(&view.program, i, 0, true);
     }
     draw(&view);

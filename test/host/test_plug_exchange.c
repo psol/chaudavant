@@ -59,7 +59,7 @@ static void assert_planned_day(int first, int day)
 static void assert_contains(int day)
 {
     plug_reading_t reading;
-    TEST_ASSERT_TRUE(PLUG_SCENE_PORT.connect(&plug_scene.address));
+    TEST_ASSERT_TRUE(PLUG_SCENE_PORT.connect(&plug_scene.state.plug.address));
     TEST_ASSERT_EQUAL_INT(PLUG_DONE, plug_read(&PLUG_SCENE_PORT, &reading));
     PLUG_SCENE_PORT.disconnect();
     schedule_t expected = schedule_for_day(&plug_scene.state.program, day);
@@ -511,6 +511,29 @@ static void test_HOR_01_2_silent_server_changes_nothing(void)
     TEST_ASSERT_EQUAL_INT(0, noted(JOURNAL_ORDER));
 }
 
+// Un mot de passe changé : l'écran finit par dire que l'heure n'est pas vérifiée, et le journal dit pourquoi.
+static void test_JRN_01_2_the_journal_says_why_the_time_was_not_read(void)
+{
+    const struct {
+        network_result_t result;
+        const char *cause;
+    } failures[] = {
+        {NETWORK_NOT_SET, "aucun réseau"}, {NETWORK_NOT_FOUND, "introuvable"},  {NETWORK_REFUSED, "mot de passe"},
+        {NETWORK_NOT_JOINED, "réseau WiFi ne répond pas"}, {NETWORK_SERVER_SILENT, "serveur de temps"}, {NETWORK_FAILED, "interne"},
+    };
+    plug_scene.server_answers = false;
+    for (size_t i = 0; i < sizeof(failures) / sizeof(*failures); i++) {
+        plug_scene.server_failure = failures[i].result;
+        int count = noted(JOURNAL_ERROR);
+        plug_scene_order(BUTTON_RETRY);
+        plug_scene_wait(MINUTE_MS);
+        TEST_ASSERT_EQUAL_INT(count + 1, noted(JOURNAL_ERROR));
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(plug_scene.error, failures[i].cause), plug_scene.error);
+    }
+    plug_scene_wait(25 * 60 * MINUTE_MS);
+    TEST_ASSERT_TRUE(problems() & PROBLEM_CLOCK);
+}
+
 static void test_HOR_01_2_silent_server_still_sends(void)
 {
     plug_scene.server_answers = false;
@@ -617,9 +640,7 @@ static void test_SEC_01_wifi_stays_off_after_a_power_cut(void)
 // Dix secondes sur le bouton effacent tout.
 static void reset_plug(void)
 {
-    plug_address_t address = plug_scene.address;
     sim_plug_init(plug, &plug_scene.clock);
-    plug_scene.address = address;
 }
 
 static void test_SEC_01_wifi_is_cut_again_after_a_factory_reset(void)
@@ -794,6 +815,7 @@ int main(void)
     RUN_TEST(test_HOR_01_1_wrong_plug_clock_is_corrected);
     RUN_TEST(test_HOR_01_1_wrong_controller_clock_is_corrected);
     RUN_TEST(test_HOR_01_2_silent_server_changes_nothing);
+    RUN_TEST(test_JRN_01_2_the_journal_says_why_the_time_was_not_read);
     RUN_TEST(test_HOR_01_2_silent_server_still_sends);
     RUN_TEST(test_HOR_01_3_plug_takes_even_an_unverified_time);
     RUN_TEST(test_HOR_02_summer_time);

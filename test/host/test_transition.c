@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Les transitions, une règle de specs/state_machine.md à la fois. test_transition_table.c essaie le reste.
+#include <string.h>
+
 #include "app_scene.h"
 #include "local_time.h"
 #include "plug_check.h"
@@ -923,7 +925,7 @@ static void start_mode(technical_mode_t mode)
 static void test_mode_locks_the_screen_and_holds_exchanges(void)
 {
     scene_touch_slot(LONG);
-    start_mode(MODE_SLOTS);
+    start_mode(MODE_ENTRY);
     TEST_ASSERT_FALSE(scene.state.screen.unlocked);
     TEST_ASSERT_FALSE(scene.effects.start_exchange);
     TEST_ASSERT_TRUE(scene.effects.console_ready);
@@ -939,7 +941,7 @@ static void test_mode_locks_the_screen_and_holds_exchanges(void)
 static void test_mode_waits_for_the_exchange(void)
 {
     scene_wake(ACTION_WOKEN_BY_CLOCK);
-    start_mode(MODE_SLOTS);
+    start_mode(MODE_ENTRY);
     TEST_ASSERT_FALSE(scene.effects.console_ready);
     scene_answer();
     TEST_ASSERT_TRUE(scene.effects.console_ready);
@@ -948,17 +950,23 @@ static void test_mode_waits_for_the_exchange(void)
 static void test_console_changes_slots(void)
 {
     scene_touch_slot(LONG);
-    start_mode(MODE_SLOTS);
+    start_mode(MODE_ENTRY);
     slot_request_t request = {.slot = TIGRE, .name = "Lucarne", .span = {AT(6, 0), AT(7, 0)}};
     scene_wait(MODE_DELAY_MS - 1);
     TEST_ASSERT_EQUAL_INT(SLOT_OK, scene_request(ACTION_SLOT_ADDED, request)); // Prolonge le mode.
     TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_FULL, scene_request(ACTION_SLOT_ADDED, request));
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_TAKEN, scene_request(ACTION_SLOT_RENAMED, request));
+    strcpy(request.name, "Glacier");
+    scene.name_is_wide = true;
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_WIDE, scene_request(ACTION_SLOT_RENAMED, request));
+    scene.name_is_wide = false;
     TEST_ASSERT_EQUAL_INT(SLOT_OK, scene_request(ACTION_SLOT_RENAMED, request));
-    TEST_ASSERT_EQUAL_STRING("Lucarne", scene.state.program.slots[TIGRE].name);
+    scene.name_is_wide = true; // Ne compte pas pour un retrait.
+    TEST_ASSERT_EQUAL_STRING("Glacier", scene.state.program.slots[TIGRE].name);
     TEST_ASSERT_EQUAL_INT(SLOT_OK, scene_request(ACTION_SLOT_REMOVED, request));
     TEST_ASSERT_EQUAL_INT(CHANGE_NONE, history_to_undo(&scene.state.history).kind);
     scene_wait(MODE_DELAY_MS - 1);
-    TEST_ASSERT_EQUAL_INT(MODE_SLOTS, scene.state.mode.kind);
+    TEST_ASSERT_EQUAL_INT(MODE_ENTRY, scene.state.mode.kind);
     scene_do_type(ACTION_MODE_ENDED);
     TEST_ASSERT_EQUAL_INT(4, scene.request.program.count);
 }
@@ -1025,7 +1033,7 @@ static void test_console_is_refused_when_not_ready(void)
     slot_request_t request = {.slot = LONG};
     TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_BUSY, scene_request(ACTION_SLOT_REMOVED, request)); // Pas de mode technique.
     scene_wake(ACTION_WOKEN_BY_CLOCK);
-    start_mode(MODE_SLOTS);
+    start_mode(MODE_ENTRY);
     TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_BUSY, scene_request(ACTION_SLOT_REMOVED, request)); // Échange en cours.
     TEST_ASSERT_TRUE(program_equal(&before, &scene.state.program));
     scene_answer();

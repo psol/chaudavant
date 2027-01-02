@@ -8,6 +8,7 @@
 blocked_t app_blocked(const app_state_t *state)
 {
     return !state->clock.known        ? BLOCKED_NO_TIME
+           : state->settings_lost     ? BLOCKED_LOST
            : !state->plug.provisioned ? BLOCKED_NO_PLUG
            : !state->plug.reached     ? BLOCKED_UNREACHABLE
                                       : BLOCKED_NOT;

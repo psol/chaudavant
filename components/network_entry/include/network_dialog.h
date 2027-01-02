@@ -11,6 +11,8 @@
 typedef struct {
     char (*read_character)(void); // Attend un caractère.
     void (*write)(const char *text);
+    bool (*start_mode)(void); // Le contrôleur ne dort pas et n'utilise pas le WiFi. Faux s'il est occupé.
+    void (*end_mode)(void);
     bool (*save)(const char *name, const char *password);
     server_reading_t (*read_server)(void);
 } network_dialog_port_t;

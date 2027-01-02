@@ -19,7 +19,6 @@ static const char *const RESULTS[] = {
     [PROVISIONING_UNSUPPORTED] = "Échec : il faut une Shelly Plug M Gen3 en firmware 1.x.\n",
     [PROVISIONING_TIME_FAILED] = "Échec : la prise n'a pas pris l'heure. Recommencer.\n",
     [PROVISIONING_WIFI_FAILED] = "Échec : le WiFi de la prise n'est pas coupé. Recommencer.\n",
-    [PROVISIONING_NOT_SAVED] = "Échec : le contrôleur n'a pas pu enregistrer la prise. Recommencer.\n",
 };
 
 // Le rappel d'une étape n'a pas de paramètre à lui : la console n'exécute qu'une commande à la fois.
@@ -71,7 +70,7 @@ static void search_and_provision(const plug_dialog_port_t *port)
     port->write(line);
     provisioning_result_t result = port->provision(&found[chosen].address, show_step);
     if (result == PROVISIONING_DONE) {
-        port->provisioned();
+        port->provisioned(&found[chosen].address);
     }
     port->write(RESULTS[result]);
 }
@@ -81,7 +80,8 @@ static bool start(const plug_dialog_port_t *port, technical_mode_t mode)
     write_step = port->write;
     bool started = port->start_mode(mode);
     if (!started) {
-        port->write("Échec : le contrôleur est occupé. Recommencer dans une minute.\n");
+        port->write("Échec : le contrôleur est occupé, ou le WiFi de la prise est actif. Recommencer dans une minute,"
+                    " ou taper : plug wifi off\n");
     }
     return started;
 }

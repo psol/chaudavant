@@ -31,7 +31,6 @@ typedef enum {
     PROVISIONING_UNSUPPORTED, // Un autre modèle, ou un firmware 2.x.
     PROVISIONING_TIME_FAILED, // La prise n'a pas pris l'heure,
     PROVISIONING_WIFI_FAILED, // ou n'a pas coupé son WiFi.
-    PROVISIONING_NOT_SAVED,   // Le contrôleur n'a pas pu retenir la prise.
 } provisioning_result_t;
 
 // Ne dépend pas de l'exécution passée : en cas d'échec, on recommence tout. L'heure du contrôleur doit être connue.

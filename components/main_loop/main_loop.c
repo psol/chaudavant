@@ -3,6 +3,7 @@
 #include "main_loop.h"
 
 #include "action_queue.h"
+#include "controller_clock.h"
 #include "durations.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -11,6 +12,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "inbox.h"
+#include "local_time.h"
 #include "loop.h"
 
 #define NOTE_COUNT 6 // Un échange note moins d'événements.
@@ -21,6 +23,13 @@
 // On ne sait attendre qu'un bit levé : il en faut un pour chaque réponse.
 #define CONSOLE_READY (1 << 0)
 #define CONSOLE_NOT_READY (1 << 1)
+
+typedef struct {
+    technical_mode_t mode;
+    program_t program;
+    bool has_plug;
+    plug_address_t plug;
+} entry_t;
 
 static struct {
     SemaphoreHandle_t lock;
@@ -34,6 +43,16 @@ static struct {
     uint8_t notes_storage[NOTE_COUNT * sizeof(journal_note_t)];
     EventGroupHandle_t console;
     StaticEventGroup_t console_memory;
+    // Encore des boîtes aux lettres.
+    QueueHandle_t entry;
+    StaticQueue_t entry_memory;
+    uint8_t entry_storage[sizeof(entry_t)];
+    QueueHandle_t slot_request;
+    StaticQueue_t slot_request_memory;
+    uint8_t slot_request_storage[sizeof(slot_request_t)];
+    QueueHandle_t slot_result;
+    StaticQueue_t slot_result_memory;
+    uint8_t slot_result_storage[sizeof(slot_result_t)];
     TaskHandle_t volatile task;
 } inbox;
 
@@ -99,7 +118,9 @@ bool start_technical_mode(technical_mode_t mode)
     post_action((action_t){.type = ACTION_MODE_STARTED, .mode = mode});
     EventBits_t bits =
         xEventGroupWaitBits(inbox.console, CONSOLE_READY, pdFALSE, pdFALSE, pdMS_TO_TICKS(CONSOLE_WAIT_MS));
-    return bits & CONSOLE_READY;
+    entry_t entry;
+    // Le mode en cours peut être un autre, par exemple le WiFi de la prise : le finir à sa place le couperait.
+    return bits & CONSOLE_READY && xQueuePeek(inbox.entry, &entry, 0) && entry.mode == mode;
 }
 
 void end_technical_mode(void)
@@ -109,10 +130,69 @@ void end_technical_mode(void)
     xEventGroupWaitBits(inbox.console, CONSOLE_NOT_READY, pdFALSE, pdFALSE, pdMS_TO_TICKS(CONSOLE_WAIT_MS));
 }
 
-void inbox_set_console_ready(bool ready)
+slot_result_t change_slots(action_type_t type, const slot_request_t *request)
 {
+    configASSERT(inbox.task != xTaskGetCurrentTaskHandle());
+    xQueueOverwrite(inbox.slot_request, request);
+    post_action((action_t){.type = type});
+    slot_result_t result;
+    xQueueReceive(inbox.slot_result, &result, portMAX_DELAY); // La boucle répond à chaque demande.
+    return result;
+}
+
+program_t read_program(void)
+{
+    entry_t entry = {0};
+    xQueuePeek(inbox.entry, &entry, 0);
+    return entry.program;
+}
+
+bool read_plug(plug_address_t *address)
+{
+    entry_t entry = {0};
+    xQueuePeek(inbox.entry, &entry, 0);
+    *address = entry.plug;
+    return entry.has_plug;
+}
+
+server_reading_t read_time_server(void)
+{
+    bool had_time = controller_clock_now() >= EARLIEST_UTC;
+    server_reading_t reading = controller_clock_read_server();
+    bool answered = reading.result == NETWORK_OK;
+    if (!answered) {
+        post_journal_event(&(journal_event_t){
+            .kind = JOURNAL_ERROR, .utc = reading.time, .error = network_failure(reading.result)});
+    }
+    if (answered && (!had_time || reading.correction)) {
+        post_journal_event(&(journal_event_t){
+            .kind = JOURNAL_CLOCK,
+            .utc = reading.time,
+            .clock = {.from_server = true, .had_time = had_time, .shift = had_time ? reading.correction : 0},
+        });
+    }
+    post_action((action_t){.type = answered ? ACTION_SERVER_READ : ACTION_SERVER_SILENT});
+    return reading;
+}
+
+void inbox_set_entry(technical_mode_t mode, const app_state_t *state)
+{
+    bool ready = mode != MODE_NONE;
+    // Avant le bit que l'autre tâche attend.
+    entry_t entry = {mode, state->program, state->plug.provisioned, state->plug.address};
+    xQueueOverwrite(inbox.entry, &entry);
     xEventGroupClearBits(inbox.console, ready ? CONSOLE_NOT_READY : CONSOLE_READY);
     xEventGroupSetBits(inbox.console, ready ? CONSOLE_READY : CONSOLE_NOT_READY);
+}
+
+bool inbox_read_slot_request(slot_request_t *request)
+{
+    return xQueueReceive(inbox.slot_request, request, 0);
+}
+
+void inbox_answer_slot_request(slot_result_t result)
+{
+    xQueueOverwrite(inbox.slot_result, &result);
 }
 
 size_t inbox_take(action_t *actions, size_t max)
@@ -148,6 +228,11 @@ void main_loop_init(const main_loop_functions_t *functions)
     inbox.notes =
         xQueueCreateStatic(NOTE_COUNT, sizeof(journal_note_t), inbox.notes_storage, &inbox.notes_memory);
     inbox.console = xEventGroupCreateStatic(&inbox.console_memory);
+    inbox.entry = xQueueCreateStatic(1, sizeof(entry_t), inbox.entry_storage, &inbox.entry_memory);
+    inbox.slot_request =
+        xQueueCreateStatic(1, sizeof(slot_request_t), inbox.slot_request_storage, &inbox.slot_request_memory);
+    inbox.slot_result =
+        xQueueCreateStatic(1, sizeof(slot_result_t), inbox.slot_result_storage, &inbox.slot_result_memory);
     action_queue_init(&inbox.queue);
     // En mémoire interne : l'envoi à l'écran serait huit fois plus lent depuis la mémoire externe. Réservée au démarrage, car les
     // données fixes de l'ESP32 n'ont pas la place. Voir specs/design.md, « Les deux images de l'écran ».

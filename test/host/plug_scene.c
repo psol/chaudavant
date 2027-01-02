@@ -2,10 +2,12 @@
 #include "plug_scene.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "deadline.h"
 #include "local_time.h"
+#include "saved_state.h"
 #include "schedule.h"
 #include "unity.h"
 
@@ -113,7 +115,7 @@ static server_reading_t read_server(void)
     plug_scene.server_count++;
     sim_clock_advance(&plug_scene.clock, 3000);
     if (!plug_scene.server_answers) {
-        return (server_reading_t){.result = NETWORK_SERVER_SILENT, .time = plug_scene_utc()};
+        return (server_reading_t){.result = plug_scene.server_failure, .time = plug_scene_utc()};
     }
     int64_t correction = plug_scene.clock_known ? -plug_scene.shift_ms / 1000 : 0;
     plug_scene.shift_ms = 0;
@@ -147,6 +149,8 @@ static void note(const journal_event_t *event)
     plug_scene.noted[event->kind]++;
     if (event->kind == JOURNAL_SYNC) {
         plug_scene.causes |= event->sync.causes;
+    } else if (event->kind == JOURNAL_ERROR) {
+        snprintf(plug_scene.error, sizeof(plug_scene.error), "%s", event->error);
     }
     char line[JOURNAL_LINE_SIZE];
     TEST_ASSERT_GREATER_THAN(0, journal_line(event, line));
@@ -164,7 +168,7 @@ static void run_exchanges(void)
         plug_scene.exchange_count++;
         plug_scene.pending = false;
         exchange_request_t request = plug_scene.request;
-        plug_exchange_run(&request, &plug_scene.address, &functions);
+        plug_exchange_run(&request, &functions);
         TEST_ASSERT_NULL_MESSAGE(linked, "La liaison reste ouverte");
     }
 }
@@ -247,6 +251,10 @@ void plug_scene_restart(action_type_t cause)
 {
     plug_scene.off = false;
     plug_scene.pending = false;
+    char *text = saved_state_write(&plug_scene.flash); // Comme en flash.
+    TEST_ASSERT_NOT_NULL(text);
+    TEST_ASSERT_TRUE_MESSAGE(saved_state_read(text, strlen(text), &plug_scene.flash), text);
+    free(text);
     plug_scene.state = app_state_start(&plug_scene.flash, instant(), plug_scene.clock_known, 80);
     plug_scene_do_type(cause);
 }
@@ -278,7 +286,7 @@ void plug_scene_intrude(int plug, const char *method, const char *params)
 void plug_scene_init_new(void)
 {
     local_time_set_zone(TIMEZONE_PARIS);
-    plug_scene = (plug_scene_t){.clock_known = true, .server_answers = true};
+    plug_scene = (plug_scene_t){.clock_known = true, .server_answers = true, .server_failure = NETWORK_SERVER_SILENT};
     linked = NULL;
     sim_clock_init(&plug_scene.clock, sim_paris_ms(2027, 1, 13, 8, 0, 0));
     for (int i = 0; i < 2; i++) {
@@ -310,9 +318,10 @@ static void ignore_step(provisioning_step_t step)
 void plug_scene_init(void)
 {
     plug_scene_init_new();
-    TEST_ASSERT_EQUAL_INT(PROVISIONING_DONE, provision_plug(&PLUG_SCENE_PORT, &plug_scene.address, ignore_step));
+    const plug_address_t FIRST = {0};
+    TEST_ASSERT_EQUAL_INT(PROVISIONING_DONE, provision_plug(&PLUG_SCENE_PORT, &FIRST, ignore_step));
     plug_scene_do((action_t){.type = ACTION_MODE_STARTED, .mode = MODE_PROVISIONING});
-    plug_scene_do_type(ACTION_PLUG_PROVISIONED);
+    plug_scene_do((action_t){.type = ACTION_PLUG_PROVISIONED, .plug = FIRST});
     plug_scene_do_type(ACTION_MODE_ENDED);
     TEST_ASSERT_TRUE(plug_scene.state.plug.record.confirmed);
     plug_scene_wait(MINUTE_MS);

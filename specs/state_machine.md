@@ -52,13 +52,14 @@ On enregistre seulement ce qu'on ne peut pas retrouver autrement. Le reste se ca
 | Heure | L'heure actuelle, si elle est connue. Dernière lecture réussie du serveur de temps, dernier essai |
 | Écran | Verrouillé ou déverrouillé. Doigt posé ou non. Dernier geste |
 | Jour choisi | Automatique, aujourd'hui, demain, puis dans 2, 3, 4, 5 ou 6 jours |
-| Prise | Mise en service ou non. Dernier contact, début et résultat du dernier essai. Dernier rapport lu, et les causes trouvées à ce moment-là. Dernier envoi. Programme pris en compte par le dernier échange réussi. Commande manuelle demandée |
+| Prise | Mise en service ou non, et son adresse. Dernier contact, début et résultat du dernier essai. Dernier rapport lu, et les causes trouvées à ce moment-là. Dernier envoi. Programme pris en compte par le dernier échange réussi. Commande manuelle demandée |
 | Prise : l'échange | Aucun, en attente, en cours ou confirmé. En cours : son numéro, s'il est celui du réveil, si un geste l'a demandé, s'il corrige la prise. Confirmé : ce qu'il a fait |
 | Batterie | Charge. Faible ou non : les deux seuils diffèrent, donc cela ne se déduit pas de la charge |
 | Programme | Plages, choix des sept jours. Actions à annuler et à rétablir |
 | Contrôle ouvert | Aucun, cadran ou feuille |
 | Alertes | Problèmes déjà annoncés, problèmes ignorés. Effet immédiat à annoncer ou non |
-| Mode technique | Aucun, saisie des plages, mise en service, WiFi de la prise actif et jusqu'à quand. Dernière commande reçue |
+| Réglages perdus | Oui ou non : la flash était illisible, et aucune prise n'a été remise en service depuis |
+| Mode technique | Aucun, saisie (les plages, ou le réseau WiFi du contrôleur), mise en service, WiFi de la prise actif et jusqu'à quand. Dernière commande reçue |
 
 | Valeur calculée | Se déduit de |
 |---|---|
@@ -125,8 +126,9 @@ Contrôleur éteint, la mémoire est perdue. L'état se reconstruit donc à chaq
 
 - **Relus en flash :**
   - le programme, et celui que le dernier échange a pris en compte. Si rien n'est encore enregistré, le contrôleur crée les plages
-    d'exemple de `PLG-07`. Elles restent actives quand il apprend la date ;
-  - la prise : mise en service ou non, dernier contact, résultat du dernier essai, causes trouvées, dernier envoi, envoi commencé,
+    d'exemple de `PLG-07`. Elles restent actives quand il apprend la date. Si l'enregistrement est illisible, il fait de même, sans
+    prise en service, et [le note au journal](design.md#conservation-de-létat). Les réglages sont alors perdus, ce qui s'enregistre aussi ;
+  - la prise : mise en service ou non, son adresse, dernier contact, résultat du dernier essai, causes trouvées, dernier envoi, envoi commencé,
     extinction à la main ;
   - la batterie : faible ou non, sinon l'alerte clignoterait entre les deux seuils (`NRJ-02`) ;
   - le WiFi de la prise : actif et jusqu'à quand, pour le couper même après un redémarrage (`SEC-01`) ;
@@ -154,7 +156,7 @@ La fonction suit toujours ces étapes, dans cet ordre. Ce qui n'est pas dans ces
 | Échange échoué, ou plus de 2 minutes depuis son début | Dernier essai de la prise échoué, sauf si l'échec vient du serveur de temps. Une commande manuelle est abandonnée : elle ne doit pas partir une demi-heure après |
 | Charge de la batterie | Notée, et comparée aux seuils |
 | Enregistrement en flash raté | Noté au journal, et recommencé une seule fois avant de dormir |
-| Prise mise en service | Le dernier envoi, le dernier rapport et les causes de l'ancienne prise sont oubliés (`SRV-02`) |
+| Prise mise en service | Son adresse remplace l'ancienne. Le dernier envoi, le dernier rapport et les causes de l'ancienne prise sont oubliés (`SRV-02`). Les réglages ne sont plus perdus |
 
 La réponse d'un ancien échange est ignorée, grâce à son numéro.
 
@@ -172,6 +174,7 @@ En v1, un mode technique passe par la console. Il laisse donc l'écran verrouill
 
 - Aucun échange ne commence pendant ce mode. Un changement en attente part avec l'échange de la fin du mode.
 - Un échange déjà en cours se termine, et la console attend sa fin avant d'agir.
+- Un seul mode à la fois. Pendant que le WiFi de la prise est actif, la console refuse les autres : finir le second mode couperait ce WiFi.
 - Le mode finit seul après 30 minutes sans commande. Le WiFi de la prise se coupe à la demande, ou après 30 minutes (`SRV-04`).
 - L'échange de la fin du mode coupe ce WiFi. Après un redémarrage, le mode reprend pour le temps qui reste.
 
@@ -284,8 +287,8 @@ Le nombre d'essais et les délais se règlent avec la vraie prise, dans [#18](ht
 Le bandeau montre, dans l'ordre, un problème bloquant, l'effet immédiat, puis les autres problèmes. L'effet passe avant eux, car il est
 urgent et disparaît vite.
 
-Un problème bloquant s'affiche toujours : on ne peut pas l'ignorer. Ce sont, dans l'ordre, l'heure inconnue, la prise jamais mise en
-service et la prise inaccessible. Dans toutes ces tables, « prise accessible » veut dire qu'il n'y en a aucun.
+Un problème bloquant s'affiche toujours : on ne peut pas l'ignorer. Ce sont, dans l'ordre, l'heure inconnue, les réglages perdus, la prise
+jamais mise en service et la prise inaccessible. Dans toutes ces tables, « prise accessible » veut dire qu'il n'y en a aucun.
 
 ## Options écartées
 

@@ -58,7 +58,7 @@ static void test_PLG_02_union(void)
     for (int i = 0; i < 6; i++) {
         setUp();
         for (int j = 0; j < 3; j++) {
-            add("Tigre", spans[orders[i][j]]);
+            add((const char *[]){"Tigre", "Glacier", "Long"}[j], spans[orders[i][j]]);
             TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_set_active(&program, j, 0, true));
         }
         day_union_t united = day_union(&program, 0);
@@ -176,6 +176,19 @@ static void test_PLG_06_4_rename_keeps_hours_and_days(void)
     TEST_ASSERT_EQUAL_STRING("Lucarne", program.slots[1].name);
     assert_span(before.slots[1].span, program.slots[1].span);
     TEST_ASSERT_EQUAL_MEMORY(before.active, program.active, sizeof(program.active));
+}
+
+// Le nom seul dit de quelle plage on parle.
+static void test_PLG_06_5_two_slots_never_have_the_same_name(void)
+{
+    add("Tigre", SPAN(8, 0, 9, 0));
+    add("Glacier", SPAN(9, 0, 10, 0));
+    program_t before = program;
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_TAKEN, slot_add(&program, "Tigre", SPAN(12, 0, 13, 0)));
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_TAKEN, slot_rename(&program, 1, "Tigre"));
+    TEST_ASSERT_EQUAL_MEMORY(&before, &program, sizeof(program));
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_rename(&program, 0, "Tigre")); // Son propre nom.
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, slot_rename(&program, 1, "tigre"));
 }
 
 static void test_PLG_06_bad_name_or_slot_is_refused(void)
@@ -325,6 +338,7 @@ int main(void)
     RUN_TEST(test_PLG_06_2_new_slot_is_inactive);
     RUN_TEST(test_PLG_06_3_removed_slot_leaves_every_day);
     RUN_TEST(test_PLG_06_4_rename_keeps_hours_and_days);
+    RUN_TEST(test_PLG_06_5_two_slots_never_have_the_same_name);
     RUN_TEST(test_PLG_06_bad_name_or_slot_is_refused);
     RUN_TEST(test_AFF_09_1_time_order);
     RUN_TEST(test_AFF_09_2_order_ignores_names_and_choices);

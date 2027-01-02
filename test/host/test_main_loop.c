@@ -81,9 +81,34 @@ bool inbox_take_note(journal_note_t *note)
     return true;
 }
 
-void inbox_set_console_ready(bool ready)
+// La console.
+static struct {
+    technical_mode_t mode;
+    program_t program;
+    bool has_request;
+    slot_request_t request;
+    int answers;
+    slot_result_t result;
+} console;
+
+void inbox_set_entry(technical_mode_t mode, const app_state_t *state)
 {
-    (void)ready;
+    console.mode = mode;
+    console.program = state->program;
+}
+
+bool inbox_read_slot_request(slot_request_t *request)
+{
+    bool found = console.has_request;
+    *request = console.request;
+    console.has_request = false;
+    return found;
+}
+
+void inbox_answer_slot_request(slot_result_t result)
+{
+    console.answers++;
+    console.result = result;
 }
 
 static void write_journal(const journal_event_t *event)
@@ -309,6 +334,7 @@ void setUp(void)
 {
     local_time_set_zone(TIMEZONE_PARIS);
     memset(&board, 0, sizeof(board));
+    memset(&console, 0, sizeof(console));
     board.draw_ms = 600;
     board.drawn_at = board.answer_at = NEVER;
     sim_clock_init(&sim, 0);
@@ -952,6 +978,54 @@ static void test_a_touch_closes_the_band(void)
     }
 }
 
+// Les plages saisies ailleurs qu'à l'écran ------------------------------------------------------------
+
+static slot_result_t request_change(action_type_t type, slot_request_t request)
+{
+    int answers = console.answers;
+    console.request = request;
+    console.has_request = true;
+    post((action_t){.type = type});
+    wait(0);
+    TEST_ASSERT_EQUAL_INT(answers + 1, console.answers);
+    return console.result;
+}
+
+static void test_PLG_06_slots_are_changed_from_another_task(void)
+{
+    wait(20000);
+    slot_request_t add = {.name = "Balai", .span = {12 * 60, 13 * 60}};
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_BUSY, request_change(ACTION_SLOT_ADDED, add)); // Sans mode technique.
+    post((action_t){.type = ACTION_MODE_STARTED, .mode = MODE_ENTRY});
+    wait(5000);
+    TEST_ASSERT_EQUAL_INT(MODE_ENTRY, console.mode);
+    TEST_ASSERT_EQUAL_INT(4, console.program.count);
+
+    int exchanges = board.exchanges, saves = board.saves;
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, request_change(ACTION_SLOT_ADDED, add));
+    TEST_ASSERT_EQUAL_STRING("Balai", console.program.slots[4].name); // Celui qui saisit relit aussitôt le programme.
+    TEST_ASSERT_EQUAL_INT(saves + 1, board.saves);
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_TAKEN, request_change(ACTION_SLOT_RENAMED, (slot_request_t){.slot = 0, .name = "Balai"}));
+    TEST_ASSERT_EQUAL_INT(SLOT_REFUSED_WIDE,
+                          request_change(ACTION_SLOT_RENAMED, (slot_request_t){.slot = 0, .name = "Mmmmmmmmmmmmmmmmmmmm"}));
+    TEST_ASSERT_EQUAL_INT(SLOT_OK, request_change(ACTION_SLOT_REMOVED, (slot_request_t){.slot = 1}));
+    TEST_ASSERT_EQUAL_INT(4, console.program.count);
+    TEST_ASSERT_EQUAL_INT(exchanges, board.exchanges); // Un seul échange, à la fin de la saisie.
+    post((action_t){.type = ACTION_MODE_ENDED});
+    wait(20000);
+    TEST_ASSERT_EQUAL_INT(exchanges + 1, board.exchanges);
+    TEST_ASSERT_EQUAL_INT(MODE_NONE, console.mode);
+}
+
+static void test_a_slot_action_without_request_does_nothing(void)
+{
+    wait(20000);
+    post((action_t){.type = ACTION_SLOT_REMOVED});
+    wait(1000);
+    TEST_ASSERT_EQUAL_INT(0, console.answers);
+    TEST_ASSERT_EQUAL_INT(4, loop.state.program.count);
+}
+
 // Le journal --------------------------------------------------------------------------------------------
 
 static void post_sync(void)
@@ -1011,6 +1085,23 @@ static void test_JRN_01_2_a_failed_save_is_noted(void)
     TEST_ASSERT_EQUAL_INT(JOURNAL_ERROR, board.written[0].event.kind);
 }
 
+static void test_PLG_05_an_unreadable_state_is_noted(void)
+{
+    wait(20000);
+    start = (main_loop_start_t){.saved_is_unreadable = true, .clock_known = true, .charge = 80, .cause = ACTION_WOKEN_BY_WHEEL};
+    int exchanges = board.exchanges;
+    loop_init(&loop, &functions, page_bits);
+    loop_start(&loop, &start);
+    wait(20000);
+    TEST_ASSERT_EQUAL_INT(1, board.written_count);
+    TEST_ASSERT_EQUAL_INT(JOURNAL_ERROR, board.written[0].event.kind);
+    program_t examples = program_new();
+    TEST_ASSERT_TRUE(program_equal(&examples, &loop.state.program));
+    TEST_ASSERT_EQUAL_INT(BAND_LOST, app_view(&loop.state).band);
+    // Aucune prise en service : seul le serveur de temps peut être lu.
+    TEST_ASSERT_TRUE(board.exchanges == exchanges || !board.request.plug);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1046,5 +1137,8 @@ int main(void)
     RUN_TEST(test_JRN_01_an_event_is_written_once_the_screen_is_drawn);
     RUN_TEST(test_JRN_01_1_a_periodic_wake_up_is_noted);
     RUN_TEST(test_JRN_01_2_a_failed_save_is_noted);
+    RUN_TEST(test_PLG_05_an_unreadable_state_is_noted);
+    RUN_TEST(test_PLG_06_slots_are_changed_from_another_task);
+    RUN_TEST(test_a_slot_action_without_request_does_nothing);
     return UNITY_END();
 }

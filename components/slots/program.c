@@ -13,6 +13,16 @@ static bool name_is_valid(const char *name)
     return name[0] != '\0' && strlen(name) < SLOT_NAME_SIZE;
 }
 
+static bool name_is_taken(const program_t *program, const char *name, int except)
+{
+    for (int slot = 0; slot < program->count; slot++) {
+        if (slot != except && strcmp(program->slots[slot].name, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 program_t program_new(void)
 {
     // Elles ne se chevauchent pas et ne passent pas midi : un écran simple, avec le matin et l'après-midi.
@@ -34,6 +44,9 @@ slot_result_t slot_add(program_t *program, const char *name, span_t span)
     if (!name_is_valid(name)) {
         return SLOT_REFUSED_NAME;
     }
+    if (name_is_taken(program, name, -1)) {
+        return SLOT_REFUSED_TAKEN;
+    }
     if (!span_is_valid(span)) {
         return SLOT_REFUSED_SPAN;
     }
@@ -53,6 +66,9 @@ slot_result_t slot_rename(program_t *program, int slot, const char *name)
     }
     if (!name_is_valid(name)) {
         return SLOT_REFUSED_NAME;
+    }
+    if (name_is_taken(program, name, slot)) {
+        return SLOT_REFUSED_TAKEN;
     }
     // Le nouveau nom peut être une partie de l'ancien.
     memmove(program->slots[slot].name, name, strlen(name) + 1);

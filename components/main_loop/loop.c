@@ -35,11 +35,18 @@ static void run_effects(loop_t *loop, const effects_t *effects)
         exchange_request_t request = app_exchange_request(&loop->state);
         functions->start_exchange(&request);
     }
-    inbox_set_console_ready(effects->console_ready);
+    inbox_set_entry(effects->console_ready ? loop->state.mode.kind : MODE_NONE, &loop->state);
+    if (effects->reply) {
+        inbox_answer_slot_request(effects->result);
+    }
     // Il attend la fin du dessin.
     loop->sleep = effects->sleep;
     loop->sleep_seconds = effects->sleep_seconds;
-    // Pas encore exécutées : les réponses à la console, dans le ticket #19.
+}
+
+static bool changes_slots(action_type_t type)
+{
+    return type == ACTION_SLOT_ADDED || type == ACTION_SLOT_RENAMED || type == ACTION_SLOT_REMOVED;
 }
 
 // Traite une action jusqu'au bout, qu'elle vienne d'une autre tâche ou de la boucle.
@@ -49,9 +56,16 @@ static void apply(loop_t *loop, action_t action)
     if (action.type == ACTION_EXCHANGE_DONE && !inbox_read_report(&report)) {
         return;
     }
+    slot_request_t request = {0};
+    if (changes_slots(action.type) && !inbox_read_slot_request(&request)) {
+        return;
+    }
     bool save_failed;
     do {
-        transition_input_t input = {.now = loop->functions->now(), .report = &report};
+        transition_input_t input = {.now = loop->functions->now(),
+                                    .report = &report,
+                                    .request = &request,
+                                    .name_fits = screen_name_fits(request.name)};
         effects_t effects;
         transition(&loop->state, &action, &input, &effects);
         save_failed = false;
@@ -67,7 +81,12 @@ static void apply(loop_t *loop, action_t action)
 
 void loop_start(loop_t *loop, const main_loop_start_t *start)
 {
-    loop->state = app_state_start(&start->saved, loop->functions->now(), start->clock_known, start->charge);
+    app_saved_t saved = start->saved;
+    saved.settings_lost |= start->saved_is_unreadable;
+    loop->state = app_state_start(&saved, loop->functions->now(), start->clock_known, start->charge);
+    if (start->saved_is_unreadable) {
+        note(loop, (journal_event_t){.kind = JOURNAL_ERROR, .error = "état enregistré en flash illisible"});
+    }
     if (start->cause == ACTION_WOKEN_BY_CLOCK) {
         note(loop, (journal_event_t){.kind = JOURNAL_WAKE_UP});
     }

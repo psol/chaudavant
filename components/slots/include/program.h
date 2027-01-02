@@ -32,6 +32,8 @@ typedef enum {
     SLOT_REFUSED_FULL,    // Il y a déjà SLOT_MAX plages.
     SLOT_REFUSED_FEW,     // Il ne reste que SLOT_COUNT_MIN plages : on ne peut pas en retirer.
     SLOT_REFUSED_NAME,    // Nom vide ou trop long.
+    SLOT_REFUSED_WIDE,    // L'écran ne peut pas montrer ce nom. Rendu par la fonction de transition.
+    SLOT_REFUSED_TAKEN,   // Une autre plage porte déjà ce nom.
     SLOT_REFUSED_SPAN,    // Heures contraires à PLG-01 ou à SAI-08.
     SLOT_REFUSED_UNKNOWN, // Cette plage ou ce jour n'existe pas.
     SLOT_REFUSED_BUSY,    // Pas de mode technique, ou un échange en cours. Rendu par la fonction de transition.

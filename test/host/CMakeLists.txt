@@ -157,19 +157,35 @@ set(day_screen ${root}/trials/day_screen/main)
 add_host_test(test_main_loop
     SOURCES test_main_loop.c ${main_loop}/loop.c ${main_loop}/journal_note.c ${day_screen}/fake_plug.c ${actions}/action_queue.c ${screen_sources}
         ${paint_sources} ${app_sources}
-    INCLUDES ${main_loop} ${main_loop}/include ${day_screen} ${journal}/include ${screen_includes})
+    INCLUDES ${main_loop} ${main_loop}/include ${day_screen} ${journal}/include ${root}/components/network/include
+        ${screen_includes})
 
 # Les échanges avec la prise simulée, avec la vraie logique du contrôleur.
 set(plug ${root}/components/plug)
 set(plug_entry ${root}/components/plug_entry)
-foreach(name test_plug_exchange test_provisioning)
+set(saved_state ${root}/components/saved_state)
+foreach(name test_plug_exchange test_provisioning test_sync)
     add_host_test(${name}
-        SOURCES ${name}.c plug_scene.c ${plug}/plug_commands.c ${plug}/plug_exchange.c ${plug}/provisioning.c
-            ${plug_entry}/plug_dialog.c ${network_entry}/line_input.c ${journal}/journal_event.c ${app_sources}
-        INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${plug}/include ${plug_entry}/include ${network_entry}/include
+        SOURCES ${name}.c plug_scene.c ${saved_state}/saved_state.c ${plug}/plug_commands.c ${plug}/plug_exchange.c ${plug}/provisioning.c
+            ${plug_entry}/plug_dialog.c ${network_entry}/line_input.c ${journal}/journal_event.c
+            ${root}/components/network/network_failure.c ${app_sources}
+        INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${saved_state}/include ${plug}/include ${plug_entry}/include ${network_entry}/include
             ${root}/components/network/include ${journal}/include ${app}/include ${actions}/include ${clock}/include
             ${slots}/include ${local_time}/include)
 endforeach()
+
+add_host_test(test_saved_state
+    SOURCES test_saved_state.c ${saved_state}/saved_state.c ${app_sources}
+    INCLUDES ${saved_state}/include ${app}/include ${actions}/include ${clock}/include ${slots}/include
+        ${local_time}/include)
+
+set(slot_entry ${root}/components/slot_entry)
+set(slot_console ${root}/components/slot_console)
+add_host_test(test_slot_entry
+    SOURCES test_slot_entry.c app_scene.c ${slot_entry}/slot_entry.c ${slot_console}/slot_dialog.c
+        ${network_entry}/line_input.c ${app_sources}
+    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${slot_entry}/include ${slot_console}/include ${network_entry}/include
+        ${app}/include ${actions}/include ${clock}/include ${slots}/include ${local_time}/include)
 
 # Exemples et tests des outils --------------------------------------------------------------------
 

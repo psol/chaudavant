@@ -13,6 +13,7 @@ typedef struct {
     instant_t now;
     const exchange_report_t *report; // Pour ACTION_EXCHANGE_DONE. Ignoré si son numéro n'est pas celui de l'action.
     const slot_request_t *request;   // Pour ACTION_SLOT_ADDED, ACTION_SLOT_RENAMED et ACTION_SLOT_REMOVED.
+    bool name_fits; // Le nom demandé tient à l'écran (PLG-06) : seul le dessin sait le mesurer.
 } transition_input_t;
 
 // Ce que la boucle principale doit exécuter ensuite, dans cet ordre.

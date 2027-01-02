@@ -16,6 +16,8 @@ app_saved_t app_saved(const app_state_t *state)
         .record = state->plug.record,
         .causes = state->plug.causes,
         .provisioned = state->plug.provisioned,
+        .address = state->plug.address,
+        .settings_lost = state->settings_lost,
         .reached = state->plug.reached,
         .contact_utc = state->plug.contact_utc,
         .wifi_until = state->plug.wifi_until,
@@ -33,6 +35,7 @@ exchange_request_t app_exchange_request(const app_state_t *state)
         .number = exchange->number,
         .ask_server = exchange->ask_server,
         .plug = plug->provisioned,
+        .address = plug->address,
         .cut_wifi = plug->wifi_until,
         .correct_unexplained = exchange->correct_unexplained,
         .order = exchange->order,
@@ -50,6 +53,7 @@ app_state_t app_state_start(const app_saved_t *saved, instant_t now, bool clock_
         .clock = {.known = clock_known, .verified_at = saved->verified_at, .tried_at = saved->tried_at},
         .chosen_day = DAY_AUTOMATIC,
         .plug = {.provisioned = saved->provisioned,
+                 .address = saved->address,
                  .reached = saved->reached,
                  .contact_utc = saved->contact_utc,
                  .tried_ms = now.ms,
@@ -58,6 +62,7 @@ app_state_t app_state_start(const app_saved_t *saved, instant_t now, bool clock_
                  .accepted = saved->accepted,
                  .wifi_until = saved->wifi_until},
         .battery = {.charge = charge, .low = battery_is_low(saved->battery_low, charge)},
+        .settings_lost = saved->settings_lost,
         .program = saved->program.count ? saved->program : program_new(),
     };
     // Le contrôleur a redémarré pendant que le WiFi de la prise était actif : le mode reprend pour le temps qui

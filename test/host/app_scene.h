@@ -49,6 +49,7 @@ typedef struct {
     // Les boîtes aux lettres : ce que lit la boucle principale.
     exchange_report_t report;
     slot_request_t slot_request;
+    bool name_is_wide;
     int exchanges;     // Nombre d'échanges lancés.
     app_saved_t flash;
     // Heure perdue : ce qui manque à celle du contrôleur, jusqu'à la réponse du serveur. Sinon 0.
