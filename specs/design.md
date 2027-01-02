@@ -509,21 +509,38 @@ d'essai `screen_layouts`. L'image précédente laisse beaucoup de traces.
 
 ### Les deux images de l'écran
 
-Le contrôleur garde deux images de tout l'écran, de 63 Ko chacune. La mémoire interne n'a de place que pour une seule
-([mesures](hardware.md#bluetooth-wifi-et-écran-ensemble--juste-assez-de-mémoire-interne)). Elle va à celle dont dépend la réactivité.
+Le contrôleur garde deux images de tout l'écran, de 63 Ko chacune. Les deux sont en mémoire externe : la mémoire interne est réservée à ce qui ne
+peut pas s'en passer, surtout le Bluetooth et le WiFi
+([mesures](hardware.md#bluetooth-wifi-et-écran-ensemble--juste-assez-de-mémoire-interne)).
 
-| Image | À quoi elle sert | Où elle est | Pourquoi |
-|---|---|---|---|
-| **La page** | La boucle principale y dessine, puis elle part à l'écran | Mémoire interne | L'envoi la lit en colonnes, huit fois plus lentement en mémoire externe. Envoyer tout l'écran prendrait près d'une seconde de plus |
-| **La copie** de ce que l'écran montre déjà | La comparer à la page, pour n'envoyer que les zones changées | Mémoire externe | Elle n'est jamais envoyée. Elle se lit ligne par ligne : la comparaison prend 11 ms par dessin |
+| Image | À quoi elle sert |
+|---|---|
+| **La page** | La boucle principale y dessine, puis elle part à l'écran |
+| **La copie** de ce que l'écran montre déjà | La comparer à la page, pour n'envoyer que les zones changées |
 
-- **La page se réserve au démarrage,** et non dans les données fixes, où elle ne tient pas à côté du Bluetooth et du WiFi.
+La mémoire externe est rapide si on la lit dans l'ordre, et lente sinon. Le dessin et la comparaison vont ligne par ligne. L'envoi, lui, lit la page en
+colonnes, parce que l'écran est monté en paysage. Le composant `paper` s'y prend donc ainsi :
+
+- **Il envoie chaque zone par bandes de 128 lignes.** Une bande tient dans le cache du processeur, qui ne la lit qu'une fois en mémoire externe. Le
+  dessin ne commence qu'après la dernière bande : on ne les voit pas arriver.
+- **Il convertit huit pixels à la fois.** La page a 1 bit par pixel, et le contrôleur d'écran en attend 4. Chaque octet de la page est lu une seule
+  fois, et ses huit pixels sont écrits, tournés et convertis, dans un tampon de 4 Ko en mémoire interne. Ce tampon part à l'écran dès qu'il est
+  plein. Cela compense le coût de la mémoire externe : tout l'écran part en 97 ms, au lieu de 248 ms pixel par pixel
+  ([mesures](hardware.md#bluetooth-wifi-et-écran-ensemble--juste-assez-de-mémoire-interne)).
+
+Sur une carte sans mémoire externe, les deux images vont en mémoire interne. Elles se réservent au démarrage, car elles ne tiennent pas dans les données
+fixes à côté du Bluetooth et du WiFi.
 
 **Écarté :**
 
-- **Les deux en mémoire interne :** il n'y a pas la place.
-- **Les deux en mémoire externe :** l'écran réagirait trop lentement.
-- **Se passer de la copie :** il faudrait redessiner tout l'écran à chaque changement, avec un clignotement.
+- **La page en mémoire interne :** elle prenait 63 Ko au Bluetooth et au WiFi.
+- **Une page en mémoire externe, envoyée en une fois :** chaque pixel relirait la mémoire externe, et tout l'écran prendrait près d'une seconde de plus.
+- **Une page en 4 bits :** quatre fois plus à dessiner et à comparer, sans rien libérer de plus.
+- **Une empreinte par carreau au lieu de la copie,** en dessinant par bandes dans 6 Ko de mémoire interne : exact sur 1752 images rejouées sur
+  l'hôte. À reprendre pour une carte sans mémoire externe. Ici, cela complique le dessin sans libérer davantage.
+- **Associer les changements d'état à des zones de l'écran :** un seul champ oublié laisse une image fausse, rarement et sans alerte.
+- **Se passer de la copie :** il faudrait redessiner tout l'écran à chaque changement, et il
+  [clignote alors en entier](hardware.md#suivi-du-doigt-et-traces).
 
 ### Calcul des textes en courbe
 

@@ -32,7 +32,7 @@
 #define POWER_OFF_MS 200
 #define POWER_ON_MS 1000  // Comme M5EPD.
 #define VCOM_MV 2300      // -2,30 V, comme M5EPD.
-#define CHUNK_BYTES 3840
+#define CHUNK_BYTES (PANEL_ROWS_MAX * PANEL_WIDTH / 2)
 
 // Commandes et registres.
 #define CMD_SYS_RUN 0x0001
@@ -219,15 +219,15 @@ static bool end_load(bool ok)
     return ok && command(CMD_LOAD_END, NULL, 0) && wait_ready();
 }
 
-bool it8951_load(panel_area_t area, panel_pixel_t is_black, const void *context)
+bool it8951_load(panel_area_t area, panel_rows_t write_rows, const void *context)
 {
-    int used = 0;
+    int used = 0, y = area.y, end = area.y + area.h;
     bool ok = begin_load(area);
-    for (int y = area.y; ok && y < area.y + area.h; y++) {
-        for (int x = area.x; x < area.x + area.w; x += 2) {
-            chunk[used++] = (is_black(x, y, context) ? 0 : 0xf0) | (is_black(x + 1, y, context) ? 0 : 0x0f);
-        }
-        if (used + area.w / 2 > CHUNK_BYTES || y == area.y + area.h - 1) {
+    while (ok && y < end) {
+        int count = write_rows(context, area, y, chunk + used);
+        y += count;
+        used += count * area.w / 2;
+        if (used + PANEL_ROWS_MAX * area.w / 2 > CHUNK_BYTES || y == end) {
             ok = wait_ready() && send(chunk, used);
             used = 0;
         }

@@ -44,8 +44,8 @@ putting it into service again ends the problem. The screen does not show it yet.
 
 ## Memory of the M5Paper
 
-On the M5Paper, the question is whether Bluetooth, WiFi and the screen fit together in internal memory. The page being drawn is in internal
-memory, the copy of what the screen shows is in external memory. The settings that make everything fit are in `sdkconfig.defaults.esp32`. Unplug the Metro first: two controllers must not drive the same plug.
+On the M5Paper, the question is whether Bluetooth, WiFi and the screen fit together in internal memory. The page being drawn and the
+copy of what the screen shows are both in external memory. The settings that make everything fit are in `sdkconfig.defaults.esp32`. Unplug the Metro first: two controllers must not drive the same plug.
 Run `trial.py setup`, then `trial.py paper`.
 
 | Line | Meaning |

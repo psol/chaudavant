@@ -9,10 +9,12 @@
 #include "freertos/task.h"
 #include "it8951.h"
 #include "page_changes.h"
+#include "panel_rows.h"
 #include "paper_parts.h"
 
 #define WATCH_MS 10         // Entre deux lectures de l'état du dessin.
 #define DRAWING_MAX_MS 5000 // Au-delà, l'écran est en panne.
+#define STRIP_HEIGHT 128    // Multiple de 4.
 
 static const char TAG[] = "paper_screen";
 
@@ -25,23 +27,24 @@ static bool is_ready; // Faux après une panne : il faut le rallumer.
 static bool is_shown; // Faux au départ et après une panne.
 static rect_t stained; // Ce que les modes rapides ont sali. Vide si w est nul.
 
-// Le panneau est en paysage : la page y est tournée d'un quart de tour.
-static bool panel_is_black(int x, int y, const void *context)
+// Le panneau lit la page en colonnes, et la page est en mémoire externe. Une bande de quelques lignes tient dans le cache du processeur,
+// la page entière non : chaque colonne la relirait depuis la mémoire externe.
+static bool load(const page_t *page, rect_t zone)
 {
-    return paint_is_black(context, PAPER_WIDTH - 1 - y, x);
-}
-
-static panel_area_t to_panel(rect_t rect)
-{
-    int left = rect.y & ~3, right = (rect.y + rect.h + 3) & ~3;
-    return (panel_area_t){left, PAPER_WIDTH - rect.x - rect.w, right - left, rect.w};
+    int bottom = zone.y + zone.h;
+    for (int y = zone.y; y < bottom; y += STRIP_HEIGHT) {
+        rect_t strip = {zone.x, y, zone.w, bottom - y < STRIP_HEIGHT ? bottom - y : STRIP_HEIGHT};
+        if (!it8951_load(panel_area(strip), panel_rows, page)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static bool draw(const page_t *page, const rect_t *zones, int count, panel_mode_t mode)
 {
     for (int i = 0; i < count; i++) {
-        panel_area_t area = to_panel(zones[i]);
-        if (!it8951_load(area, panel_is_black, page) || !it8951_start(area, mode)) {
+        if (!load(page, zones[i]) || !it8951_start(panel_area(zones[i]), mode)) {
             return false;
         }
     }
@@ -104,8 +107,8 @@ bool paper_screen_start(const paper_events_t *paper_events)
 {
     events = paper_events;
     lock = xSemaphoreCreateMutex();
-    // En mémoire externe s'il y en a une : la mémoire interne n'a la place que pour la page qu'on dessine. Cette copie ne sert qu'à
-    // trouver ce qui a changé, elle n'est jamais envoyée à l'écran. Voir specs/design.md, « Les deux images de l'écran ».
+    // Ne sert qu'à trouver ce qui a changé. Comme la page, en mémoire externe s'il y en a une. Voir specs/design.md, « Les deux images de
+    // l'écran ».
     shown.bits = heap_caps_malloc_prefer(PAGE_BYTES(PAPER_WIDTH, PAPER_HEIGHT), 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,
                                          MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     is_ready = lock && shown.bits && it8951_init();

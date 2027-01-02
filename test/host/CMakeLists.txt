@@ -127,6 +127,10 @@ set(paint_sources ${paint}/shapes.c ${paint}/text.c ${paint}/page_changes.c ${pa
 add_host_test(test_paint
     SOURCES test_paint.c ${paint_sources}
     INCLUDES ${paint}/include)
+set(paper ${root}/components/paper)
+add_host_test(test_panel_rows
+    SOURCES test_panel_rows.c ${paper}/panel_rows.c ${paint_sources}
+    INCLUDES ${paper} ${paint}/include)
 
 set(screen ${root}/components/screen)
 set(screen_sources ${screen}/screen.c ${screen}/targets.c ${screen}/ring.c ${screen}/lanes.c ${screen}/slots_around.c

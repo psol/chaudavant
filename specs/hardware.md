@@ -98,6 +98,9 @@ gris. Le mode 6 est aussi le plus rapide. C'est ce qu'on attend de A2 et de DU4,
   après le lâcher, les efface sans faire clignoter le reste. En GL16, il en reste.
 - **Un appui à la fois :** ne redessiner en GC16 que les zones changées ne laisse pas de trace visible, même après une dizaine
   d'appuis ou le passage de l'heure au logo. De l'appel au dernier pixel, il faut 530 à 710 ms, dont 80 à 260 de transfert.
+- **Redessiner une image identique :** en GC16, tout l'écran clignote, même si aucun pixel ne change (vu le 2027-01-02). Le contrôleur d'écran ne
+  garde donc pas les pixels inchangés de lui-même. Une [fiche d'E Ink](https://www.waveshare.com/w/upload/c/c4/E-paper-mode-declaration.pdf) le
+  laissait espérer, avec une commande de dessin partiel.
 - **Toucher :** le contrôleur tactile GT911 donne une position toutes les 21 ms environ pendant un
   glissé, bien plus vite que l'écran.
 - **Calibration :** sans elle, le toucher s'écarte de quelques pixels de la croix visée, et jusqu'à
@@ -128,41 +131,58 @@ lampe, signal reçu à -63 dBm. La lampe est vue allumée une fois, puis l'essai
 
 ### Bluetooth, WiFi et écran ensemble : juste assez de mémoire interne
 
-L'ESP32 a une mémoire interne rapide, mais petite. Le M5Paper y ajoute une mémoire externe de 8 Mo, plus lente. Le Bluetooth, le WiFi et l'écran
-marchent ensemble si l'on choisit ce qui va dans chacune.
+L'ESP32 a une mémoire interne rapide, mais petite. Le M5Paper y ajoute une mémoire externe de 8 Mo, la PSRAM, plus lente
+(SPI, [débits comparés](screen_memory_research.md#trois-mémoires-trois-vitesses)). Le Bluetooth, le WiFi et l'écran marchent ensemble si l'on choisit
+ce qui va dans chacune.
 
 **Les données fixes n'ont droit qu'à une partie de la mémoire interne.** Le reste ne se réserve qu'une fois le firmware démarré. Une image de
 l'écran (63 Ko) ne tient plus dans les données fixes, à côté du Bluetooth et du WiFi : l'édition de liens échoue.
 
-**Il n'y a la place que pour une image en mémoire interne.** Une fois la première réservée, le plus grand bloc libre fait 47 Ko, avant même de
-démarrer le Bluetooth.
+**Une image en mémoire interne prend presque toute la marge.** Il n'y a pas la place d'une seconde : une fois la première réservée, le plus grand
+bloc libre fait 47 Ko, avant même de démarrer le Bluetooth.
 
-**La mémoire externe est lente quand on lit une image en colonnes.** L'écran est monté en paysage : pour lui envoyer une page en portrait, le
-firmware la lit ainsi, point par point.
+**La mémoire externe (SPI) est lente quand on lit une image en colonnes.** L'écran est monté en paysage : pour lui envoyer une page en portrait, le
+firmware la lit ainsi. Par bandes de 32 lignes, qui tiennent dans le cache du processeur, la différence disparaît presque.
 
 | Sur une image entière | En mémoire interne | En mémoire externe |
 |---|---|---|
-| La lire en colonnes | 121 ms | 985 ms |
+| La lire en colonnes, point par point | 121 ms | 985 ms |
+| La même lecture, par bandes de 32 lignes | 120 ms | 125 ms |
 | La dessiner | 64 ms | 80 ms |
 | La comparer, ligne par ligne, à une copie en mémoire externe | 11 ms | 16 ms |
+
+**La page peut donc aller en mémoire externe, sans ralentir l'écran.** La troisième colonne est la solution retenue. Elle lit aussi la page octet par
+octet, au lieu de point par point.
+
+| | Page en mémoire interne, envoyée en une fois | Page en mémoire externe, par bandes de 32 lignes | Bandes de 128 lignes, 8 points à la fois |
+|---|---|---|---|
+| Envoyer tout l'écran | 224 ms | 248 ms | 97 ms |
+| Envoyer un changement de l'écran du jour | 48 ms | 65 ms | 52 ms |
+| Envoyer un pas du cadran | 49 ms | 63 ms | 53 ms |
+| Un pas du cadran, jusqu'à la fin du dessin | 180 ms | 179 ms | 169 ms |
+| Mémoire interne libre, au pire | 33 Ko | 97 Ko | 98 Ko |
 
 **Le WiFi ne démarre pas avec ses réglages d'origine.** Ils réservent de quoi recevoir un gros débit, alors qu'il ne sert qu'à lire l'heure. Les
 réglages qui marchent sont dans `trials/plug_exchange/sdkconfig.defaults.esp32`. Ils réduisent ces réserves, et placent d'abord en mémoire externe
 celles du WiFi et une partie de celles du Bluetooth.
 
-| Moment | Mémoire interne libre |
-|---|---|
-| Écran en marche | 98 Ko |
-| Puis le Bluetooth | 79 Ko |
-| Au pire, pendant un échange avec le WiFi | 34 Ko |
-| Au pire, si les réserves réduites du WiFi et du Bluetooth restent en mémoire interne | 2 Ko |
+| Mémoire interne libre | Page en mémoire interne | Page en mémoire externe |
+|---|---|---|
+| Écran en marche | 98 Ko | 160 Ko |
+| Puis le Bluetooth | 79 Ko | 142 Ko |
+| Au pire, pendant un échange avec le WiFi | 34 Ko | 98 Ko |
+| Au pire, si les réserves réduites du WiFi et du Bluetooth restent en mémoire interne | 2 Ko | Non mesuré |
 
-Le choix qui en découle est dans [la conception](design.md#les-deux-images-de-lécran).
+Le choix qui en découle est dans [la conception](design.md#les-deux-images-de-lécran). Les autres pistes étudiées et leurs sources sont dans les
+[résultats de recherche du 2 janvier 2027](screen_memory_research.md).
 
 **Essai :** 2027-01-01, `trials/plug_exchange` sur le M5Paper avec la vraie prise. 10 redémarrages sur 10 sont suivis d'une synchronisation,
 en 3,3 à 3,7 secondes, et 5 lectures de l'heure sur 5 réussissent, avec un signal WiFi faible (-87 dBm).
 
-**Certitude :** mesuré en 9 minutes. Une cinquantaine d'octets semblent perdus à chaque lecture de l'heure, ce qui reste à vérifier.
+**Essai de la page en mémoire externe :** 2027-01-02, même firmware, modifié pour comparer les deux solutions, avec un doigt simulé sur le
+cadran. Les durées d'envoi sont des médianes, de 3 envois pour tout l'écran et de 23 à 27 pour le reste. Aucun plantage.
+
+**Certitude :** mesuré en 9 minutes, puis en 4 minutes par solution. Une cinquantaine d'octets semblent perdus à chaque lecture de l'heure, ce qui reste à vérifier.
 
 ### Serveur web dans le M5Paper
 
@@ -172,7 +192,7 @@ rend pas les pages plus rapides.
 
 | | À côté du programme normal | Mode à part |
 |---|---|---|
-| Mémoire interne libre, au pire | 18 Ko | 113 Ko |
+| Mémoire interne libre, au pire, avec la page en mémoire interne | 18 Ko | 113 Ko |
 | Pages servies | 100 sur 100 | 98 sur 100 |
 | Lire 12 Ko, puis en enregistrer 1 | 0,3 s | 0,3 s |
 | Le plus long | 11 s | 11 s |

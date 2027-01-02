@@ -234,10 +234,10 @@ void main_loop_init(const main_loop_functions_t *functions)
     inbox.slot_result =
         xQueueCreateStatic(1, sizeof(slot_result_t), inbox.slot_result_storage, &inbox.slot_result_memory);
     action_queue_init(&inbox.queue);
-    // En mémoire interne : l'envoi à l'écran serait huit fois plus lent depuis la mémoire externe. Réservée au démarrage, car les
-    // données fixes de l'ESP32 n'ont pas la place. Voir specs/design.md, « Les deux images de l'écran ».
-    uint8_t *page_bits =
-        heap_caps_malloc(PAGE_BYTES(SCREEN_WIDTH, SCREEN_HEIGHT), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    // En mémoire externe s'il y en a une : la mémoire interne manque au WiFi et au Bluetooth. Voir specs/design.md, « Les deux images
+    // de l'écran ».
+    uint8_t *page_bits = heap_caps_malloc_prefer(PAGE_BYTES(SCREEN_WIDTH, SCREEN_HEIGHT), 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,
+                                                 MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     configASSERT(page_bits);
     loop_init(&loop, functions, page_bits);
 }
